@@ -11,8 +11,8 @@
 | Task | Qué | Commit |
 |---|---|---|
 | 1 | Lógica de carta: rareza, OVR, racha | `80ee7c6` |
-| 2 | Lógica de juego: puntos, sobre, choque, lienzo | este commit |
-| 3 | Catálogo, datos de prueba y `CartaDeJugador` | — |
+| 2 | Lógica de juego: puntos, sobre, choque, lienzo | `9eb5bea` |
+| 3 | Catálogo, datos de prueba y `CartaDeJugador` | este commit |
 | 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | — |
 | 5 | `VitrinaDelJugador` + Inicio + ruta | — |
 | 6 | Tienda y apertura de sobre | — |

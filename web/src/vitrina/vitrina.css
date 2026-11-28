@@ -1,0 +1,97 @@
+/* Vitrina del jugador (prefijo vt-): sólo la carta, los fondos y los stickers son «videojuego»: metálicos
+   por rareza y un holográfico para la leyenda. El resto de la pantalla sigue los tokens de DESIGN.md.
+   Los metálicos son decorado puro (no llevan datos del club), por eso son colores propios; el club entra
+   por var(--club). Sólo se anima transform y opacity, y nada queda en loop. */
+
+/* ---------- Carta ---------- */
+
+/* El marco es el contenedor de medidas: todo lo de adentro se dimensiona en cqw (% del ancho de la carta),
+   así la carta es la misma a 160 px dentro del lienzo que a 320 px sola. La proporción es la de
+   CARTA_EN_LIENZO (lienzo.ts); se pone con style para que no se desfase de esa fuente. */
+.vt-marco { container-type: inline-size; width: 100%; }
+
+.vt-carta {
+  --rz-a: var(--sup-2);
+  --rz-b: var(--sup-2);
+  --rz-borde: var(--borde-control);
+  --rz-texto: var(--tinta);
+  --rz-acento: var(--club-texto);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1cqw solid var(--rz-borde);
+  border-radius: 7cqw;
+  background: linear-gradient(150deg, var(--rz-a), var(--rz-b));
+  color: var(--rz-texto);
+  box-shadow: 0 2cqw 5cqw -2cqw rgba(0, 0, 0, .45);
+  will-change: transform;
+}
+.vt-carta[data-rareza='sin-medir'] { border-style: dashed; }
+.vt-carta[data-rareza='bronce'] { --rz-a: #EBC29B; --rz-b: #B07844; --rz-borde: #7A4B26; --rz-texto: #24140A; --rz-acento: #5E3416; }
+.vt-carta[data-rareza='plata'] { --rz-a: #F4F6F8; --rz-b: #AEB6BF; --rz-borde: #7B848E; --rz-texto: #14181C; --rz-acento: #3A424B; }
+.vt-carta[data-rareza='oro'] { --rz-a: #FBE59A; --rz-b: #D6A52A; --rz-borde: #9A7414; --rz-texto: #2B1D00; --rz-acento: #6B4A00; }
+/* Edición Club: negro del club con el color del club en el borde y los acentos. */
+.vt-carta[data-rareza='club'] {
+  --rz-a: #2A2222; --rz-b: #0A0809; --rz-borde: var(--club); --rz-texto: #F5F0E6; --rz-acento: var(--club-texto);
+  background: linear-gradient(155deg, var(--rz-a), var(--rz-b) 70%);
+}
+/* Leyenda: tornasolado. Los tonos son pastel y el texto oscuro, para que todo se lea sobre cualquiera. */
+.vt-carta[data-rareza='leyenda'] {
+  --rz-a: #D5ECFF; --rz-b: #F4D6FF; --rz-borde: #8B72D6; --rz-texto: #14101C; --rz-acento: #4B2E99;
+  background: linear-gradient(130deg, #CFE9FF 0%, #F3D1FF 28%, #FFEFC2 52%, #CBFFE6 76%, #CFE9FF 100%);
+}
+
+/* El reflejo: una franja diagonal fija (no se mueve con el puntero, sólo la carta se inclina). */
+.vt-brillo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .16) 100%);
+}
+.vt-carta[data-rareza='club'] .vt-brillo { opacity: .35; }
+.vt-carta[data-rareza='leyenda'] .vt-brillo {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 40%),
+    conic-gradient(from 210deg at 70% 30%, rgba(255, 120, 200, .22), rgba(120, 200, 255, .22), rgba(255, 240, 120, .22), rgba(130, 255, 190, .22), rgba(255, 120, 200, .22));
+}
+
+.vt-avatar {
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--rz-texto) 14%, transparent);
+  box-shadow: inset 0 0 0 .8cqw color-mix(in oklab, var(--rz-texto) 30%, transparent);
+}
+
+.vt-linea { background: color-mix(in oklab, var(--rz-texto) 28%, transparent); }
+
+/* ---------- Stickers ---------- */
+
+/* Contorno blanco troquelado: un drop-shadow por lado y otro suave para despegarlo del fondo. */
+.vt-troquel {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
+}
+.vt-insignia { box-shadow: 0 3px 5px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(0, 0, 0, .1); }
+
+/* ---------- Fondos del lienzo ---------- */
+
+.vt-fondo-parquet {
+  background:
+    repeating-linear-gradient(90deg, rgba(60, 30, 5, .28) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(0deg, rgba(60, 30, 5, .12) 0 1px, transparent 1px 25%),
+    linear-gradient(135deg, #D39A5C, #B97B3F);
+}
+.vt-fondo-nocturna {
+  background:
+    linear-gradient(0deg, rgba(255, 255, 255, .08) 0 2px, transparent 2px) bottom / 100% 22% no-repeat,
+    linear-gradient(180deg, #0B1626 0%, #1B2E47 62%, #2A3F5C 100%);
+}
+.vt-fondo-estadio {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9%, rgba(255, 255, 255, .06) 9% 10%),
+    linear-gradient(165deg, var(--negro) 0%, var(--negro) 38%, var(--club-osc) 100%);
+}
+.vt-fondo-vestuario {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 11%),
+    linear-gradient(180deg, #343A44, #171A1F);
+}
