@@ -24,3 +24,20 @@ export function soltar(nueva: Rect, anterior: Rect, protegidas: Rect[]): Rect {
   const dentro = acotar(nueva);
   return protegidas.some((z) => seChocan(dentro, z)) ? anterior : dentro;
 }
+
+// Paso de la búsqueda, en %: un lugar libre más fino que esto no se nota en pantalla y sale más caro.
+const PASO_DE_BUSQUEDA = 2;
+
+/**
+ * El primer lugar donde entra un rectángulo de `ancho` × `alto` sin pisar nada de `ocupadas`, recorriendo
+ * el lienzo por filas desde arriba a la izquierda. `null` si ya no queda ninguno.
+ */
+export function primerLugarLibre(ancho: number, alto: number, ocupadas: Rect[]): Rect | null {
+  for (let y = 0; y <= 100 - alto; y += PASO_DE_BUSQUEDA) {
+    for (let x = 0; x <= 100 - ancho; x += PASO_DE_BUSQUEDA) {
+      const candidato = { x, y, ancho, alto };
+      if (!ocupadas.some((o) => seChocan(candidato, o))) return candidato;
+    }
+  }
+  return null;
+}

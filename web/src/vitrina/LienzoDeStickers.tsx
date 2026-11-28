@@ -19,7 +19,7 @@ const PASO_DE_GIRO = 15;
 const TOPE_DE_GIRO = 30;
 
 // El sticker es cuadrado en píxeles: su alto en % del lienzo sale de su ancho y de la proporción del lienzo.
-const rectDeSticker = (p: Pick<StickerPegado, 'x' | 'y'>): Rect => ({
+export const rectDeSticker =(p: Pick<StickerPegado, 'x' | 'y'>): Rect => ({
   x: p.x,
   y: p.y,
   ancho: TAMANIO_DE_STICKER,

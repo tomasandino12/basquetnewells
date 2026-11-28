@@ -33,6 +33,7 @@ import { DatosEjemplo, HoyEjemplo, RecursosEjemplo } from './pantallas/HoyEjempl
 import { PlantelEjemplo } from './pantallas/PlantelEjemplo';
 import { PlantelDelClub } from './pantallas/PlantelDelClub';
 import { ProveedorPlantelActivo } from './plantel/activo';
+import { VitrinaDelJugador } from './vitrina/VitrinaDelJugador';
 import { Cargando } from './components/ui/estados';
 import { useMiFicha } from './datos/consultasJugador';
 import { JugadorFisico } from './pantallas/jugador/JugadorFisico';
@@ -150,6 +151,7 @@ export const rutas: RouteObject[] = [
     // Pantallas con datos de ejemplo: las enlaza el menú, nunca la app de siempre.
     { path: '/piezas', element: <Piezas /> },
     { path: '/laboratorio/interacciones', element: <LaboratorioInteracciones /> },
+    { path: '/laboratorio/vitrina', element: <VitrinaDelJugador /> },
     { path: '/maqueta/plantel', element: <PlantelEjemplo /> },
     { path: '/maqueta/plantel/:jugador', element: <FichaEjemplo /> },
     { path: '/maqueta/hoy', element: <HoyEjemplo /> },

@@ -13,8 +13,8 @@
 | 1 | Lógica de carta: rareza, OVR, racha | `80ee7c6` |
 | 2 | Lógica de juego: puntos, sobre, choque, lienzo | `9eb5bea` |
 | 3 | Catálogo, datos de prueba y `CartaDeJugador` | `972ebc6` |
-| 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | este commit |
-| 5 | `VitrinaDelJugador` + Inicio + ruta | — |
+| 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | `8dc1753` |
+| 5 | `VitrinaDelJugador` + Inicio + ruta | este commit |
 | 6 | Tienda y apertura de sobre | — |
 | 7 | Verificación en el navegador y cierre | — |
 

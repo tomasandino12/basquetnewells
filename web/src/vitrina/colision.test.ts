@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { acotar, seChocan, soltar, type Rect } from './colision';
+import { acotar, primerLugarLibre, seChocan, soltar, type Rect } from './colision';
 
 const r = (x: number, y: number, ancho: number, alto: number): Rect => ({ x, y, ancho, alto });
 
@@ -54,5 +54,17 @@ describe('soltar', () => {
   it('acota antes de chequear: lo que se sale y cae sobre una zona vuelve', () => {
     const abajo = r(0, 80, 100, 20);
     expect(soltar(r(50, 95, 14, 14), anterior, [abajo])).toBe(anterior);
+  });
+});
+
+describe('primerLugarLibre', () => {
+  it('arranca arriba a la izquierda y salta lo ocupado', () => {
+    expect(primerLugarLibre(14, 14, [])).toEqual(r(0, 0, 14, 14));
+    // Tocarse en el borde no es choque: el siguiente lugar queda pegado al ocupado.
+    expect(primerLugarLibre(14, 14, [r(0, 0, 14, 14)])).toEqual(r(14, 0, 14, 14));
+  });
+
+  it('da null si no queda ningún lugar', () => {
+    expect(primerLugarLibre(14, 14, [r(0, 0, 100, 100)])).toBeNull();
   });
 });
