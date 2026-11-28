@@ -10,7 +10,7 @@
 
 | Task | Qué | Commit |
 |---|---|---|
-| 1 | Lógica de carta: rareza, OVR, racha | — |
+| 1 | Lógica de carta: rareza, OVR, racha | este commit |
 | 2 | Lógica de juego: puntos, sobre, choque, lienzo | — |
 | 3 | Catálogo, datos de prueba y `CartaDeJugador` | — |
 | 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | — |
