@@ -14,8 +14,8 @@
 | 2 | Lógica de juego: puntos, sobre, choque, lienzo | `9eb5bea` |
 | 3 | Catálogo, datos de prueba y `CartaDeJugador` | `972ebc6` |
 | 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | `8dc1753` |
-| 5 | `VitrinaDelJugador` + Inicio + ruta | este commit |
-| 6 | Tienda y apertura de sobre | — |
+| 5 | `VitrinaDelJugador` + Inicio + ruta | `63cee10` |
+| 6 | Tienda y apertura de sobre | este commit |
 | 7 | Verificación en el navegador y cierre | — |
 
 ## Reglas para todas las tasks

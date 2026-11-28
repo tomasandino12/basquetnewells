@@ -95,3 +95,32 @@
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 11%),
     linear-gradient(180deg, #343A44, #171A1F);
 }
+
+/* ---------- Premio del sobre ---------- */
+
+/* El brillo de cada rareza es un halo propio (decorado puro, no datos del club). Entra una sola vez:
+   sólo opacity, sin loops, y con movimiento reducido ni se anima. */
+.vt-premio { position: relative; background: var(--sup-2); }
+.vt-premio::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--rz-halo), 0 0 28px 6px var(--rz-halo);
+  animation: vt-halo .9s ease-out 1 both;
+}
+.vt-premio-comun { --rz-halo: color-mix(in oklab, var(--gris) 55%, transparent); }
+.vt-premio-raro { --rz-halo: #4C9AFF; }
+.vt-premio-epico { --rz-halo: #E8B923; }
+@keyframes vt-halo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vt-premio::after { animation: none; } }
+
+/* El nombre de la rareza va en el color del texto (contraste en claro y oscuro) y el color de la rareza
+   queda en el subrayado. */
+.vt-premio-texto-comun,
+.vt-premio-texto-raro,
+.vt-premio-texto-epico { text-decoration: underline 3px; text-underline-offset: .3em; }
+.vt-premio-texto-comun { text-decoration-color: var(--gris); }
+.vt-premio-texto-raro { text-decoration-color: #4C9AFF; }
+.vt-premio-texto-epico { text-decoration-color: #E8B923; }
