@@ -14,6 +14,19 @@
 (function () {
   var ID = 'G-5DDKGTFXTC';
 
+  // Visitas propias: entrar con ?yo=1 deja de medir este navegador; ?yo=0 lo vuelve a medir.
+  try {
+    var yo = new URLSearchParams(location.search).get('yo');
+    if (yo === '1') localStorage.setItem('sin_analitica', '1');
+    if (yo === '0') localStorage.removeItem('sin_analitica');
+    if (localStorage.getItem('sin_analitica') === '1') {
+      window['ga-disable-' + ID] = true;
+    }
+    if (yo !== null) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
+  } catch (e) {}
+
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
   window.gtag = gtag;
