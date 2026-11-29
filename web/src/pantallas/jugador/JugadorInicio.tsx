@@ -1,14 +1,18 @@
+import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { proximaSesion } from '@datos/planDelJugador.js';
 import { Consulta } from '../../components/ui/consulta';
 import { mensajeDeGuardado } from '../../datos/errores';
-import { useMarcarPractica, useMiAsistencia, useMisPracticas, useMisRecursos, useMiPlan } from '../../datos/consultasJugador';
+import { useMarcarPractica, useMiAsistencia, useMiCarta, useMisPracticas, useMisRecursos, useMiPlan } from '../../datos/consultasJugador';
 import type { MiPlan, PracticaMarcada, RecursoDelJugador } from '../../datos/repositorio';
 import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana } from '../../interacciones/Constancia';
 import { Opciones } from '../../interacciones/piezas';
 import { cn } from '../../lib/cn';
+import { calcularOvr } from '../../vitrina/ovr';
+import { NOMBRE_DE_RAREZA, rarezaDeOvr } from '../../vitrina/rareza';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 
 /**
@@ -22,6 +26,7 @@ export function JugadorInicio() {
       <h1 className="font-titulo text-4xl leading-none font-bold tracking-wide uppercase">Inicio</h1>
       <div className="mt-4 flex flex-col gap-6">
         <LoQueSigue />
+        <TuCarta />
         <TuSemana />
         <TuAsistencia />
       </div>
@@ -52,6 +57,31 @@ function Proxima({ plan }: { plan: MiPlan }) {
       <h2 className="mb-2 font-mono text-xs tracking-wide text-gris uppercase">{proxima.fecha === hoy ? 'Hoy' : 'Próxima sesión'}</h2>
       <FilaDeSesion sesion={proxima} hoy={hoy} conCategoria={plan.planes.length > 1} destacada />
     </>
+  );
+}
+
+/**
+ * La puerta a la Vitrina: el OVR y la rareza de la carta. La carta se calcula con los datos de varias pantallas
+ * (useMiCarta), cada una falla sola; sin datos suficientes dice «Sin medir», nunca un número inventado.
+ */
+function TuCarta() {
+  const { stats, cargando } = useMiCarta();
+  const ovr = calcularOvr(stats);
+  const rareza = ovr === null ? null : NOMBRE_DE_RAREZA[rarezaDeOvr(ovr)];
+  return (
+    <Link
+      to="/jugador/vitrina"
+      className="flex min-h-16 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-tinta"
+    >
+      <span className="grid size-12 shrink-0 place-items-center rounded-campo border border-borde-control font-mono text-xl leading-none font-semibold tabular-nums">
+        {cargando ? <span aria-hidden>…</span> : (ovr ?? <span aria-hidden>—</span>)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-titulo text-2xl leading-none font-semibold">Tu carta</span>
+        <span className="block text-sm text-gris">{cargando ? 'Cargando…' : (rareza ?? 'Sin medir')}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-gris" />
+    </Link>
   );
 }
 

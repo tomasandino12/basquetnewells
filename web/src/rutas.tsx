@@ -219,6 +219,9 @@ export const rutas: RouteObject[] = [
     { path: '/jugador/fisico', element: <JugadorFisico /> },
     { path: '/jugador/progreso', element: <JugadorProgreso /> },
     { path: '/jugador/jugadas', element: <JugadorJugadas /> },
+    // La Vitrina real (con la carta y los reconocimientos): se baja sólo al entrar, no al abrir la app. Sin pestaña
+    // propia en la barra de abajo: se entra desde la tarjeta «Tu carta» de Inicio.
+    { path: '/jugador/vitrina', lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
     { path: '/jugador/recursos', element: <JugadorRecursos /> },
     { path: '/jugador/sesion', element: <JugadorSesion /> },
     { path: '/jugador/sesion/:sesionId', element: <JugadorSesion /> },

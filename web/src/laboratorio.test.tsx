@@ -38,7 +38,9 @@ describe('menú de la app', () => {
 
   it('cada pantalla de la vista del jugador está en su barra de abajo (y la barra no lleva rutas que no existen)', () => {
     // `/jugador/sesion` (sin id) ya no tiene pestaña: Inicio enlaza a la sesión con su id. Sigue por los enlaces guardados.
-    const delJugador = caminos(rutas).filter((c) => c.startsWith('/jugador') && c !== '/jugador' && c !== '/jugador/sesion' && !c.includes(':'));
+    // `/jugador/vitrina` tampoco: se entra desde la tarjeta «Tu carta» de Inicio y la barra no cambia.
+    const sinPestana = ['/jugador', '/jugador/sesion', '/jugador/vitrina'];
+    const delJugador = caminos(rutas).filter((c) => c.startsWith('/jugador') && !sinPestana.includes(c) && !c.includes(':'));
     expect(DESTINOS_DEL_JUGADOR.map((d) => d.a).sort()).toEqual([...delJugador].sort());
     // La de misiones es del profe: no va en la barra del jugador.
     expect(DESTINOS_DEL_JUGADOR.some((d) => d.a.includes('misiones'))).toBe(false);
