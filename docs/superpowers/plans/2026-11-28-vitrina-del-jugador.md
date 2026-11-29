@@ -15,8 +15,8 @@
 | 3 | Catálogo, datos de prueba y `CartaDeJugador` | `972ebc6` |
 | 4 | `LienzoDeStickers` (arrastrar, zonas, girar, quitar) | `8dc1753` |
 | 5 | `VitrinaDelJugador` + Inicio + ruta | `63cee10` |
-| 6 | Tienda y apertura de sobre | este commit |
-| 7 | Verificación en el navegador y cierre | — |
+| 6 | Tienda y apertura de sobre | `b068a97` |
+| 7 | Verificación en el navegador y cierre | este commit |
 
 ## Reglas para todas las tasks
 

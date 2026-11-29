@@ -30,6 +30,10 @@ import { gzipSync } from 'node:zlib';
  * 16/11 (portada): la portada de entrada con sus animaciones, el portal de familias, las guías de primer uso, el
  * reporte de errores y la edición de la ficha llegaron a ~441 kB; el tope pasó de 440 a 460.
  *
+ * 28/11: la vitrina del jugador (prototipo con datos inventados, ~18 kB) suma al total, pero va en un trozo
+ * aparte que se abre con la ruta /laboratorio/vitrina (import dinámico): el celular no lo baja al entrar a la
+ * app, así que no cuenta, igual que el lector de xlsx. Otra prueba, abajo, vigila que siga siendo así.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -37,9 +41,10 @@ import { gzipSync } from 'node:zlib';
 const PRESUPUESTO_KB = 460;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
+const VITRINA = /^VitrinaDelJugador-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
@@ -52,4 +57,11 @@ test('el lector de xlsx no se baja al abrir la app: sólo al subir una planilla'
   const entrada = readdirSync(DIST).filter((a) => /^index-.*\.js$/.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
   // Un import estático empezaría con «from"./xlsx-»; el dinámico sólo lo nombra dentro de la lista de precarga.
   assert.ok(!/from\s*["']\.\/xlsx-/.test(entrada), 'la entrada no importa el lector de xlsx de entrada');
+});
+
+test('la vitrina del jugador (prototipo) no se baja al abrir la app: sólo al entrar a su ruta', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
+  const trozos = readdirSync(DIST).filter((a) => VITRINA.test(a));
+  assert.ok(trozos.length >= 1, 'la vitrina es un trozo aparte');
+  const entrada = readdirSync(DIST).filter((a) => /^index-.*\.js$/.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
+  assert.ok(!/from\s*["']\.\/VitrinaDelJugador-/.test(entrada), 'la entrada no importa la vitrina de entrada');
 });
