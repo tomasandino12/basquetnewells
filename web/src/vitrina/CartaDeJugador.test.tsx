@@ -58,10 +58,11 @@ describe('CartaDeJugador', () => {
       unmount();
       return valor;
     };
-    expect(rareza(65)).toBe('bronce');
-    expect(rareza(72)).toBe('plata');
-    expect(rareza(80)).toBe('oro');
-    expect(rareza(87)).toBe('club');
+    // Los cortes son los de la fase 2a (bronce 40–54, plata 55–66, oro 67–79, club 80–89, leyenda 90+).
+    expect(rareza(45)).toBe('bronce');
+    expect(rareza(60)).toBe('plata');
+    expect(rareza(72)).toBe('oro');
+    expect(rareza(85)).toBe('club');
     expect(rareza(95)).toBe('leyenda');
   });
 });

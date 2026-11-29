@@ -1,19 +1,20 @@
-// La rareza de la carta sale sólo del OVR: no se guarda aparte, así no puede quedar
-// desfasada de los atributos.
+// La calidad de la carta (Bronce … Leyenda, con divisiones) sale sólo del OVR: no se guarda aparte, así no
+// puede quedar desfasada de los atributos. Los cortes viven en un solo lugar, `src/data/calidad.js`
+// (spec 2a, «Calidades con divisiones»); acá sólo se tipan y se nombran para la interfaz.
+import { calidadDeOvr, CORTES_DE_CALIDAD, NOMBRE_DE_CALIDAD, nombreDeEscalon, proximoEscalon } from '@datos/calidad.js';
+
 export type Rareza = 'bronce' | 'plata' | 'oro' | 'club' | 'leyenda';
+export type Division = 1 | 2 | 3 | null;
+export type CalidadConDivision = { calidad: Rareza; division: Division };
 
-export const NOMBRE_DE_RAREZA: Record<Rareza, string> = {
-  bronce: 'Bronce',
-  plata: 'Plata',
-  oro: 'Oro',
-  club: 'Edición Club',
-  leyenda: 'Leyenda',
-};
+export const NOMBRE_DE_RAREZA: Record<Rareza, string> = NOMBRE_DE_CALIDAD;
 
+export { calidadDeOvr, CORTES_DE_CALIDAD, nombreDeEscalon, proximoEscalon };
+
+/**
+ * Sólo la calidad, sin la división: lo que usan hoy el acabado de la carta (`data-rareza`) y la tarjeta
+ * «Tu carta». La task 4 del plan 2a pasa la carta a `calidadDeOvr` (con división) y esto se va.
+ */
 export function rarezaDeOvr(ovr: number): Rareza {
-  if (ovr >= 91) return 'leyenda';
-  if (ovr >= 85) return 'club';
-  if (ovr >= 78) return 'oro';
-  if (ovr >= 70) return 'plata';
-  return 'bronce';
+  return calidadDeOvr(ovr).calidad;
 }

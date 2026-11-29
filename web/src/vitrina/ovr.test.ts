@@ -11,13 +11,14 @@ describe('calcularOvr', () => {
     expect(calcularOvr({ CON: 80, TEC: 74, TIR: 75, TAC: 72, FIS: 78, ACT: 81 })).toBe(77); // 460 / 6 = 76,67
   });
 
-  it('nunca baja de 60 ni pasa de 99', () => {
-    expect(calcularOvr(todos(20))).toBe(60);
+  it('nunca baja de 40 (donde arranca la carta) ni pasa de 99', () => {
+    expect(calcularOvr(todos(20))).toBe(40);
+    expect(calcularOvr(todos(40))).toBe(40);
     expect(calcularOvr(todos(100))).toBe(99);
   });
 
   it('un null no cuenta como 0', () => {
-    // Con el null contado como 0 daría 60 (acotado); sin contarlo, el promedio de los cinco es 80.
+    // Con el null contado como 0 daría 67 (80 · 5 / 6 redondeado); sin contarlo, el promedio de los cinco es 80.
     expect(calcularOvr({ CON: 80, TEC: 80, TIR: 80, TAC: 80, FIS: 80, ACT: null })).toBe(80);
   });
 

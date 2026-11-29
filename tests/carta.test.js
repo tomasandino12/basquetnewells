@@ -1,320 +1,395 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
+  ACT_META_SEMANAL,
+  CORTES_DE_CALIDAD,
+  COSTO_BASE,
+  COSTO_PASO,
+  ESCALA_MAX,
   ESCALA_MIN,
-  ESCALA_RANGO,
-  CON_MIN_TOMADOS,
+  FIS_META_MEJORA,
+  ORDEN_DE_EDICIONES,
+  STATS,
+  TAC_META_SEMANAL,
   TIR_OBJETIVO,
-  aEscala,
-  statCon,
-  statTec,
-  statTir,
-  statTac,
-  statFis,
-  statAct,
-  statsDeCarta,
+  TOPE_POR_SEMANA,
+  avanzarSemana,
+  calidadDeOvr,
+  cartaInicial,
+  costoDePunto,
+  edicionDeSemana,
+  esfuerzoAct,
+  esfuerzoCon,
+  esfuerzoFis,
+  esfuerzoTac,
+  esfuerzoTec,
+  esfuerzoTir,
+  esfuerzosDeSemana,
+  nombreDeEscalon,
+  proximoEscalon,
 } from '../src/data/carta.js';
 
-const MIN = ESCALA_MIN; // 60
-const MAX = ESCALA_MIN + ESCALA_RANGO; // 99
+// La semana 23–29 de noviembre de 2026 (lunes a domingo); la anterior arranca el 16.
+const LUNES = '2026-11-23';
+const cerca = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} no está cerca de ${b}`);
 
-// El domingo de la semana 23–29 de noviembre de 2026. Las semanas anteriores: 16–22, 9–15 y 2–8.
-const HOY = '2026-11-29';
+// --- Constantes -------------------------------------------------------------------------------
 
-// --- Escala ---------------------------------------------------------------------------------
-
-test('aEscala: 0 es el piso, 1 es el techo y se acota', () => {
-  assert.equal(aEscala(0), MIN);
-  assert.equal(aEscala(1), MAX);
-  assert.equal(aEscala(0.5), MIN + Math.round(ESCALA_RANGO * 0.5));
-  assert.equal(aEscala(-3), MIN);
-  assert.equal(aEscala(7), MAX);
+test('las constantes son las de la spec', () => {
+  assert.equal(ESCALA_MIN, 40);
+  assert.equal(ESCALA_MAX, 99);
+  assert.equal(COSTO_BASE, 1);
+  assert.equal(COSTO_PASO, 15);
+  assert.equal(TOPE_POR_SEMANA, 1);
+  assert.deepEqual(STATS, ['CON', 'TEC', 'TIR', 'TAC', 'FIS', 'ACT']);
 });
 
-// --- CON ------------------------------------------------------------------------------------
+// --- Experiencia y subida ---------------------------------------------------------------------
 
-const dias = (n, vino, desde = 1) => Array.from({ length: n }, (_, i) => ({ fecha: `2026-11-${String(desde + i).padStart(2, '0')}`, vino }));
+const todas = (n) => Object.fromEntries(STATS.map((s) => [s, n]));
 
-test('CON: con menos de 4 días tomados no se sabe (null), y los días sin tomar no cuentan', () => {
-  assert.equal(statCon([], HOY), null);
-  assert.equal(statCon(dias(CON_MIN_TOMADOS - 1, true), HOY), null);
-  assert.equal(statCon([...dias(3, true), ...dias(5, null, 10)], HOY), null);
-  assert.equal(statCon(null, HOY), null);
+test('carta: arranca en 40 en las seis stats y sin experiencia', () => {
+  const c = cartaInicial();
+  assert.deepEqual(c.stats, todas(40));
+  assert.deepEqual(c.xp, todas(0));
 });
 
-test('CON: sin presentes es el piso, todos presentes es el techo', () => {
-  assert.equal(statCon(dias(4, false), HOY), MIN);
-  assert.equal(statCon(dias(10, true), HOY), MAX);
+test('costo de un punto: crece con 1 + (v − 40) / 15', () => {
+  cerca(costoDePunto(40), 1);
+  cerca(costoDePunto(55), 2, 1e-6);
+  cerca(costoDePunto(70), 3, 1e-6);
+  cerca(costoDePunto(98), 1 + 58 / 15, 1e-6);
+  for (let v = 40; v < 98; v++) assert.ok(costoDePunto(v + 1) > costoDePunto(v), `el costo no crece en ${v}`);
 });
 
-test('CON: caso intermedio, 7 de 10 → 87; un día sin tomar ni suma ni resta', () => {
-  const siete = [...dias(7, true), ...dias(3, false, 8)];
-  assert.equal(statCon(siete, HOY), MIN + Math.round(ESCALA_RANGO * 0.7));
-  assert.equal(statCon([...siete, { fecha: '2026-11-15', vino: null }], HOY), MIN + Math.round(ESCALA_RANGO * 0.7));
+test('una semana perfecta sube 1 (desde 40, que cuesta 1)', () => {
+  const r = avanzarSemana(cartaInicial(), todas(1));
+  assert.deepEqual(r.stats, todas(41));
+  assert.deepEqual(r.xp, todas(0));
+  assert.deepEqual(r.subieron, STATS);
 });
 
-test('CON: mira sólo los últimos 10 tomados, y no los días que todavía no llegaron', () => {
-  // Dos faltas viejas quedan afuera de la ventana de 10.
-  const lista = [...dias(2, false), ...dias(10, true, 3)];
-  assert.equal(statCon(lista, HOY), MAX);
-  // Un día futuro (mal cargado) no entra.
-  assert.equal(statCon([...dias(4, true), { fecha: '2026-12-05', vino: false }], HOY), MAX);
+test('media semana no sube pero acumula; la siguiente completa el punto', () => {
+  const a = avanzarSemana(cartaInicial(), todas(0.5));
+  assert.deepEqual(a.stats, todas(40));
+  assert.deepEqual(a.xp, todas(0.5));
+  assert.deepEqual(a.subieron, []);
+  const b = avanzarSemana(a, todas(0.5));
+  assert.deepEqual(b.stats, todas(41));
+  assert.deepEqual(b.subieron, STATS);
 });
 
-// --- TEC ------------------------------------------------------------------------------------
+test('no baja con semanas en 0 ni con esfuerzos null, y no pierde lo acumulado', () => {
+  const alta = { stats: { ...todas(70), CON: 99 }, xp: todas(0.4) };
+  const a = avanzarSemana(alta, todas(0));
+  assert.deepEqual(a.stats, alta.stats);
+  assert.deepEqual(a.xp, alta.xp);
+  assert.deepEqual(a.subieron, []);
+  // Una fuente que no se pudo leer (null) no suma ni resta.
+  const b = avanzarSemana(alta, { CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null });
+  assert.deepEqual(b.stats, alta.stats);
+  assert.deepEqual(b.xp, alta.xp);
+});
+
+test('el tope de +1 aunque sobre experiencia: lo que sobra queda para la semana que sigue', () => {
+  const rica = { stats: todas(40), xp: todas(5) };
+  const a = avanzarSemana(rica, todas(1));
+  assert.deepEqual(a.stats, todas(41)); // no 45
+  cerca(a.xp.CON, 5); // 5 + 1 − 1
+  const b = avanzarSemana(a, todas(0)); // sin esfuerzo, igual sube con lo guardado
+  assert.deepEqual(b.stats, todas(42));
+  cerca(b.xp.CON, 5 - costoDePunto(41), 1e-6);
+});
+
+test('un esfuerzo fuera de 0–1 se acota; en 99 no sube más', () => {
+  const a = avanzarSemana(cartaInicial(), todas(7));
+  assert.deepEqual(a.stats, todas(41));
+  const tope = avanzarSemana({ stats: todas(99), xp: todas(0) }, todas(1));
+  assert.deepEqual(tope.stats, todas(99));
+  assert.deepEqual(tope.subieron, []);
+});
+
+test('avanzarSemana no toca lo que recibe', () => {
+  const carta = cartaInicial();
+  avanzarSemana(carta, todas(1));
+  assert.deepEqual(carta, cartaInicial());
+});
+
+test('cada stat avanza sola con su propio esfuerzo', () => {
+  const r = avanzarSemana(cartaInicial(), { CON: 1, TEC: 0.5, TIR: 0, TAC: null, FIS: 1, ACT: 0.25 });
+  assert.deepEqual(r.stats, { CON: 41, TEC: 40, TIR: 40, TAC: 40, FIS: 41, ACT: 40 });
+  assert.deepEqual(r.subieron, ['CON', 'FIS']);
+  cerca(r.xp.TEC, 0.5);
+  cerca(r.xp.ACT, 0.25);
+});
+
+// Semanas de esfuerzo completo hasta que TODAS las stats llegan a `objetivo`.
+const semanasHasta = (objetivo, esfuerzo = 1) => {
+  let c = cartaInicial();
+  for (let semana = 1; semana < 1000; semana++) {
+    c = avanzarSemana(c, todas(esfuerzo));
+    if (c.stats.CON >= objetivo) return semana;
+  }
+  throw new Error('no llegó');
+};
+
+test('los tiempos de la spec con esfuerzo completo: Plata I en ~5 meses, Leyenda en ~2 años y medio', () => {
+  // 40 → 55 cuesta 15 + (0 + 1 + … + 14) / 15 = 22 semanas; 40 → 90, 50 + 1225 / 15 ≈ 131,7.
+  assert.ok([22, 23].includes(semanasHasta(55)), `Plata I en ${semanasHasta(55)} semanas`);
+  assert.ok([131, 132, 133].includes(semanasHasta(90)), `Leyenda en ${semanasHasta(90)} semanas`);
+  // Un chico constante (60 %) tarda más: ~3 años a Edición Club (80), 156 semanas, según la tabla de la spec.
+  assert.ok(semanasHasta(80, 0.6) > semanasHasta(80));
+});
+
+// --- Esfuerzo de la semana: CON ---------------------------------------------------------------
+
+const asis = (...pares) => ({ asistencia: pares.map(([fecha, vino]) => ({ fecha, vino })) });
+
+test('CON: presentes sobre días tomados de la semana; sin días tomados es 0, no null', () => {
+  assert.equal(esfuerzoCon(asis(['2026-11-24', true], ['2026-11-26', true]), LUNES), 1);
+  assert.equal(esfuerzoCon(asis(['2026-11-24', true], ['2026-11-26', false]), LUNES), 0.5);
+  assert.equal(esfuerzoCon(asis(['2026-11-24', false]), LUNES), 0);
+  assert.equal(esfuerzoCon(asis(), LUNES), 0);
+});
+
+test('CON: un día sin tomar (null) ni suma ni resta, y se cuenta del lunes al domingo, ni un día más', () => {
+  assert.equal(esfuerzoCon(asis(['2026-11-24', true], ['2026-11-25', null]), LUNES), 1);
+  assert.equal(esfuerzoCon(asis(['2026-11-25', null]), LUNES), 0);
+  assert.equal(esfuerzoCon(asis(['2026-11-23', true], ['2026-11-29', true], ['2026-11-22', false], ['2026-11-30', false]), LUNES), 1);
+});
+
+test('CON: una fuente que no se pudo leer es null', () => {
+  assert.equal(esfuerzoCon({ asistencia: null }, LUNES), null);
+  assert.equal(esfuerzoCon({}, LUNES), null);
+  assert.equal(esfuerzoCon(undefined, LUNES), null);
+});
+
+// --- TEC --------------------------------------------------------------------------------------
 
 const rutina = (...fechas) => fechas.map((fecha) => ({ fecha, recursoId: 'r1' }));
-const recursoPracticable = (frecuenciaSemanal = null) => ({ id: 'r1', tipo: 'fundamento', frecuenciaSemanal });
+const practicable = (frecuenciaSemanal = null) => ({ id: 'r1', tipo: 'fundamento', frecuenciaSemanal });
 
-test('TEC: sin recursos practicables no se sabe (los de lectura se miran, no se practican)', () => {
-  assert.equal(statTec([], [], HOY), null);
-  assert.equal(statTec(rutina('2026-11-25'), [{ id: 'r', tipo: 'lectura', frecuenciaSemanal: null }], HOY), null);
-  assert.equal(statTec(null, [recursoPracticable()], HOY), null);
-  assert.equal(statTec([], null, HOY), null);
+test('TEC: días con práctica sobre el objetivo (2 por defecto); dos prácticas el mismo día son un día', () => {
+  const recursos = [practicable()];
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24', '2026-11-26'), recursos }, LUNES), 1);
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24'), recursos }, LUNES), 0.5);
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24', '2026-11-24'), recursos }, LUNES), 0.5);
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24', '2026-11-25', '2026-11-26'), recursos }, LUNES), 1);
+  assert.equal(esfuerzoTec({ practicas: [], recursos }, LUNES), 0);
 });
 
-test('TEC: con recursos y ninguna práctica es el piso, no null', () => {
-  assert.equal(statTec([], [recursoPracticable()], HOY), MIN);
+test('TEC: el objetivo es la mayor frecuencia de sus recursos practicables; lo de otra semana no cuenta', () => {
+  const recursos = [practicable(1), { id: 'r2', tipo: 'fundamento', frecuenciaSemanal: 4 }, { id: 'l', tipo: 'lectura', frecuenciaSemanal: 9 }];
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24', '2026-11-25'), recursos }, LUNES), 0.5);
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-22', '2026-11-30'), recursos }, LUNES), 0);
 });
 
-test('TEC: objetivo por defecto 2: cumplir 2 días en cada una de las 4 semanas es el techo', () => {
-  const marcas = rutina('2026-11-24', '2026-11-26', '2026-11-17', '2026-11-19', '2026-11-10', '2026-11-12', '2026-11-03', '2026-11-05');
-  assert.equal(statTec(marcas, [recursoPracticable()], HOY), MAX);
+test('TEC: sin recursos practicables es 0 (los de lectura se miran, no se practican); sin leer, null', () => {
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24'), recursos: [] }, LUNES), 0);
+  assert.equal(esfuerzoTec({ practicas: rutina('2026-11-24'), recursos: [{ id: 'l', tipo: 'lectura' }] }, LUNES), 0);
+  assert.equal(esfuerzoTec({ practicas: null, recursos: [practicable()] }, LUNES), null);
+  assert.equal(esfuerzoTec({ practicas: [], recursos: null }, LUNES), null);
 });
 
-test('TEC: caso intermedio, 1 día en 2 de las 4 semanas con objetivo 2 → 0,25', () => {
-  const marcas = rutina('2026-11-24', '2026-11-17');
-  assert.equal(statTec(marcas, [recursoPracticable()], HOY), MIN + Math.round(ESCALA_RANGO * 0.25));
-});
-
-test('TEC: el objetivo es la mayor frecuencia semanal de sus recursos; dos prácticas el mismo día son un día', () => {
-  const recursos = [recursoPracticable(1), { id: 'r2', tipo: 'fundamento', frecuenciaSemanal: 4 }];
-  const marcas = [{ fecha: '2026-11-24', recursoId: 'r1' }, { fecha: '2026-11-24', recursoId: 'r2' }, { fecha: '2026-11-25', recursoId: 'r1' }];
-  // Esta semana: 2 días de 4 = 0,5; las otras 3 semanas, 0 → promedio 0,125.
-  assert.equal(statTec(marcas, recursos, HOY), MIN + Math.round(ESCALA_RANGO * 0.125));
-});
-
-test('TEC: lo de hace más de 4 semanas no cuenta', () => {
-  assert.equal(statTec(rutina('2026-10-27', '2026-10-28'), [recursoPracticable()], HOY), MIN);
-});
-
-// --- TIR ------------------------------------------------------------------------------------
+// --- TIR --------------------------------------------------------------------------------------
 
 const tiro = (sesionId, fecha, ...pares) => pares.map(([anotados, intentos], i) => ({ sesionId, fecha, posicion: `p${i}`, anotados, intentos }));
+const conTiro = (filas) => ({ progreso: { tiro: filas } });
 
-test('TIR: sin tiro o con una fuente que no cargó no se sabe', () => {
-  assert.equal(statTir({ tiro: [] }), null);
-  assert.equal(statTir({}), null);
-  assert.equal(statTir(null), null);
-});
-
-test('TIR: una sesión de muestra chica (menos de 10 intentos) no alcanza para decir nada', () => {
-  assert.equal(statTir({ tiro: tiro('s1', '2026-11-20', [3, 5]) }), null);
-});
-
-test('TIR: 0 anotados sobre 10 intentos es el piso (es un dato real, no null)', () => {
-  assert.equal(statTir({ tiro: tiro('s1', '2026-11-20', [0, 10]) }), MIN);
-});
-
-test('TIR: el 70 % o más es el techo', () => {
+test('TIR: el 70 % o más de la semana es el esfuerzo completo; el 35 %, la mitad', () => {
   assert.equal(TIR_OBJETIVO, 0.7);
-  assert.equal(statTir({ tiro: tiro('s1', '2026-11-20', [7, 10]) }), MAX);
-  assert.equal(statTir({ tiro: tiro('s1', '2026-11-20', [9, 10]) }), MAX);
+  assert.equal(esfuerzoTir(conTiro(tiro('s1', '2026-11-25', [7, 10])), LUNES), 1);
+  assert.equal(esfuerzoTir(conTiro(tiro('s1', '2026-11-25', [9, 10])), LUNES), 1);
+  cerca(esfuerzoTir(conTiro(tiro('s1', '2026-11-25', [3, 10], [4, 10])), LUNES), 0.5);
 });
 
-test('TIR: caso intermedio, 35 % (la mitad del objetivo) suma las posiciones de la sesión', () => {
-  // 3+4 de 10+10 = 7/20 = 35 %
-  assert.equal(statTir({ tiro: tiro('s1', '2026-11-20', [3, 10], [4, 10]) }), MIN + Math.round(ESCALA_RANGO * 0.5));
+test('TIR: sin sesiones esa semana, o sólo de muestra chica, es 0 (un dato, no null); lo de otra semana no cuenta', () => {
+  assert.equal(esfuerzoTir(conTiro([]), LUNES), 0);
+  assert.equal(esfuerzoTir(conTiro(tiro('s1', '2026-11-25', [3, 5])), LUNES), 0);
+  assert.equal(esfuerzoTir(conTiro(tiro('s1', '2026-11-20', [10, 10])), LUNES), 0);
+  assert.equal(esfuerzoTir(conTiro(tiro('s1', '2026-11-25', [0, 10])), LUNES), 0);
 });
 
-test('TIR: de las últimas 3 sesiones sólo cuentan las que no son muestra chica; la 4ª más vieja no entra', () => {
-  const filas = [
-    ...tiro('vieja', '2026-10-01', [0, 10]), // 4ª: fuera de las últimas 3
-    ...tiro('a', '2026-11-01', [7, 10]),
-    ...tiro('chica', '2026-11-10', [0, 4]), // muestra chica: se descarta
-    ...tiro('b', '2026-11-20', [7, 10]),
-  ];
-  assert.equal(statTir({ tiro: filas }), MAX);
+test('TIR: una sesión chica no se mezcla con una que sirve; un par sin anotados no suma', () => {
+  const filas = [...tiro('chica', '2026-11-24', [0, 4]), ...tiro('buena', '2026-11-26', [7, 10])];
+  assert.equal(esfuerzoTir(conTiro(filas), LUNES), 1);
+  const raro = [...tiro('s1', '2026-11-25', [7, 10]), { sesionId: 's1', fecha: '2026-11-25', posicion: 'x', anotados: null, intentos: 30 }];
+  assert.equal(esfuerzoTir(conTiro(raro), LUNES), 1);
 });
 
-test('TIR: un par sin anotados o sin intentos no suma (no se leyó)', () => {
-  const filas = [...tiro('s1', '2026-11-20', [7, 10]), { sesionId: 's1', fecha: '2026-11-20', posicion: 'x', anotados: null, intentos: 30 }];
-  assert.equal(statTir({ tiro: filas }), MAX);
+test('TIR: una fuente que no se pudo leer es null', () => {
+  assert.equal(esfuerzoTir({ progreso: null }, LUNES), null);
+  assert.equal(esfuerzoTir({ progreso: {} }, LUNES), null);
+  assert.equal(esfuerzoTir({}, LUNES), null);
 });
 
-// --- TAC ------------------------------------------------------------------------------------
+// --- TAC --------------------------------------------------------------------------------------
 
 const repaso = (fecha, acerto = null) => ({ fecha, jugadaId: 'j1', acerto });
 const mision = (fecha, estado = 'logrado') => ({ fecha, estado, metrica: null, valor: null, texto: 'Marcar al 7' });
 
-test('TAC: sin jugadas asignadas, sin repasos y sin misiones no se sabe; si una fuente no cargó, tampoco', () => {
-  assert.equal(statTac([], [], [], HOY), null);
-  assert.equal(statTac(null, [], [], HOY), null);
-  assert.equal(statTac([{ id: 'j1' }], null, [], HOY), null);
-  assert.equal(statTac([{ id: 'j1' }], [], undefined, HOY), null);
+test('TAC: repasos que cuentan + 2 por misión lograda, sobre 3', () => {
+  assert.equal(TAC_META_SEMANAL, 3);
+  const tres = ['2026-11-24', '2026-11-25', '2026-11-26'].map((f) => repaso(f, true));
+  assert.equal(esfuerzoTac({ repasos: tres, misiones: [] }, LUNES), 1);
+  cerca(esfuerzoTac({ repasos: tres.slice(0, 1), misiones: [] }, LUNES), 1 / 3);
+  cerca(esfuerzoTac({ repasos: [], misiones: [mision('2026-11-27')] }, LUNES), 2 / 3);
+  assert.equal(esfuerzoTac({ repasos: tres, misiones: [mision('2026-11-27'), mision('2026-11-28')] }, LUNES), 1); // tope
 });
 
-test('TAC: con jugadas asignadas y ningún repaso es el piso, no null', () => {
-  assert.equal(statTac([{ id: 'j1' }], [], [], HOY), MIN);
+test('TAC: cuenta un repaso sin pregunta, no uno errado; misión no lograda y otras semanas no cuentan; vacío es 0', () => {
+  cerca(esfuerzoTac({ repasos: [repaso('2026-11-24', null)], misiones: [] }, LUNES), 1 / 3);
+  assert.equal(esfuerzoTac({ repasos: [repaso('2026-11-24', false)], misiones: [] }, LUNES), 0);
+  assert.equal(esfuerzoTac({ repasos: [], misiones: [mision('2026-11-24', 'no_logrado')] }, LUNES), 0);
+  assert.equal(esfuerzoTac({ repasos: [repaso('2026-11-20', true)], misiones: [mision('2026-11-30')] }, LUNES), 0);
+  assert.equal(esfuerzoTac({ repasos: [], misiones: [] }, LUNES), 0);
 });
 
-test('TAC: 12 repasos que cuentan es el techo; con 2 misiones logradas bastan 8 repasos', () => {
-  const doce = Array.from({ length: 12 }, () => repaso('2026-11-25', true));
-  assert.equal(statTac([{ id: 'j1' }], doce, [], HOY), MAX);
-  const ocho = doce.slice(0, 8);
-  assert.equal(statTac([{ id: 'j1' }], ocho, [mision('2026-11-20'), mision('2026-11-13')], HOY), MAX);
+test('TAC: una fuente que no se pudo leer es null', () => {
+  assert.equal(esfuerzoTac({ repasos: null, misiones: [] }, LUNES), null);
+  assert.equal(esfuerzoTac({ repasos: [] }, LUNES), null);
 });
 
-test('TAC: caso intermedio, 6 repasos → 0,5', () => {
-  const seis = Array.from({ length: 6 }, () => repaso('2026-11-25', true));
-  assert.equal(statTac([{ id: 'j1' }], seis, [], HOY), MIN + Math.round(ESCALA_RANGO * 0.5));
-});
+// --- FIS --------------------------------------------------------------------------------------
 
-test('TAC: cuenta un repaso con acerto null (sin pregunta) y no cuenta uno con acerto false', () => {
-  const sinPregunta = Array.from({ length: 6 }, () => repaso('2026-11-25', null));
-  assert.equal(statTac([{ id: 'j1' }], sinPregunta, [], HOY), MIN + Math.round(ESCALA_RANGO * 0.5));
-  const errados = Array.from({ length: 6 }, () => repaso('2026-11-25', false));
-  assert.equal(statTac([{ id: 'j1' }], errados, [], HOY), MIN);
-});
-
-test('TAC: una misión lograda vale por 2; las no logradas y lo de hace más de 8 semanas no cuentan', () => {
-  assert.equal(statTac([], [], [mision('2026-11-20'), mision('2026-11-13')], HOY), MIN + Math.round(ESCALA_RANGO * (4 / 12)));
-  assert.equal(statTac([], [], [mision('2026-11-20', 'no_logrado')], HOY), MIN);
-  assert.equal(statTac([{ id: 'j1' }], [repaso('2026-09-01', true)], [mision('2026-09-01')], HOY), MIN);
-});
-
-test('TAC: repasos sin jugada (se borró) siguen siendo repasos', () => {
-  const r = { fecha: '2026-11-25', jugadaId: null, acerto: null };
-  assert.equal(statTac([], [r, r, r, r, r, r], [], HOY), MIN + Math.round(ESCALA_RANGO * 0.5));
-});
-
-// --- FIS ------------------------------------------------------------------------------------
-
-const salto = (sesionId, fecha, tiempoVueloMs, test = 'cmj') => ({ sesionId, fecha, test, intentos: [{ intento: 1, tiempoVueloMs }] });
 const sprint = (sesionId, fecha, tiempoMs, distanciaM = 30) => ({ sesionId, fecha, distanciaM, intentos: [{ intento: 1, tiempoMs, parcialMs: null, origen: 'propio' }] });
 const yoyo = (sesionId, fecha, idas) => ({ sesionId, fecha, idas, origen: 'propio' });
-const prog = (parcial) => ({ tiro: [], saltos: [], sprints: [], yoyos: [], ...parcial });
+const salto = (sesionId, fecha, tiempoVueloMs, test = 'cmj') => ({ sesionId, fecha, test, intentos: [{ intento: 1, tiempoVueloMs }] });
+const prog = (parcial) => ({ progreso: { tiro: [], saltos: [], sprints: [], yoyos: [], ...parcial } });
 
-test('FIS: sin ninguna prueba medida no se sabe (los ausentes no son dato)', () => {
-  assert.equal(statFis(null), null);
-  assert.equal(statFis(prog({})), null);
-  assert.equal(statFis(prog({ saltos: [salto('s1', '2026-09-01', null)], yoyos: [yoyo('y1', '2026-09-01', null)] })), null);
+test('FIS: sin pruebas esa semana es 0; la primera medición de una prueba también (no hay contra qué comparar)', () => {
+  assert.equal(esfuerzoFis(prog({}), LUNES), 0);
+  assert.equal(esfuerzoFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000)] }), LUNES), 0);
+  assert.equal(esfuerzoFis(prog({ sprints: [sprint('p1', '2026-11-24', 5000)] }), LUNES), 0);
 });
 
-test('FIS: con una sola medición vale 75, en cada tipo de prueba', () => {
-  assert.equal(statFis(prog({ saltos: [salto('s1', '2026-09-01', 400)] })), 75);
-  assert.equal(statFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000)] })), 75);
-  assert.equal(statFis(prog({ yoyos: [yoyo('y1', '2026-09-01', 20)] })), 75);
+test('FIS: la mejora contra la primera medición sobre la meta (12 %), en sprint, salto y Yo-Yo', () => {
+  assert.equal(FIS_META_MEJORA, 12);
+  // Sprint: 6 % menos de tiempo → la mitad de la meta.
+  cerca(esfuerzoFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-11-24', 4700)] }), LUNES), 0.5);
+  // Yo-Yo: 20 → 22 idas (+10 %).
+  cerca(esfuerzoFis(prog({ yoyos: [yoyo('y1', '2026-09-01', 20), yoyo('y2', '2026-11-24', 22)] }), LUNES), 10 / 12);
+  // Salto: la altura sube con el cuadrado del tiempo de vuelo; con 500 contra 400 pasa la meta.
+  assert.equal(esfuerzoFis(prog({ saltos: [salto('s1', '2026-09-01', 400), salto('s2', '2026-11-24', 500)] }), LUNES), 1);
 });
 
-test('FIS: caso intermedio, 5 % de mejora → 85, en salto, sprint (menos tiempo) y Yo-Yo', () => {
-  // La altura sube con el cuadrado del tiempo de vuelo: 410²/400² ≈ +5,06 %.
-  assert.equal(statFis(prog({ saltos: [salto('s1', '2026-09-01', 400), salto('s2', '2026-10-01', 410)] })), 85);
-  assert.equal(statFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-10-01', 4750)] })), 85);
-  assert.equal(statFis(prog({ yoyos: [yoyo('y1', '2026-09-01', 20), yoyo('y2', '2026-10-01', 21)] })), 85);
+test('FIS: un retroceso no resta (0); con varias pruebas esa semana, el promedio; se mira la mejor de la semana', () => {
+  assert.equal(esfuerzoFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-11-24', 5600)] }), LUNES), 0);
+  const dos = prog({
+    sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-11-24', 4400)], // 12 % → 1
+    yoyos: [yoyo('y1', '2026-09-01', 20), yoyo('y2', '2026-11-25', 20)], // 0 % → 0
+  });
+  cerca(esfuerzoFis(dos, LUNES), 0.5);
+  const mejorDeLaSemana = prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-11-24', 5400), sprint('p3', '2026-11-27', 4400)] });
+  assert.equal(esfuerzoFis(mejorDeLaSemana, LUNES), 1);
 });
 
-test('FIS: en sprint, menos tiempo es mejora y más tiempo es retroceso (máximo y mínimo)', () => {
-  // 20 % menos de tiempo: 75 + 40 → tope 99.
-  assert.equal(statFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-10-01', 4000)] })), MAX);
-  // La mejor de las 2 últimas (5200) contra la primera (5000): −4 % → 75 − 8 = 67.
-  assert.equal(statFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-10-01', 5200), sprint('p3', '2026-11-01', 5300)] })), 67);
-  // −20 %: 75 − 40 = 35 → piso 60.
-  assert.equal(statFis(prog({ sprints: [sprint('p1', '2026-09-01', 5000), sprint('p2', '2026-10-01', 6000), sprint('p3', '2026-11-01', 6000)] })), MIN);
+test('FIS: una fuente que no se pudo leer es null', () => {
+  assert.equal(esfuerzoFis({ progreso: null }, LUNES), null);
+  assert.equal(esfuerzoFis({}, LUNES), null);
 });
 
-test('FIS: salto y Yo-Yo con mucha mejora llegan al techo', () => {
-  assert.equal(statFis(prog({ saltos: [salto('s1', '2026-09-01', 400), salto('s2', '2026-10-01', 500)] })), MAX);
-  assert.equal(statFis(prog({ yoyos: [yoyo('y1', '2026-09-01', 20), yoyo('y2', '2026-10-01', 40)] })), MAX);
+// --- ACT --------------------------------------------------------------------------------------
+
+const reco = (fecha) => ({ fecha, tipo: 'esfuerzo', mensaje: null });
+const sinNada = { reconocimientos: [], misiones: [], practicas: [] };
+
+test('ACT: 3 por reconocimiento, 2 por misión lograda y 1 si hizo alguna rutina, sobre 3', () => {
+  assert.equal(ACT_META_SEMANAL, 3);
+  assert.equal(esfuerzoAct(sinNada, LUNES), 0);
+  cerca(esfuerzoAct({ ...sinNada, practicas: rutina('2026-11-24', '2026-11-25') }, LUNES), 1 / 3); // dos días de rutina, sólo 1
+  cerca(esfuerzoAct({ ...sinNada, misiones: [mision('2026-11-24')] }, LUNES), 2 / 3);
+  assert.equal(esfuerzoAct({ ...sinNada, reconocimientos: [reco('2026-11-24')] }, LUNES), 1);
+  assert.equal(esfuerzoAct({ reconocimientos: [reco('2026-11-24')], misiones: [mision('2026-11-24')], practicas: rutina('2026-11-24') }, LUNES), 1); // tope
 });
 
-test('FIS: compara con la primera medición aunque lleguen desordenadas, y separa cada test y cada distancia', () => {
-  const desordenado = prog({ sprints: [sprint('p2', '2026-10-01', 4750), sprint('p1', '2026-09-01', 5000)] });
-  assert.equal(statFis(desordenado), 85);
-  // Sprint de 20 m con una sola medición (75) y el de 30 m con 5 % (85): promedio 80.
-  const dosDistancias = prog({ sprints: [sprint('a', '2026-09-01', 5000), sprint('b', '2026-10-01', 4750), sprint('c', '2026-10-01', 3500, 20)] });
-  assert.equal(statFis(dosDistancias), 80);
+test('ACT: misión no lograda y lo de otras semanas no cuentan; una fuente que no se pudo leer es null', () => {
+  assert.equal(esfuerzoAct({ reconocimientos: [reco('2026-11-20')], misiones: [mision('2026-11-24', 'no_logrado')], practicas: rutina('2026-11-30') }, LUNES), 0);
+  assert.equal(esfuerzoAct({ ...sinNada, reconocimientos: null }, LUNES), null);
+  assert.equal(esfuerzoAct({ ...sinNada, practicas: null }, LUNES), null);
 });
 
-test('FIS: el promedio de las pruebas medidas, redondeado', () => {
-  // Salto +5 % (85) y Yo-Yo con una sola medición (75): 80.
-  const p = prog({ saltos: [salto('s1', '2026-09-01', 400), salto('s2', '2026-10-01', 410)], yoyos: [yoyo('y1', '2026-09-01', 20)] });
-  assert.equal(statFis(p), 80);
+test('esfuerzosDeSemana: sin ningún insumo todos son null; cada fuente que falla deja en null sólo las stats que la usan', () => {
+  assert.deepEqual(esfuerzosDeSemana({}, LUNES), { CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null });
+  const e = esfuerzosDeSemana({
+    asistencia: [], practicas: [], recursos: [practicable()], progreso: prog({}).progreso,
+    repasos: null, misiones: [], reconocimientos: [],
+  }, LUNES);
+  assert.deepEqual(e, { CON: 0, TEC: 0, TIR: 0, TAC: null, FIS: 0, ACT: 0 });
 });
 
-// --- ACT ------------------------------------------------------------------------------------
+// --- Fixture de 12 semanas ------------------------------------------------------------------------
 
-const reco = (fecha, tipo = 'esfuerzo') => ({ fecha, tipo, mensaje: null });
-const recursos = [recursoPracticable()];
-
-test('ACT: sin recursos practicables, sin misiones y sin reconocimientos no se sabe; si una fuente no cargó, tampoco', () => {
-  assert.equal(statAct([], [], [], [], HOY), null);
-  assert.equal(statAct([], [], [], [{ id: 'l', tipo: 'lectura', frecuenciaSemanal: null }], HOY), null);
-  assert.equal(statAct(null, [], [], recursos, HOY), null);
-  assert.equal(statAct([], [], null, recursos, HOY), null);
-});
-
-test('ACT: con algo de qué hablar pero sin nada hecho es el piso', () => {
-  assert.equal(statAct([], [], [], recursos, HOY), MIN);
-});
-
-test('ACT: 4 reconocimientos del profe son el techo', () => {
-  const cuatro = ['2026-11-25', '2026-11-18', '2026-11-11', '2026-11-04'].map((f) => reco(f));
-  assert.equal(statAct(cuatro, [], [], [], HOY), MAX);
-});
-
-test('ACT: caso intermedio, 1 reconocimiento + 1 misión lograda + 3 semanas con rutina → 8/12', () => {
-  const marcas = rutina('2026-11-25', '2026-11-26', '2026-11-18', '2026-11-04'); // 3 semanas distintas
-  assert.equal(
-    statAct([reco('2026-11-25')], [mision('2026-11-20')], marcas, recursos, HOY),
-    MIN + Math.round(ESCALA_RANGO * (8 / 12)),
-  );
-});
-
-test('ACT: una misión no lograda y lo de hace más de 8 semanas no cuentan', () => {
-  const viejo = [reco('2026-09-01')];
-  assert.equal(statAct(viejo, [mision('2026-11-20', 'no_logrado'), mision('2026-09-01')], rutina('2026-09-02'), recursos, HOY), MIN);
-});
-
-// --- statsDeCarta ---------------------------------------------------------------------------
-
-test('statsDeCarta: sin ningún insumo todas las stats son null, nunca 0', () => {
-  assert.deepEqual(statsDeCarta({}, HOY), { CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null });
-  assert.deepEqual(statsDeCarta(undefined, HOY), { CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null });
-});
-
-test('statsDeCarta: cada fuente que falla deja en null sólo las stats que la usan', () => {
-  const insumos = {
-    asistencia: dias(10, true),
-    practicas: [],
-    recursos,
-    progreso: prog({ yoyos: [yoyo('y1', '2026-09-01', 20)] }),
-    jugadas: [{ id: 'j1' }],
-    repasos: null, // falló mis_repasos
-    misiones: [],
-    reconocimientos: [reco('2026-11-25')],
-  };
-  const stats = statsDeCarta(insumos, HOY);
-  assert.equal(stats.CON, MAX);
-  assert.equal(stats.TEC, MIN);
-  assert.equal(stats.TIR, null); // sin tiro
-  assert.equal(stats.TAC, null); // le falta repasos
-  assert.equal(stats.FIS, 75);
-  assert.equal(stats.ACT, MIN + Math.round(ESCALA_RANGO * (3 / 12)));
-});
-
-test('statsDeCarta: todas las stats son enteros de 60 a 99 o null', () => {
-  const insumos = {
-    asistencia: dias(10, true),
-    practicas: rutina('2026-11-25'),
-    recursos,
-    progreso: prog({ tiro: tiro('s1', '2026-11-20', [5, 10]), sprints: [sprint('p1', '2026-09-01', 5000)] }),
-    jugadas: [{ id: 'j1' }],
-    repasos: [repaso('2026-11-25')],
-    misiones: [mision('2026-11-20')],
-    reconocimientos: [reco('2026-11-25')],
-  };
-  for (const v of Object.values(statsDeCarta(insumos, HOY))) {
-    assert.ok(Number.isInteger(v) && v >= MIN && v <= MAX, `fuera de rango: ${v}`);
+test('fixture de 12 semanas: esfuerzos, stats y experiencia semana a semana', () => {
+  const { insumos, semanas } = JSON.parse(readFileSync(new URL('./fixtures/sintetico/carta-semanas.json', import.meta.url), 'utf8'));
+  assert.equal(semanas.length, 12);
+  let carta = cartaInicial();
+  for (const esperada of semanas) {
+    const esfuerzos = esfuerzosDeSemana(insumos, esperada.lunes);
+    for (const stat of STATS) cerca(esfuerzos[stat], esperada.esfuerzos[stat], 1e-6);
+    const paso = avanzarSemana(carta, esfuerzos);
+    assert.deepEqual(paso.stats, esperada.stats, `stats de la semana del ${esperada.lunes}`);
+    for (const stat of STATS) cerca(paso.xp[stat], esperada.xp[stat], 1e-6);
+    assert.deepEqual(paso.subieron, esperada.subieron, `subieron en la semana del ${esperada.lunes}`);
+    carta = { stats: paso.stats, xp: paso.xp };
   }
+  // Nunca bajó y ninguna stat pasó de un punto por semana: lo dicen las semanas, esto lo deja explícito.
+  assert.deepEqual(carta.stats, { CON: 47, TEC: 46, TIR: 44, TAC: 45, FIS: 41, ACT: 45 });
+});
+
+// --- Ediciones -------------------------------------------------------------------------------------
+
+test('edición: cada logro da la suya y sin logros es null', () => {
+  assert.equal(edicionDeSemana({}), null);
+  assert.equal(edicionDeSemana(undefined), null);
+  assert.equal(edicionDeSemana({ racha: 9, reconocimientos: 2 }), null);
+  assert.equal(edicionDeSemana({ racha: 10 }), 'en_llamas');
+  assert.equal(edicionDeSemana({ marcaPersonal: true }), 'record');
+  assert.equal(edicionDeSemana({ volvioDeLesion: true }), 'volvio');
+  assert.equal(edicionDeSemana({ reconocimientos: 3 }), 'destacado');
+});
+
+test('edición: si coinciden gana la más rara, por el orden fijo', () => {
+  assert.deepEqual(ORDEN_DE_EDICIONES, ['destacado', 'en_llamas', 'volvio', 'record']);
+  assert.equal(edicionDeSemana({ racha: 12, marcaPersonal: true }), 'en_llamas');
+  assert.equal(edicionDeSemana({ marcaPersonal: true, volvioDeLesion: true }), 'volvio');
+  assert.equal(edicionDeSemana({ racha: 10, marcaPersonal: true, volvioDeLesion: true, reconocimientos: 3 }), 'destacado');
+});
+
+// --- Calidad y división ------------------------------------------------------------------------------
+
+test('calidadDeOvr: cada corte y el OVR de abajo', () => {
+  const casos = [
+    [40, 'bronce', 1], [44, 'bronce', 1], [45, 'bronce', 2], [49, 'bronce', 2], [50, 'bronce', 3], [54, 'bronce', 3],
+    [55, 'plata', 1], [58, 'plata', 1], [59, 'plata', 2], [62, 'plata', 2], [63, 'plata', 3], [66, 'plata', 3],
+    [67, 'oro', 1], [70, 'oro', 1], [71, 'oro', 2], [74, 'oro', 2], [75, 'oro', 3], [79, 'oro', 3],
+    [80, 'club', null], [89, 'club', null], [90, 'leyenda', null], [99, 'leyenda', null],
+  ];
+  for (const [ovr, calidad, division] of casos) assert.deepEqual(calidadDeOvr(ovr), { calidad, division }, `OVR ${ovr}`);
+  // Por debajo del piso (no debería pasar) queda en el primer escalón.
+  assert.deepEqual(calidadDeOvr(39), { calidad: 'bronce', division: 1 });
+});
+
+test('los cortes de calidad son los de la spec y van de menor a mayor', () => {
+  assert.deepEqual(CORTES_DE_CALIDAD.map((c) => c.desde), [40, 45, 50, 55, 59, 63, 67, 71, 75, 80, 90]);
+  assert.equal(CORTES_DE_CALIDAD[0].desde, ESCALA_MIN);
+});
+
+test('nombreDeEscalon: con división en romanos, sin división el nombre solo', () => {
+  assert.equal(nombreDeEscalon({ calidad: 'plata', division: 2 }), 'Plata II');
+  assert.equal(nombreDeEscalon({ calidad: 'bronce', division: 1 }), 'Bronce I');
+  assert.equal(nombreDeEscalon({ calidad: 'oro', division: 3 }), 'Oro III');
+  assert.equal(nombreDeEscalon({ calidad: 'club', division: null }), 'Edición Club');
+  assert.equal(nombreDeEscalon({ calidad: 'leyenda', division: null }), 'Leyenda');
+});
+
+test('proximoEscalon: en 54 falta 1 para Plata I; en el último (90) es null', () => {
+  assert.deepEqual(proximoEscalon(54), { nombre: 'Plata I', faltan: 1 });
+  assert.deepEqual(proximoEscalon(61), { nombre: 'Plata III', faltan: 2 });
+  assert.deepEqual(proximoEscalon(40), { nombre: 'Bronce II', faltan: 5 });
+  assert.deepEqual(proximoEscalon(79), { nombre: 'Edición Club', faltan: 1 });
+  assert.deepEqual(proximoEscalon(85), { nombre: 'Leyenda', faltan: 5 });
+  assert.equal(proximoEscalon(90), null);
+  assert.equal(proximoEscalon(99), null);
 });

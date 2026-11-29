@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { statsDeCarta } from '@datos/carta.js';
+import { statsDeCarta } from '@datos/cartaFoto.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { useCargarRepositorio } from './contexto';
 import type { EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
