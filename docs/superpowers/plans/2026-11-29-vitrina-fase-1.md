@@ -11,7 +11,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`. Rama: **`pru
 | 5 | Jugadas del jugador: «La repasé» con pregunta | Sonnet | hecha |
 | 6 | Editor de jugada: pregunta opcional | Sonnet | hecha |
 | 7 | Vitrina real del jugador | Sonnet | hecha |
-| 8 | Cierre: verificación, ESQUEMA y backlog | Sonnet | pendiente |
+| 8 | Cierre: verificación, ESQUEMA y backlog | Sonnet | hecha |
 
 ## Task 1 — Migración 0070: repaso de jugadas
 - **Archivos:** `supabase/migrations/0070_repaso_jugadas.sql`, `tests/verificarRepasos.sql`, `src/data/constancia.js` (`TIPOS_DE_PRACTICA` suma `'jugada'`), `src/data/accesoJugador.js` (RPC nuevas), `src/data/preguntaJugada.js` (topes de enunciado, opciones y cantidad), `supabase/ESQUEMA.md` (sección nueva).
