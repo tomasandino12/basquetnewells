@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030, 0068 y 0070) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068, 0070 y 0071) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -14,7 +14,8 @@
 /**
  * Lo que lee el jugador: funciones y nada más. Ninguna tabla. Las cuatro
  * primeras son de 0030; `mis_practicas` y `mi_asistencia`, de 0068;
- * `mis_preguntas_de_jugadas` (sin la correcta) y `mis_repasos`, de 0070.
+ * `mis_preguntas_de_jugadas` (sin la correcta) y `mis_repasos`, de 0070;
+ * `mis_reconocimientos` (sin autor) y `mis_misiones` (sin comentario), de 0071.
  */
 export const LECTURA_DEL_JUGADOR = [
   'mi_ficha',
@@ -25,6 +26,8 @@ export const LECTURA_DEL_JUGADOR = [
   'mi_asistencia',
   'mis_preguntas_de_jugadas',
   'mis_repasos',
+  'mis_reconocimientos',
+  'mis_misiones',
 ];
 
 /**
@@ -40,7 +43,8 @@ export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugad
 /**
  * Las del entrenador del plantel: ver, aprobar, rechazar y revocar, y cuántos
  * del plantel practicaron cada recurso (0068) o repasaron cada jugada (0070),
- * nunca quiénes.
+ * nunca quiénes. Y guardar los reconocimientos del día (0071), la puerta por la
+ * que entrará también la nota rápida con IA.
  */
 export const DEL_CUERPO_TECNICO = [
   'solicitudes_del_plantel',
@@ -49,6 +53,7 @@ export const DEL_CUERPO_TECNICO = [
   'revocar_cuenta_jugador',
   'practicas_del_plantel',
   'repasos_del_plantel',
+  'guardar_reconocimientos',
 ];
 
 /**

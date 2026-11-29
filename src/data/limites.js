@@ -47,9 +47,11 @@ export const LIMITE = {
   // Pregunta de una jugada (0070): se lee en el celular, de un vistazo.
   enunciadoPregunta: 150,
   opcionPregunta: 80,
+  // Línea del profe en un reconocimiento (0071): entra en la Vitrina del chico, como un tuit.
+  mensajeReconocimiento: 140,
 };
 
-/** 'tabla.columna' → largo máximo. Es el espejo exacto de 0028 y de los checks en línea de las tablas nuevas (0035, 0052, 0054, 0055, 0057, 0058, 0059, 0070). Las opciones de una pregunta (`text[]`) no entran: su tope lo cuida tests/contratoPreguntaJugada.test.js. */
+/** 'tabla.columna' → largo máximo. Es el espejo exacto de 0028 y de los checks en línea de las tablas nuevas (0035, 0052, 0054, 0055, 0057, 0058, 0059, 0070, 0071). Las opciones de una pregunta (`text[]`) no entran: su tope lo cuida tests/contratoPreguntaJugada.test.js. */
 export const LIMITES_POR_COLUMNA = {
   'jugador.nombre_clave': LIMITE.nombrePersona,
   'jugador.nombre_limpio': LIMITE.nombrePersona,
@@ -104,4 +106,5 @@ export const LIMITES_POR_COLUMNA = {
   'formulario_portal.texto': LIMITE.textoFormulario,
   'formulario_portal.enlace': LIMITE.enlace,
   'pregunta_jugada.enunciado': LIMITE.enunciadoPregunta,
+  'reconocimiento_entrenamiento.mensaje': LIMITE.mensajeReconocimiento,
 };

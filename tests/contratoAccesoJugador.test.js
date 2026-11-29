@@ -6,9 +6,9 @@ import { ESCRITURA_DEL_JUGADOR, FUNCIONES_OTORGADAS, LECTURA_DEL_JUGADOR } from 
 /**
  * La frontera de datos del jugador (spec 2026-09-20, sección 3): no lee ninguna
  * tabla de dominio, sólo ejecuta funciones. Este test lee las migraciones 0029,
- * 0030, 0068 (constancia: prácticas y asistencia propia) y 0070 (repaso de
- * jugadas) y falla si alguien otorga algo que no está declarado en
- * src/data/accesoJugador.js (o declara algo que nadie otorga), o si la lectura
+ * 0030, 0068 (constancia: prácticas y asistencia propia), 0070 (repaso de
+ * jugadas) y 0071 (reconocimientos y misiones propias) y falla si alguien
+ * otorga algo que no está declarado en src/data/accesoJugador.js (o declara algo que nadie otorga), o si la lectura
  * del jugador deja de pasar por mi_jugador().
  *
  * Modelo: tests/contratoMaterial.test.js.
@@ -21,6 +21,7 @@ const sql0068 = leer('supabase/migrations/0068_constancia_jugador.sql');
 // 0069 recrea mis_recursos y reemplaza mi_asistencia: sus cuerpos valen desde ahí.
 const sql0069 = leer('supabase/migrations/0069_constancia_ajustes.sql');
 const sql0070 = leer('supabase/migrations/0070_repaso_jugadas.sql');
+const sql0071 = leer('supabase/migrations/0071_reconocimientos.sql');
 
 /** Sin los comentarios de línea: un `grant` dentro de un comentario no otorga nada. */
 const sinComentarios = (sql) => sql.replace(/--.*$/gm, '');
@@ -47,17 +48,18 @@ function cuerpoDe(sql, nombre) {
 
 const ordenados = (xs) => [...xs].sort();
 
-/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069 y 0070 (en ese orden). */
-const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}`;
+/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070 y 0071 (en ese orden). */
+const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}`;
 
 const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0029),
   ...funcionesOtorgadas(sql0030),
   ...funcionesOtorgadas(sql0068),
   ...funcionesOtorgadas(sql0070),
+  ...funcionesOtorgadas(sql0071),
 ];
 
-test('los grant execute de 0029, 0030, 0068 y 0070 son exactamente los declarados', () => {
+test('los grant execute de 0029, 0030, 0068, 0070 y 0071 son exactamente los declarados', () => {
   assert.deepEqual(ordenados(todasLasOtorgadas()), ordenados(FUNCIONES_OTORGADAS));
 });
 
@@ -85,6 +87,29 @@ test('0070 sólo otorga permisos sobre pregunta_jugada (la del profe), nunca sob
   assert.ok(tablas.length > 0);
   assert.deepEqual([...new Set(tablas)], ['pregunta_jugada']);
   assert.doesNotMatch(sql, /on\s+practica_jugador\s+to/i);
+});
+
+test('0071 sólo otorga permisos sobre reconocimiento_entrenamiento, sin update ni autoría', () => {
+  const sql = sinComentarios(sql0071);
+  const tablas = [...sql.matchAll(/grant\s+(?:select|insert|update|delete|all|truncate)\b[^;]*?\bon\s+(\w+)/gi)].map((m) => m[1]);
+  assert.ok(tablas.length > 0);
+  assert.deepEqual([...new Set(tablas)], ['reconocimiento_entrenamiento']);
+  assert.doesNotMatch(sql, /grant\s+(?:update|all)\b[^;]*\bon\s+reconocimiento_entrenamiento/i);
+  assert.doesNotMatch(sql, /grant\s+insert\s*\([^)]*creado_(por|en)/i);
+  assert.doesNotMatch(sql, /on\s+(mision_jugador|previa_partido)\s+to/i);
+});
+
+test('mis_reconocimientos no devuelve autor, plantel ni origen; mis_misiones, ni comentario ni evaluador', () => {
+  const salida = (cuerpo) => cuerpo.slice(cuerpo.indexOf('jsonb_build_object'), cuerpo.indexOf('from public.'));
+  assert.doesNotMatch(salida(cuerpoDe(sql0071, 'mis_reconocimientos')), /creado_por|plantel_id|origen/);
+  assert.doesNotMatch(salida(cuerpoDe(sql0071, 'mis_misiones')), /comentario|evaluado_por|creado_por/);
+});
+
+test('guardar_reconocimientos corre con los permisos de quien llama y chequea el plantel primero', () => {
+  const cuerpo = cuerpoDe(sql0071, 'guardar_reconocimientos');
+  assert.match(cuerpo, /security invoker/);
+  assert.doesNotMatch(cuerpo, /security definer/);
+  assert.match(cuerpo, /if not public\.puede_escribir_plantel\(p_plantel_id\) then\s+raise exception 'SIN_PERMISO'/);
 });
 
 test('0030 no otorga ningún permiso sobre tablas ni crea policies', () => {
