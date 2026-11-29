@@ -1,4 +1,7 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { statsDeCarta } from '@datos/carta.js';
+import { fechaLocal } from '@datos/escalones.js';
 import { useCargarRepositorio } from './contexto';
 import type { EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
 
@@ -108,6 +111,112 @@ export function useMiAsistencia() {
     queryKey: ['jugador', 'asistencia'],
     queryFn: async () => (await cargar()).miAsistencia(),
   });
+}
+
+/** Las preguntas de sus jugadas (sin la correcta). Cambian sólo cuando el profe edita: no hace falta pedirlas siempre. */
+export function useMisPreguntasDeJugadas() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'preguntas'],
+    queryFn: async () => (await cargar()).misPreguntasDeJugadas(),
+  });
+}
+
+/** Sus repasos de jugadas. Con staleTime 0 por lo mismo que las prácticas: «hoy» no puede quedar viejo. */
+export function useMisRepasos() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'repasos'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).misRepasos(),
+  });
+}
+
+/** Sus misiones del partido ya evaluadas. */
+export function useMisMisiones() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'misiones'],
+    queryFn: async () => (await cargar()).misMisiones(),
+  });
+}
+
+/** Lo que el profe le reconoció. */
+export function useMisReconocimientos() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'reconocimientos'],
+    queryFn: async () => (await cargar()).misReconocimientos(),
+  });
+}
+
+/**
+ * Marca el repaso de hoy. Resuelve `{ acerto, yaHoy }` (o null si no es un jugador con cuenta o la jugada no
+ * es suya): la pantalla muestra si acertó con eso. Al terminar se invalida la lista de repasos (y con ella la
+ * carta, que cuenta los repasos), también si falló: un reintento con `yaHoy` pasa por el mismo camino.
+ */
+export function useMarcarRepaso() {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ jugadaId, opcion }: { jugadaId: string; opcion: number | null }) => (await cargar()).marcarRepaso(jugadaId, opcion),
+    onSettled: () => consultas.invalidateQueries({ queryKey: ['jugador', 'repasos'] }),
+  });
+}
+
+type InsumosDeCarta = NonNullable<Parameters<typeof statsDeCarta>[0]>;
+
+/** Las seis stats de la carta: cada una es un entero de 60 a 99 o null («—»; nunca 0). */
+export type StatsDeCarta = { CON: number | null; TEC: number | null; TIR: number | null; TAC: number | null; FIS: number | null; ACT: number | null };
+
+/**
+ * La carta del jugador. Junta todas las fuentes de `statsDeCarta` (asistencia, prácticas, recursos, progreso,
+ * jugadas, repasos, misiones y reconocimientos) y cada una falla sola: si una consulta no carga, ese insumo
+ * va `null` («no se pudo leer») y sólo quedan en null las stats que lo necesitan; las demás se calculan igual.
+ * Reusa las consultas de las otras pantallas del jugador (mismas claves), así que no pide dos veces lo que ya
+ * está en memoria. `cargando` es true mientras alguna fuente todavía no respondió ni falló; `fallaron` nombra las
+ * que fallaron, para que la pantalla avise «no se pudo cargar» en vez de dejar un «—» mudo.
+ */
+export function useMiCarta() {
+  const asistencia = useMiAsistencia();
+  const practicas = useMisPracticas();
+  const recursos = useMisRecursos();
+  const progreso = useMiProgreso();
+  const jugadas = useMisJugadas();
+  const repasos = useMisRepasos();
+  const misiones = useMisMisiones();
+  const reconocimientos = useMisReconocimientos();
+
+  const hoy = fechaLocal() as string;
+  const fuentes = { asistencia, practicas, recursos, progreso, jugadas, repasos, misiones, reconocimientos };
+
+  // Las consultas guardan sus datos con referencia estable: se recalcula sólo cuando alguno cambia.
+  const datos = [asistencia.data, practicas.data, recursos.data, progreso.data, jugadas.data, repasos.data, misiones.data, reconocimientos.data];
+  const stats = useMemo(
+    () =>
+      statsDeCarta(
+        {
+          asistencia: asistencia.data ?? null,
+          practicas: practicas.data ?? null,
+          // `tipo` y `frecuenciaSemanal` pueden faltar en el tipo; para la carta faltar es null.
+          recursos: recursos.data?.map((r) => ({ ...r, tipo: r.tipo ?? null, frecuenciaSemanal: r.frecuenciaSemanal ?? null })) ?? null,
+          progreso: (progreso.data?.progreso ?? null) as InsumosDeCarta['progreso'],
+          jugadas: jugadas.data ?? null,
+          repasos: repasos.data ?? null,
+          misiones: misiones.data ?? null,
+          reconocimientos: reconocimientos.data ?? null,
+        },
+        hoy,
+      ) as StatsDeCarta,
+    [...datos, hoy],
+  );
+
+  const lista = Object.entries(fuentes);
+  return {
+    stats,
+    cargando: lista.some(([, q]) => q.isPending),
+    fallaron: lista.filter(([, q]) => q.isError).map(([nombre]) => nombre),
+  };
 }
 
 // Misiones del partido (las evalúa el profe).

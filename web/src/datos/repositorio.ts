@@ -424,6 +424,48 @@ export interface PracticaMarcada {
   recursoId: string | null;
 }
 
+/** Un repaso de jugada de los últimas 12 semanas. `jugadaId` es null si la jugada se borró; `acerto` null si no tenía pregunta. */
+export interface RepasoMarcado {
+  fecha: string;
+  jugadaId: string | null;
+  acerto: boolean | null;
+}
+
+/** Lo que devuelve marcar el repaso de hoy. Con `yaHoy`, `acerto` es el de su primer intento (un intento por día). */
+export interface ResultadoDeRepaso {
+  acerto: boolean | null;
+  yaHoy: boolean;
+}
+
+/** La pregunta de una jugada como la ve el jugador: sin cuál es la correcta (no sale nunca de la base). */
+export interface PreguntaDeJugada {
+  jugadaId: string;
+  enunciado: string;
+  opciones: string[];
+}
+
+/** La pregunta como la ve su autor: con la correcta, que cuenta desde 0. */
+export interface PreguntaDeJugadaCompleta extends PreguntaDeJugada {
+  correcta: number;
+}
+
+/** Una misión del partido ya evaluada, de las del propio jugador. `fecha` es la de la previa; sin comentario ni autor. */
+export interface MisionEvaluadaPropia {
+  fecha: string;
+  estado: 'logrado' | 'en_proceso' | 'no_logrado';
+  /** Con número: `metrica` + `valor`; escrita a mano: `texto`. Lo otro es null. */
+  metrica: string | null;
+  valor: number | null;
+  texto: string | null;
+}
+
+/** Un reconocimiento del profe al jugador. Nunca dice quién lo escribió ni de dónde vino. */
+export interface ReconocimientoPropio {
+  fecha: string;
+  tipo: string;
+  mensaje: string | null;
+}
+
 /** Un día de asistencia del jugador. `vino: null` es «no se tomó» o «pausa por lesión»: no suma ni corta la racha. */
 export interface DiaDeAsistenciaPropia {
   fecha: string;
@@ -592,6 +634,16 @@ export interface Repositorio extends RepositorioCoord {
   marcarPractica(recursoId: string, hecho: boolean): Promise<PracticaMarcada[] | null>;
   /** Su asistencia de los últimos 12 meses, un día por fecha. Null si no es un jugador con cuenta. */
   miAsistencia(): Promise<DiaDeAsistenciaPropia[] | null>;
+  /** Las preguntas de las jugadas que ve (sin la correcta). */
+  misPreguntasDeJugadas(): Promise<PreguntaDeJugada[]>;
+  /** Marca el repaso de HOY (`opcion` desde 0 si la jugada tiene pregunta, null si no). Null si no es un jugador con cuenta o la jugada no es suya. */
+  marcarRepaso(jugadaId: string, opcion: number | null): Promise<ResultadoDeRepaso | null>;
+  /** Sus repasos de las últimas 12 semanas. Null si no es un jugador con cuenta. */
+  misRepasos(): Promise<RepasoMarcado[] | null>;
+  /** Sus misiones evaluadas de los últimos 12 meses. Null si no es un jugador con cuenta. */
+  misMisiones(): Promise<MisionEvaluadaPropia[] | null>;
+  /** Sus reconocimientos de los últimos 12 meses. Null si no es un jugador con cuenta. */
+  misReconocimientos(): Promise<ReconocimientoPropio[] | null>;
   obtenerRecursos(clubId: string): Promise<RecursoDelClub[]>;
   /** Null si quien llama no es entrenador del plantel. */
   obtenerResumenRecursos(plantelId: string): Promise<ResumenDeRecursos | null>;
@@ -661,6 +713,11 @@ export interface Repositorio extends RepositorioCoord {
   guardarJugada(clubId: string, jugadaId: string, datos: { nombre: string; tipo: string; datos: DatosDePizarra }): Promise<void>;
   /** Lanza `NO_ES_TUYA` si la jugada es de otro profe. */
   borrarJugada(clubId: string, jugadaId: string): Promise<void>;
+  /** La pregunta de la jugada, con la correcta; null si no tiene. La lee el cuerpo técnico. */
+  obtenerPreguntaJugada(clubId: string, jugadaId: string): Promise<PreguntaDeJugadaCompleta | null>;
+  /** Pone o cambia la pregunta. Lanza 'NO_ES_TUYA' si la jugada es de otro. */
+  guardarPreguntaJugada(clubId: string, jugadaId: string, datos: { enunciado: string; opciones: string[]; correcta: number }): Promise<void>;
+  borrarPreguntaJugada(clubId: string, jugadaId: string): Promise<void>;
   obtenerSesionActual(): Promise<Sesion | null>;
   iniciarSesion(email: string, password: string): Promise<Sesion>;
   cerrarSesion(): Promise<void>;

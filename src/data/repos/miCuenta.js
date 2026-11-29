@@ -103,6 +103,35 @@ export async function miAsistencia() {
   return data ? data.map((d) => ({ fecha: d.fecha, vino: d.vino ?? null })) : null;
 }
 
+/**
+ * Sus misiones del partido ya evaluadas, de los últimos 12 meses (0071). `fecha` es la de la previa. Una
+ * misión es con número (`metrica` + `valor`) o con texto: lo otro queda null. Sin el comentario del profe
+ * ni quién la evaluó. Null si no es un jugador con cuenta: se conserva, no se vuelve [].
+ */
+export async function misMisiones() {
+  const { data, error } = await obtenerCliente().rpc('mis_misiones');
+  if (error) throw error;
+  return data
+    ? data.map((m) => ({
+        fecha: m.fecha,
+        estado: m.estado,
+        metrica: m.metrica ?? null,
+        valor: numeroONulo(m.valor),
+        texto: m.texto ?? null,
+      }))
+    : null;
+}
+
+/**
+ * Los reconocimientos que le dejó el profe, de los últimos 12 meses (0071). Nunca quién ni de dónde
+ * vinieron: `mensaje` es la línea opcional (null si no hay). Null si no es un jugador con cuenta.
+ */
+export async function misReconocimientos() {
+  const { data, error } = await obtenerCliente().rpc('mis_reconocimientos');
+  if (error) throw error;
+  return data ? data.map((r) => ({ fecha: r.fecha, tipo: r.tipo, mensaje: r.mensaje ?? null })) : null;
+}
+
 export async function obtenerMisRecursos() {
   const supabase = obtenerCliente();
   const { data, error } = await supabase.rpc('mis_recursos');

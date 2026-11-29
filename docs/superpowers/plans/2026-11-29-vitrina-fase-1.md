@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`. Rama: **`pru
 | 1 | Migración 0070: repaso de jugadas | Opus | hecha |
 | 2 | Migración 0071: reconocimientos y misiones del jugador | Opus | hecha |
 | 3 | `src/data/carta.js`: las 6 stats | Sonnet | hecha |
-| 4 | Repos y consultas del jugador | Sonnet | pendiente |
+| 4 | Repos y consultas del jugador | Sonnet | hecha |
 | 5 | Jugadas del jugador: «La repasé» con pregunta | Sonnet | pendiente |
 | 6 | Editor de jugada: pregunta opcional | Sonnet | pendiente |
 | 7 | Vitrina real del jugador | Sonnet | pendiente |
