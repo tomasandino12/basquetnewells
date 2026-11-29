@@ -7,6 +7,7 @@ import { useSesion } from './datos/contexto';
 import { BarraDeCategorias, ReservaDeCategorias } from './pantallas/BarraDeCategorias';
 import { Asistencia } from './pantallas/Asistencia';
 import { AsistenciaHistorial } from './pantallas/AsistenciaHistorial';
+import { CerrarPractica } from './pantallas/CerrarPractica';
 import { Datos } from './pantallas/Datos';
 import { Entrar } from './pantallas/Entrar';
 import { NuevaClave } from './pantallas/NuevaClave';
@@ -166,6 +167,8 @@ export const rutas: RouteObject[] = [
         // cuelgan de /plantel. Las direcciones de antes (favoritos, enlaces) redirigen acá.
         { path: '/plantel/asistencia', element: <Asistencia /> },
         { path: '/plantel/asistencia/historial', element: <AsistenciaHistorial /> },
+        // Cerrar la práctica (de hoy o de ayer) cuelga de Hoy, después de la asistencia.
+        { path: '/plantel/cerrar/:fecha', element: <CerrarPractica /> },
         { path: '/asistencia', element: <RedirigirConBusqueda a="/plantel/asistencia" /> },
         { path: '/asistencia/historial', element: <RedirigirConBusqueda a="/plantel/asistencia/historial" /> },
         { path: '/medir', element: <Medir /> },

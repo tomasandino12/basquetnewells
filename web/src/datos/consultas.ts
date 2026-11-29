@@ -1,6 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hoyLocal } from '@datos/antropometria.js';
+import { sumarDias } from '@datos/constancia.js';
+import { diaParaCerrar } from '@datos/cierrePractica.js';
 import { CLAVE_SESION, useCargarRepositorio } from './contexto';
-import type { DatosDePizarra, EscalonActual, EstadoAsistencia, MotivoFalta, PasoFuerza, Repositorio } from './repositorio';
+import type { DatosDePizarra, EscalonActual, EstadoAsistencia, FilaDeReconocimiento, MotivoFalta, PasoFuerza, Repositorio } from './repositorio';
 
 // Una consulta por dato, con la clave armada con lo que la hace distinta (el club, el plantel).
 // Los datos de un club nunca comparten clave con los de otro.
@@ -73,24 +76,29 @@ export function useDatosDelPlantel(clubId: string | undefined, plantelId: string
 
 /**
  * Lo que necesita la pantalla Hoy. Las sesiones y el tiro son de lo que trata la pantalla y pueden
- * dar error; los chicos, las mediciones corporales y las metas degradan solos (sin ellos la pantalla
- * se dibuja igual, sin esa parte).
+ * dar error; los chicos, las mediciones corporales, las metas y el día para cerrar degradan solos (sin
+ * ellos la pantalla se dibuja igual, sin esa parte: sin el día a cerrar, la acción sigue siendo tomar asistencia).
  */
 export function useDatosDeHoy(clubId: string | undefined, plantelId: string | undefined) {
   const cargar = useCargarRepositorio();
+  const hoy = hoyLocal() as string;
   return useQuery({
-    queryKey: ['hoy', clubId, plantelId],
+    queryKey: ['hoy', clubId, plantelId, hoy],
     enabled: clubId !== undefined && plantelId !== undefined,
     queryFn: async () => {
       const repo = await cargar();
-      const [sesiones, mediciones, jugadores, corporales, metas] = await Promise.all([
+      const ayer = sumarDias(hoy, -1) as string;
+      const [sesiones, mediciones, jugadores, corporales, metas, aCerrar] = await Promise.all([
         repo.obtenerSesionesDeMedicion(clubId!, plantelId!),
         repo.obtenerMedicionesTiroDelPlantel(clubId!, plantelId!),
         repo.obtenerJugadoresDelPlantel(clubId!, plantelId!).catch(() => null),
         repo.obtenerMedicionesCorporalesDelClub(clubId!).catch(() => null),
         repo.obtenerMetasDelPlantel(clubId!, plantelId!).catch(() => ({})),
+        Promise.all([repo.obtenerEntrenamientos(plantelId!, ayer, hoy), repo.cierresDelPlantel(plantelId!, ayer, hoy)])
+          .then(([entrenamientos, cierres]) => diaParaCerrar(entrenamientos, cierres, hoy) as { fecha: string; esHoy: boolean } | null)
+          .catch(() => null),
       ]);
-      return { sesiones, mediciones, jugadores, corporales, metas };
+      return { sesiones, mediciones, jugadores, corporales, metas, aCerrar };
     },
   });
 }
@@ -181,6 +189,45 @@ export interface DiaAGuardar {
 /** Todo el día junto (una sola escritura): si falla, lo marcado queda en la pantalla para reintentar. */
 export function useGuardarDia(plantelId: string, fecha: string) {
   return useEscritura<DiaAGuardar>((repo, d) => repo.guardarAsistencia({ plantelId, fecha, ...d }));
+}
+
+/** ¿Ya se cerró la práctica de ese día? Siempre fresco: es lo que decide si la pantalla de cierre se abre. */
+export function useCierreDelDia(plantelId: string | undefined, fecha: string) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['plantel', 'cierre', plantelId, fecha],
+    enabled: plantelId !== undefined,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async () => ((await (await cargar()).cierresDelPlantel(plantelId!, fecha, fecha)).length > 0),
+  });
+}
+
+/**
+ * Cierra la práctica. Al terminar, Hoy y el plantel se vuelven a pedir sin bloquear: quien llama
+ * navega apenas vuelve la escritura. Hoy arranca de cero (removeQueries) para no mostrar un instante
+ * el «Cerrar la práctica» que ya no corresponde.
+ */
+export function useCerrarPractica(plantelId: string, fecha: string) {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (reconocimientos: FilaDeReconocimiento[] | null) =>
+      (await cargar()).cerrarPractica({ plantelId, fecha, reconocimientos }),
+    onSuccess: () => {
+      consultas.removeQueries({ queryKey: ['hoy'] });
+      void consultas.invalidateQueries({ queryKey: ['plantel'] });
+    },
+  });
+}
+
+/** La nota ya anonimizada → propuestas con etiqueta. No cachea: cada pedido gasta uno de los 20 del día. */
+export function useProponerReconocimientos(plantelId: string) {
+  const cargar = useCargarRepositorio();
+  return useMutation({
+    mutationFn: async (v: { texto: string; jugadores: string[] }) =>
+      (await cargar()).proponerReconocimientos({ plantelId, ...v }),
+  });
 }
 
 export interface LesionNueva {

@@ -79,6 +79,27 @@ export interface Lesion {
   tipo: string | null;
 }
 
+/** Un día de práctica que el profe ya cerró. */
+export interface CierreDePractica {
+  fecha: string;
+  cerradoEn: string;
+}
+
+/** Una fila de reconocimiento para cerrar la práctica. `origen` 'ia' = vino de la nota rápida; el profe que guarda es el responsable igual. */
+export interface FilaDeReconocimiento {
+  jugadorId: string;
+  tipo: string;
+  mensaje?: string | null;
+  origen?: 'profe' | 'ia';
+}
+
+/** Lo que propone la IA, todavía con la etiqueta («Jugador 2»): nunca un nombre. */
+export interface PropuestaDeNota {
+  jugador: string;
+  tipo: string;
+  mensaje: string;
+}
+
 export interface SesionMedicion {
   id: string;
   fecha: string;
@@ -816,6 +837,11 @@ export interface Repositorio extends RepositorioCoord {
     /** Sin `motivo`, la base deja el que había; con motivo null lo borra. */
     filas: { jugadorId: string; estado: EstadoAsistencia | null; motivo?: MotivoFalta | null }[];
   }): Promise<string>;
+  /** Cierra la práctica de hoy o de ayer (con la asistencia tomada). `reconocimientos` null deja los del día como estaban; una lista (también []) los reemplaza. */
+  cerrarPractica(datos: { plantelId: string; fecha: string; reconocimientos?: FilaDeReconocimiento[] | null }): Promise<{ reconocimientos: number; movimientos: number }>;
+  cierresDelPlantel(plantelId: string, desde: string, hasta: string): Promise<CierreDePractica[]>;
+  /** La nota ya anonimizada y las etiquetas de los presentes nombrados. El error trae el código de la función en el `message`. */
+  proponerReconocimientos(datos: { plantelId: string; texto: string; jugadores: string[] }): Promise<PropuestaDeNota[]>;
   /** zona, lado y tipo son opcionales: null es «no se sabe». */
   abrirLesion(datos: {
     clubId: string;

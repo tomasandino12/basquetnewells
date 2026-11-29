@@ -46,6 +46,49 @@ export async function guardarAsistencia({ plantelId, fecha, hubo, filas }) {
 }
 
 /**
+ * Cierra la práctica de un día (RPC 0073): guarda los reconocimientos, marca el día cerrado y la base
+ * acredita los puntos. `reconocimientos`: [{ jugadorId, tipo, mensaje?, origen? }] reemplaza los del día
+ * (también []); null los deja como estaban. Sólo hoy o ayer, con la asistencia tomada. Idempotente.
+ * Los errores llegan con código en el mensaje: SIN_PERMISO, FECHA_INVALIDA, FECHA_FUERA_DE_PLAZO,
+ * SIN_ASISTENCIA, JUGADOR_FUERA_DEL_PLANTEL, FILAS_INVALIDAS.
+ */
+export async function cerrarPractica({ plantelId, fecha, reconocimientos = null }) {
+  const supabase = obtenerCliente();
+  const { data, error } = await supabase.rpc('cerrar_practica', {
+    p_plantel_id: plantelId,
+    p_fecha: fecha,
+    p_reconocimientos: reconocimientos == null
+      ? null
+      : reconocimientos.map((r) => ({
+        jugadorId: r.jugadorId,
+        tipo: r.tipo,
+        mensaje: r.mensaje ?? null,
+        origen: r.origen ?? 'profe',
+      })),
+  });
+  if (error) throw error;
+  return { reconocimientos: Number(data?.reconocimientos ?? 0), movimientos: Number(data?.movimientos ?? 0) };
+}
+
+/** Los días de práctica que el profe ya cerró entre dos fechas ISO (inclusive), el más reciente primero. */
+export async function cierresDelPlantel(plantelId, desde, hasta) {
+  const supabase = obtenerCliente();
+  const { data, error } = await supabase
+    .from('cierre_practica')
+    .select('fecha, cerrado_en')
+    .eq('plantel_id', plantelId)
+    .gte('fecha', desde)
+    .lte('fecha', hasta)
+    .order('fecha', { ascending: false });
+  if (error) throw error;
+  return data.map(cierreDesdeFila);
+}
+
+function cierreDesdeFila(f) {
+  return { fecha: f.fecha, cerradoEn: f.cerrado_en };
+}
+
+/**
  * Las lesiones, abiertas y cerradas, de los chicos que hoy están en el plantel.
  * La lesión es del jugador y no del plantel: se llega por su pertenencia vigente.
  */

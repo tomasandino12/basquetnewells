@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hoyLocal } from '@datos/antropometria.js';
 import { desmarcarSesionCerrada } from '../datos/errores';
 import { renderConDatos, repositorioInventado } from '../datos/renderDePrueba';
 import type { Repositorio } from '../datos/repositorio';
@@ -57,6 +58,41 @@ describe('Hoy: encabezado y accesos', () => {
     const { router } = renderConDatos(rutas, { repo: repo(), ruta: '/plantel' });
     await u.click(await screen.findByRole('link', { name: 'Resumen de hoy' }));
     expect(router.state.location.pathname).toBe('/hoy');
+  });
+});
+
+describe('Hoy: cerrar la práctica', () => {
+  const HOY = hoyLocal() as string;
+  const tomada = { id: 'e-1', fecha: HOY, hubo: true, filas: [{ jugadorId: 'j-1', estado: 'presente' as const }] };
+
+  it('Hoy ofrece cerrar tras la asistencia: la acción principal pasa a «Cerrar la práctica»', async () => {
+    abrir(repo({ obtenerEntrenamientos: async () => [tomada] }));
+    const cerrar = await screen.findByRole('link', { name: 'Cerrar la práctica' });
+    expect(cerrar.getAttribute('href')).toBe(`/plantel/cerrar/${HOY}`);
+    expect(screen.queryByRole('link', { name: 'Tomar asistencia' })).toBeNull();
+    // La asistencia queda a un toque, para corregirla.
+    expect(screen.getByRole('link', { name: 'Corregir la asistencia' }).getAttribute('href')).toBe(`/plantel/asistencia?fecha=${HOY}`);
+  });
+
+  it('con la práctica ya cerrada vuelve «Tomar asistencia»', async () => {
+    abrir(repo({
+      obtenerEntrenamientos: async () => [tomada],
+      cierresDelPlantel: async () => [{ fecha: HOY, cerradoEn: '2026-11-30T20:00:00Z' }],
+    }));
+    expect(await screen.findByRole('link', { name: 'Tomar asistencia' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Cerrar la práctica' })).toBeNull();
+  });
+
+  it('si no se pueden leer los cierres, Hoy sigue ofreciendo tomar asistencia', async () => {
+    abrir(repo({ obtenerEntrenamientos: async () => [tomada], cierresDelPlantel: async () => { throw new Error('boom'); } }));
+    expect(await screen.findByRole('link', { name: 'Tomar asistencia' })).toBeTruthy();
+  });
+
+  it('«Cerrar la práctica» lleva a la pantalla de cierre', async () => {
+    const u = userEvent.setup();
+    const { router } = abrir(repo({ obtenerEntrenamientos: async () => [tomada] }));
+    await u.click(await screen.findByRole('link', { name: 'Cerrar la práctica' }));
+    expect(router.state.location.pathname).toBe(`/plantel/cerrar/${HOY}`);
   });
 });
 

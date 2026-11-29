@@ -13,7 +13,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 5 | Migración 0073: puntos y cierre de práctica | Opus | hecha |
 | 6 | `anonimizar.js` | Sonnet | hecha |
 | 7 | Edge Function `nota-rapida` y aviso de privacidad | Opus | hecha |
-| 8 | «Cerrar la práctica» del profe | Sonnet | pendiente |
+| 8 | «Cerrar la práctica» del profe | Sonnet | hecha |
 | 9 | Puntos en la Vitrina y en la ficha | Sonnet | pendiente |
 | 10 | Cierre: ESQUEMA, backlog y pasos para Tomás | Sonnet | pendiente |
 | 11 | Carta estilo FIFA/2K: escudo, bisel, fondos y placa de stats (va después de la 7) | Sonnet | hecha |

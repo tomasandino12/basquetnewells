@@ -1,10 +1,11 @@
 import { ArrowLeft, Target, Users } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { usePlantelId } from '../plantel/activo';
 import { saludoSegunHora } from '@datos/saludo.js';
 import { claseBoton, Flecha } from '../components/ui/button';
 import { CanchaCalor } from '../components/ui/cancha-calor';
+import { Aviso } from '../components/ui/aviso';
 import { Panel } from '../components/ui/card';
 import { Consulta } from '../components/ui/consulta';
 import { CurvaArco } from '../components/ui/curva-arco';
@@ -19,7 +20,7 @@ import { plantelesVisibles } from '../plantel/visibles';
 import { MisionesDeHoy } from './MisionesRapidas';
 
 
-// Una sola acción lima por pantalla (Tomar asistencia); el resto, de contorno o de línea.
+// Una sola acción lima por pantalla (Tomar asistencia, y tras la asistencia, Cerrar la práctica); el resto, de contorno o de línea.
 const ENLACE_BOTON = claseBoton({ variante: 'contorno', tamano: 'chico' });
 const ENLACE_LINEA = claseBoton({ variante: 'linea', tamano: 'chico' });
 const ENLACE_FUERTE = claseBoton({ variante: 'secundario', tamano: 'chico' });
@@ -104,6 +105,8 @@ export function ContenidoDeHoy({ clubId, plantelId, categoria }: { clubId: strin
   const datos = useDatosDeHoy(clubId, plantelId);
   const resumen = useMemo(() => (datos.data ? armarResumen(datos.data) : undefined), [datos.data]);
   const saludo = saludoSegunHora(new Date().getHours());
+  // Lo avisa la pantalla de cierre al volver: «Práctica cerrada».
+  const avisoDeCierre = (useLocation().state as { aviso?: string } | null)?.aviso;
   // Es un agregado: si no carga, Hoy sigue sin la tarjeta.
   const previas = useMisionesDeHoy(clubId, plantelId).data as { previas: PreviaDelPlantel[] } | undefined;
   const misiones = previas ? <MisionesDeHoy clubId={clubId} plantelId={plantelId} previas={previas.previas} /> : null;
@@ -116,7 +119,8 @@ export function ContenidoDeHoy({ clubId, plantelId, categoria }: { clubId: strin
           if (!resumen) return null;
           return (
             <div className="flex flex-col gap-5">
-              <Entrenamiento categoria={categoria} plantelId={plantelId} />
+              {avisoDeCierre && <Aviso tono="ok" titulo={avisoDeCierre} />}
+              <Entrenamiento categoria={categoria} aCerrar={datos.data?.aCerrar ?? null} />
 
               {resumen.tipo !== 'completo' && misiones}
 
@@ -154,19 +158,45 @@ export function ContenidoDeHoy({ clubId, plantelId, categoria }: { clubId: strin
   );
 }
 
-/** El momento de la pantalla: la tarjeta negra del día, con la única acción lima. */
-function Entrenamiento({ categoria, plantelId }: { categoria: string; plantelId: string }) {
+/**
+ * El momento de la pantalla: la tarjeta negra del día, con la única acción lima. Antes de la asistencia
+ * es «Tomar asistencia»; con la asistencia tomada y el día sin cerrar pasa a ser «Cerrar la práctica»
+ * (y la asistencia queda a un toque, para corregirla).
+ */
+function Entrenamiento({ categoria, aCerrar }: { categoria: string; aCerrar: { fecha: string; esHoy: boolean } | null }) {
   return (
     <section aria-label="Entrenamiento de hoy" className="rounded-tarjeta border border-linea bg-negro p-5 text-sobre-negro shadow-tarjeta sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-xs tracking-wide uppercase opacity-75">Entrenamiento de hoy</p>
           <p className="mt-1 truncate font-titulo text-4xl leading-none font-bold tracking-tight">{categoria}</p>
+          {aCerrar && (
+            <p className="mt-2 text-sm opacity-75">
+              {aCerrar.esHoy ? 'La asistencia ya está tomada.' : 'Ayer tomaste asistencia y la práctica sigue sin cerrar.'}
+            </p>
+          )}
         </div>
-        <Link to={`/plantel/asistencia`} className={cn(claseBoton(), 'self-start sm:self-auto')}>
-          Tomar asistencia
-          <Flecha />
-        </Link>
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          {aCerrar ? (
+            <>
+              <Link to={`/plantel/cerrar/${aCerrar.fecha}`} className={cn(claseBoton(), 'self-start sm:self-auto')}>
+                Cerrar la práctica
+                <Flecha />
+              </Link>
+              <Link
+                to={`/plantel/asistencia?fecha=${aCerrar.fecha}`}
+                className="inline-flex min-h-11 items-center text-sm font-semibold underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-sobre-negro"
+              >
+                Corregir la asistencia
+              </Link>
+            </>
+          ) : (
+            <Link to={`/plantel/asistencia`} className={cn(claseBoton(), 'self-start sm:self-auto')}>
+              Tomar asistencia
+              <Flecha />
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );
