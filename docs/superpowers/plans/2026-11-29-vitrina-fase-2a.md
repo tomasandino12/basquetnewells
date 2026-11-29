@@ -100,3 +100,4 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 ## Task 15 — Papeles de la foto
 - **Archivos:** `PRD.md`, `public/legal/privacidad.html`, `src/data/legal.js`, `BACKLOG.md`, este plan.
 - **Pasos para Tomás:** backup; `db push` de 0074; `verificarFoto.sql`; subir una foto con una cuenta de prueba y verla en la ficha del profe.
+- **Versión legal:** `VERSION_LEGAL` queda en `2026-11-30` (la subió la task 7 por la nota rápida con Gemini) mientras esa versión no haya llegado a `main`. Esta task sólo la sube otra vez si para entonces la `2026-11-30` ya se publicó.
