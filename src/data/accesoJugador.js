@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030, 0068, 0070 y 0071) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068, 0070, 0071 y 0072) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -34,8 +34,13 @@ export const LECTURA_DEL_JUGADOR = [
  * Lo único que escribe el jugador: marcar que hoy practicó un recurso (0068) y
  * que repasó una jugada, con su respuesta si tiene pregunta (0070). La fecha la
  * pone el servidor. Como `registrar_apertura` (0034), que va aparte.
+ *
+ * `actualizar_mi_carta` (0072) también escribe (guarda las semanas cerradas de su
+ * carta en una tabla cerrada), pero no recibe nada del cliente: el chico, las
+ * semanas y la fecha salen de la base, y la cuenta es la de la base. Nadie puede
+ * ponerse una stat desde el navegador.
  */
-export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso'];
+export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso', 'actualizar_mi_carta'];
 
 /** Las que usa quien todavía no tiene club, para pedir acceso. */
 export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugador', 'mi_solicitud_jugador'];
@@ -43,8 +48,9 @@ export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugad
 /**
  * Las del entrenador del plantel: ver, aprobar, rechazar y revocar, y cuántos
  * del plantel practicaron cada recurso (0068) o repasaron cada jugada (0070),
- * nunca quiénes. Y guardar los reconocimientos del día (0071), la puerta por la
- * que entrará también la nota rápida con IA.
+ * nunca quiénes. Guardar los reconocimientos del día (0071), la puerta por la
+ * que entrará también la nota rápida con IA. Y leer la carta actual de los chicos
+ * del plantel que ya abrieron su Vitrina (0072), sin la experiencia.
  */
 export const DEL_CUERPO_TECNICO = [
   'solicitudes_del_plantel',
@@ -54,6 +60,7 @@ export const DEL_CUERPO_TECNICO = [
   'practicas_del_plantel',
   'repasos_del_plantel',
   'guardar_reconocimientos',
+  'carta_de_mis_jugadores',
 ];
 
 /**
