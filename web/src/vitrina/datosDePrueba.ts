@@ -1,4 +1,4 @@
-import { FONDOS, type Fondo } from './catalogo';
+import { FONDO_POR_DEFECTO, type Fondo } from './catalogo';
 import type { Atributos } from './ovr';
 import type { Billetera } from './puntos';
 
@@ -35,4 +35,4 @@ export const BILLETERA_INICIAL: Billetera = { saldo: 120, ganadosHoy: 0, x2: fal
 // Ids de `STICKERS`: tocar uno en «Mi espacio» lo pega en el lienzo.
 export const INVENTARIO_INICIAL: string[] = ['zapatillas', 'escudo', 'triple'];
 
-export const FONDO_INICIAL: Fondo = FONDOS[0];
+export const FONDO_INICIAL: Fondo = FONDO_POR_DEFECTO;

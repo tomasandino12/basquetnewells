@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sumarDias } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
@@ -7,11 +7,20 @@ import { desmarcarSesionCerrada } from '../../datos/errores';
 import { cartaInventada, renderConDatos, repositorioInventado } from '../../datos/renderDePrueba';
 import type { DiaDeAsistenciaPropia, FichaDeJugador, ReconocimientoPropio, Repositorio } from '../../datos/repositorio';
 import { rutas } from '../../rutas';
+import { MS_POR_SUBIDA } from '../../vitrina/SubidaDeStat';
+import { claveDeUltimaCarta } from '../../vitrina/ultimaCartaVista';
+
+// `motion` guarda en el módulo si el sistema pide menos movimiento: un stub de matchMedia no alcanza, así que se
+// reemplaza el hook y cada prueba elige.
+const ajustes = vi.hoisted(() => ({ reducido: false }));
+vi.mock('motion/react', async (original) => ({ ...(await original<typeof import('motion/react')>()), useReducedMotion: () => ajustes.reducido }));
 
 afterEach(() => {
   cleanup();
   desmarcarSesionCerrada();
   localStorage.clear();
+  vi.useRealTimers();
+  ajustes.reducido = false;
 });
 
 // Todo inventado: un jugador de ejemplo, nunca datos de chicos reales.
@@ -146,6 +155,140 @@ describe('Vitrina real del jugador', () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
     const menu = await screen.findByRole('navigation', { name: 'Menú del jugador' });
     expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Progreso', 'Jugadas', 'Recursos']);
+  });
+});
+
+describe('carta que progresa', () => {
+  const todas = (v: number) => ({ CON: v, TEC: v, TIR: v, TAC: v, FIS: v, ACT: v });
+  const recordarVista = (stats: Record<string, number>) =>
+    localStorage.setItem(claveDeUltimaCarta('j-1'), JSON.stringify({ lunes: '2026-11-16', stats }));
+  const abrirCon = (actual: ReturnType<typeof cartaInventada>) =>
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
+  const cartaDeLaPantalla = () => screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+  const celda = (carta: HTMLElement, abreviatura: string) => within(carta).getByText(abreviatura).closest('div') as HTMLElement;
+
+  it('muestra la división y lo que falta', async () => {
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: todas(61), ovr: 61, calidad: 'plata', division: 2 }));
+    const carta = await cartaDeLaPantalla();
+    expect(within(carta).getByText('Plata II')).toBeTruthy();
+    expect(screen.getByText('Plata II · te faltan 2 de OVR para Plata III')).toBeTruthy();
+  });
+
+  it('en el último escalón no promete nada más', async () => {
+    abrirCon(cartaInventada({ stats: todas(92), ovr: 92, calidad: 'leyenda', division: null }));
+    await cartaDeLaPantalla();
+    expect(screen.getByText('Leyenda · llegaste al escalón más alto')).toBeTruthy();
+  });
+
+  it('cada stat tiene su barrita hacia el próximo +1, con lo que cuesta ese punto', async () => {
+    // Desde 55 un punto cuesta 2 semanas: con 1 de experiencia va por la mitad. Desde 40 cuesta 1: con .25, un cuarto.
+    abrirCon(cartaInventada({ stats: { ...todas(40), CON: 55 }, xp: { ...todas(0), CON: 1, TEC: 0.25 }, ovr: 43 }));
+    await cartaDeLaPantalla();
+    const bloque = screen.getByRole('region', { name: 'Cómo sube cada stat' });
+    expect(within(bloque).getAllByRole('progressbar')).toHaveLength(6);
+    expect(within(bloque).getByRole('progressbar', { name: 'Constancia: avance hacia el próximo +1' }).getAttribute('aria-valuenow')).toBe('50');
+    expect(within(bloque).getByRole('progressbar', { name: 'Técnica: avance hacia el próximo +1' }).getAttribute('aria-valuenow')).toBe('25');
+    expect(within(bloque).getByRole('progressbar', { name: 'Tiro: avance hacia el próximo +1' }).getAttribute('aria-valuenow')).toBe('0');
+  });
+
+  it('anima sólo las stats que subieron, de a una y cambiando el número al terminar', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    recordarVista(todas(50));
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: { ...todas(50), CON: 51, TIR: 51 }, ovr: 50 }));
+    const carta = await cartaDeLaPantalla();
+    expect(screen.getByText('Se actualizó tu carta')).toBeTruthy();
+    expect(screen.getByText('Constancia +1, Tiro +1')).toBeTruthy();
+
+    // Arranca Constancia: todavía con su número viejo y su +1. Tiro espera, y las demás no se mueven.
+    expect(within(celda(carta, 'CON')).getByText('50')).toBeTruthy();
+    expect(within(celda(carta, 'CON')).getByText('+1')).toBeTruthy();
+    expect(within(celda(carta, 'TIR')).getByText('50')).toBeTruthy();
+    expect(within(celda(carta, 'TIR')).queryByText('+1')).toBeNull();
+    expect(within(celda(carta, 'TEC')).queryByText('+1')).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(MS_POR_SUBIDA);
+    });
+    expect(within(celda(carta, 'CON')).getByText('51')).toBeTruthy();
+    expect(within(celda(carta, 'CON')).queryByText('+1')).toBeNull();
+    expect(within(celda(carta, 'TIR')).getByText('50')).toBeTruthy();
+    expect(within(celda(carta, 'TIR')).getByText('+1')).toBeTruthy();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(MS_POR_SUBIDA);
+    });
+    expect(within(celda(carta, 'TIR')).getByText('51')).toBeTruthy();
+    expect(within(carta).queryByText('+1')).toBeNull();
+    expect(within(celda(carta, 'TEC')).getByText('50')).toBeTruthy();
+  });
+
+  it('sin cambios no anima ni avisa', async () => {
+    recordarVista(todas(50));
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: todas(50), ovr: 50 }));
+    const carta = await cartaDeLaPantalla();
+    expect(screen.queryByText('Se actualizó tu carta')).toBeNull();
+    expect(within(carta).queryByText(/^\+\d/)).toBeNull();
+  });
+
+  it('la primera vez en este celular no hay con qué comparar: no anima, y recuerda la carta para la próxima', async () => {
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: { ...todas(50), CON: 52 }, ovr: 50 }));
+    const carta = await cartaDeLaPantalla();
+    expect(screen.queryByText('Se actualizó tu carta')).toBeNull();
+    expect(within(carta).queryByText(/^\+\d/)).toBeNull();
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem(claveDeUltimaCarta('j-1')) ?? 'null')).toEqual({ lunes: '2026-11-23', stats: { ...todas(50), CON: 52 } }),
+    );
+  });
+
+  it('después de verla, la próxima vez ya no anima', async () => {
+    recordarVista(todas(50));
+    const { unmount } = abrirCon(cartaInventada({ lunes: '2026-11-23', stats: { ...todas(50), CON: 51 }, ovr: 50 }));
+    await cartaDeLaPantalla();
+    expect(screen.getByText('Se actualizó tu carta')).toBeTruthy();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(claveDeUltimaCarta('j-1')) ?? 'null').stats.CON).toBe(51));
+    unmount();
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: { ...todas(50), CON: 51 }, ovr: 50 }));
+    await cartaDeLaPantalla();
+    expect(screen.queryByText('Se actualizó tu carta')).toBeNull();
+  });
+
+  it('reducir movimiento: sin animación, sólo el texto y los números nuevos', async () => {
+    ajustes.reducido = true;
+    recordarVista(todas(50));
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: { ...todas(50), CON: 51 }, ovr: 50 }));
+    const carta = await cartaDeLaPantalla();
+    expect(screen.getByText('Se actualizó tu carta')).toBeTruthy();
+    expect(screen.getByText('Constancia +1')).toBeTruthy();
+    expect(within(celda(carta, 'CON')).getByText('51')).toBeTruthy();
+    expect(within(carta).queryByText('+1')).toBeNull();
+    expect(carta.querySelector('[data-destello]')).toBeNull();
+  });
+
+  it('un cambio de división se cuenta con palabras (el marco cambia en la carta)', async () => {
+    ajustes.reducido = true;
+    recordarVista(todas(58));
+    abrirCon(
+      cartaInventada({ lunes: '2026-11-23', stats: { CON: 60, TEC: 60, TIR: 59, TAC: 58, FIS: 58, ACT: 58 }, ovr: 59, calidad: 'plata', division: 2 }),
+    );
+    const carta = await cartaDeLaPantalla();
+    expect(screen.getByText('Pasaste a Plata II')).toBeTruthy();
+    expect(screen.getByText('Constancia +2, Técnica +2, Tiro +1')).toBeTruthy();
+    expect(carta.getAttribute('data-rareza')).toBe('plata');
+    expect(carta.getAttribute('data-division')).toBe('2');
+  });
+
+  it('edición especial muestra su etiqueta', async () => {
+    abrirCon(cartaInventada({ lunes: '2026-11-23', edicion: 'en_llamas' }));
+    const carta = await cartaDeLaPantalla();
+    expect(within(carta).getByText('En llamas')).toBeTruthy();
+    expect(carta.getAttribute('data-edicion')).toBe('en_llamas');
+  });
+
+  it('sin edición no hay etiqueta ni marco especial', async () => {
+    abrirCon(cartaInventada({ lunes: '2026-11-23', edicion: null }));
+    const carta = await cartaDeLaPantalla();
+    expect(carta.getAttribute('data-edicion')).toBeNull();
+    expect(carta.querySelector('[data-etiqueta-de-edicion]')).toBeNull();
   });
 });
 

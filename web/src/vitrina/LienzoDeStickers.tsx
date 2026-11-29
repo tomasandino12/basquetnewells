@@ -4,11 +4,12 @@ import { RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 import { Boton } from '../components/ui/button';
 import { cn } from '../lib/cn';
 import { CartaDeJugador } from './CartaDeJugador';
+import { EscenarioDeCarta } from './EscenarioDeCarta';
 import { stickerPorId, type Fondo } from './catalogo';
 import { acotar, soltar, type Rect } from './colision';
 import type { JugadorDeCarta } from './datosDePrueba';
 import { ImagenDeSticker } from './ImagenDeSticker';
-import { CARTA_EN_LIENZO, PROPORCION_DEL_LIENZO, TAMANIO_DE_STICKER, ZONAS_PROTEGIDAS } from './lienzo';
+import { PROPORCION_DEL_LIENZO, TAMANIO_DE_STICKER, ZONAS_PROTEGIDAS } from './lienzo';
 
 /** Un sticker puesto en el lienzo. `x` e `y` son la esquina de arriba a la izquierda, en % del lienzo. */
 export type StickerPegado = { uid: string; stickerId: string; x: number; y: number; giro: number };
@@ -89,22 +90,15 @@ export function LienzoDeStickers({
 
   return (
     <div className="flex flex-col gap-3">
-      <div
+      <EscenarioDeCarta
         ref={lienzo}
-        className={cn('relative w-full overflow-hidden rounded-[0.6875rem] border border-linea', fondo.clase)}
-        style={{ aspectRatio: PROPORCION_DEL_LIENZO }}
+        fondo={fondo}
+        carta={<CartaDeJugador jugador={jugador} className="h-full" />}
         // Tocar el fondo o la carta suelta la selección; tocar un sticker la mantiene (lo maneja él).
         onPointerDown={(e) => {
           if (!(e.target as HTMLElement).closest('[data-sticker]')) setElegido(null);
         }}
       >
-        <div
-          className="absolute"
-          style={{ left: `${CARTA_EN_LIENZO.x}%`, top: `${CARTA_EN_LIENZO.y}%`, width: `${CARTA_EN_LIENZO.ancho}%`, height: `${CARTA_EN_LIENZO.alto}%` }}
-        >
-          <CartaDeJugador jugador={jugador} className="h-full" />
-        </div>
-
         {/* Una franja tenue sobre lo que no admite stickers, sólo mientras se arrastra. */}
         {arrastrando &&
           ZONAS_PROTEGIDAS.map((z, i) => (
@@ -135,7 +129,7 @@ export function LienzoDeStickers({
             />
           );
         })}
-      </div>
+      </EscenarioDeCarta>
 
       {elegidoActual && (
         <div role="group" aria-label={`Sticker elegido: ${stickerElegido?.nombre ?? ''}`} className="flex flex-wrap items-center gap-2">

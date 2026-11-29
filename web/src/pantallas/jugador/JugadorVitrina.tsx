@@ -1,26 +1,32 @@
+import { useReducedMotion } from 'motion/react';
+import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { useMiAsistencia, useMiCarta, useMiFicha, useMisReconocimientos } from '../../datos/consultasJugador';
-import type { DiaDeAsistenciaPropia, MiCarta, ReconocimientoPropio, StatsDeCarta } from '../../datos/repositorio';
+import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
-import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, type Atributo } from '../../vitrina/ovr';
+import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
+import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
+import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
+import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
+import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
 
 /**
- * Cómo sube cada stat, en palabras de un chico. Es el resumen de las reglas de `src/data/carta.js`: si cambia
- * una regla, cambia este texto (el número de semanas y de días tomados es el mismo).
+ * Cómo suma cada stat, en palabras de un chico. Es el resumen de las reglas de `src/data/carta.js` (los números
+ * son sus constantes: 70 % de acierto, 3 repasos, 12 % de mejora): si cambia una regla, cambia este texto.
  */
 const COMO_SUBE: Record<Atributo, string> = {
-  CON: 'Sube cuando venís a los entrenamientos. Cuenta tus últimos 10 con asistencia tomada; con menos de 4 todavía no se sabe.',
-  TEC: 'Sube cuando practicás tu rutina. Cuentan las últimas 4 semanas, según las veces por semana que te pidió tu profe.',
-  TIR: 'Sale de tus últimas sesiones de tiro, las que mide tu profe.',
-  TAC: 'Sube cuando repasás tus jugadas y cumplís las misiones del partido. Cuentan las últimas 8 semanas.',
-  FIS: 'Te comparás con vos mismo: sube cuando mejorás en salto, sprint y Yo-Yo respecto de tu primera medición.',
-  ACT: 'Sube con los reconocimientos de tu profe, tus misiones logradas y las semanas que practicaste tu rutina. Cuentan las últimas 8 semanas.',
+  CON: 'Cada semana cuenta a cuántos entrenamientos viniste, de los que tu profe tomó asistencia. Si venís a todos, es una semana completa.',
+  TEC: 'Cada semana cuenta los días que practicaste tu rutina, contra las veces por semana que te pidió tu profe.',
+  TIR: 'Sale de las sesiones de tiro que mide tu profe: cada semana cuenta tu porcentaje de acierto, y con 70 % es una semana completa. Las sesiones con muy pocos tiros no cuentan.',
+  TAC: 'Suma cuando repasás tus jugadas y cumplís las misiones del partido. Con tres repasos hacés una semana completa, y cada misión vale como dos repasos.',
+  FIS: 'Te comparás con vos mismo: cada semana cuenta cuánto mejoraste en salto, sprint y Yo-Yo respecto de tu primera medición. Con un 12 % de mejora, es una semana completa.',
+  ACT: 'Suma con los reconocimientos de tu profe, tus misiones logradas y practicar tu rutina durante la semana.',
 };
 
 /**
@@ -30,7 +36,15 @@ const COMO_SUBE: Record<Atributo, string> = {
  */
 export function JugadorVitrina() {
   const carta = useMiCarta();
-  const ficha = useMiFicha().data;
+  const fichaConsulta = useMiFicha();
+  const ficha = fichaConsulta.data;
+  const reducido = useReducedMotion() ?? false;
+  const actual = carta.data?.actual ?? null;
+  // La ficha trae el id con el que se recuerda la última carta vista: hasta que no llega, la carta espera
+  // (si no, se vería un cuadro con los números nuevos antes de empezar a subir desde los viejos).
+  const fichaLista = !fichaConsulta.isPending;
+  const { mostradas, subiendo, cambios } = useSubidasDeLaCarta({ jugadorId: ficha?.jugadorId ?? null, listo: fichaLista, actual, reducido });
+  const consultaCarta = fichaLista ? carta : { ...carta, isPending: true };
 
   return (
     <>
@@ -40,31 +54,67 @@ export function JugadorVitrina() {
       </header>
 
       <div className="mt-5 flex flex-col gap-6">
-        <section aria-label="Tu carta">
-          <Consulta consulta={carta} errorGenerico="No se pudo cargar tu carta" filas={4}>
+        <section aria-label="Tu carta" className="flex flex-col gap-3">
+          <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
             {(datos: MiCarta | null) =>
-              datos === null ? null : (
-                <div className="mx-auto w-full max-w-[19rem]">
-                  <CartaDeJugador
-                    jugador={{
-                      nombre: ficha?.nombre ?? 'Jugador',
-                      // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
-                      posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
-                      arquetipo: ficha?.clubNombre ?? '',
-                      atributos: datos.actual.stats,
-                    }}
-                  />
-                </div>
+              datos === null || mostradas === null ? null : (
+                <>
+                  {cambios && <AvisoDeCartaNueva cambios={cambios} />}
+                  <div className="mx-auto w-full max-w-md">
+                    <EscenarioDeCarta
+                      carta={
+                        <CartaDeJugador
+                          jugador={{
+                            nombre: ficha?.nombre ?? 'Jugador',
+                            // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
+                            posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
+                            arquetipo: ficha?.clubNombre ?? '',
+                            atributos: mostradas,
+                          }}
+                          edicion={datos.actual.edicion}
+                          subiendo={subiendo}
+                          className="h-full"
+                        />
+                      }
+                    />
+                  </div>
+                  <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
+                </>
               )
             }
           </Consulta>
         </section>
 
+        <ComoSube carta={actual} mostradas={mostradas} />
         <Racha />
         <DelProfe />
-        <ComoSube stats={carta.data?.actual.stats ?? null} />
       </div>
     </>
+  );
+}
+
+/** «Se actualizó tu carta»: lo único que se ve con movimiento reducido; con movimiento, acompaña a los +1. */
+function AvisoDeCartaNueva({ cambios }: { cambios: CambiosDeCarta }) {
+  return (
+    <div role="status" className="rounded-tarjeta border border-sube bg-sube-fondo px-4 py-3 text-sube">
+      <p className="font-titulo text-xl leading-none font-semibold">Se actualizó tu carta</p>
+      <p className="mt-1 text-sm">{resumenDeCambios(cambios)}</p>
+      {cambios.nuevoEscalon && <p className="mt-1 text-sm font-semibold">Pasaste a {cambios.nuevoEscalon}</p>}
+    </div>
+  );
+}
+
+/** Siempre hay un escalón cerca: «Plata II · te faltan 2 de OVR para Plata III». */
+function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
+  if (ovr === null) return null;
+  const actual = nombreDeEscalon(calidadDeOvr(ovr));
+  const proximo = proximoEscalon(ovr);
+  return (
+    <p className="text-center text-sm text-gris">
+      {proximo
+        ? `${actual} · ${proximo.faltan === 1 ? 'te falta 1' : `te faltan ${proximo.faltan}`} de OVR para ${proximo.nombre}`
+        : `${actual} · llegaste al escalón más alto`}
+    </p>
   );
 }
 
@@ -119,28 +169,69 @@ function DelProfe() {
   );
 }
 
-function ComoSube({ stats }: { stats: StatsDeCarta | null }) {
+/**
+ * Cuánto lleva una stat hacia su próximo +1 (0 a 1): lo que sobra de experiencia sobre lo que cuesta ese punto.
+ * Null si la base no la manda (al profe no le llega) o si la stat ya está en el tope.
+ */
+const avanceHaciaElMasUno = (carta: CartaDelJugador | null, stat: Atributo): number | null => {
+  if (!carta?.xp || carta.stats[stat] >= ESCALA_MAX) return null;
+  return Math.min(Math.max(carta.xp[stat] / costoDePunto(carta.stats[stat]), 0), 1);
+};
+
+function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostradas: Atributos | null }) {
   return (
     <section aria-labelledby="vitrina-como-sube" className="flex flex-col gap-3">
       <h2 id="vitrina-como-sube" className={TITULO_DE_BLOQUE}>Cómo sube cada stat</h2>
+      <p className="max-w-prose text-sm text-gris">
+        Todas arrancan en 40. Cada semana de esfuerzo suma experiencia y, cuanto más alta la stat, más cuesta el próximo punto. Sube como mucho 1 por
+        semana y nunca baja.
+      </p>
       <ul className="flex flex-col gap-2">
-        {ATRIBUTOS.map((a) => (
-          <li key={a} className="rounded-tarjeta border border-linea bg-sup px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-semibold">{NOMBRE_DE_ATRIBUTO[a]}</span>
-              <span className="font-mono text-sm font-semibold tabular-nums">
-                {stats?.[a] ?? (
-                  <>
-                    <span aria-hidden>—</span>
-                    <span className="sr-only">sin medir</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-gris">{COMO_SUBE[a]}</p>
-          </li>
-        ))}
+        {ATRIBUTOS.map((a) => {
+          const avance = avanceHaciaElMasUno(carta, a);
+          return (
+            <li key={a} className="rounded-tarjeta border border-linea bg-sup px-4 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">{NOMBRE_DE_ATRIBUTO[a]}</span>
+                <span className="font-mono text-sm font-semibold tabular-nums">
+                  {mostradas?.[a] ?? (
+                    <>
+                      <span aria-hidden>—</span>
+                      <span className="sr-only">sin medir</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              {avance !== null && <BarraHaciaElMasUno nombre={NOMBRE_DE_ATRIBUTO[a]} avance={avance} />}
+              {carta && carta.stats[a] >= ESCALA_MAX && <p className="mt-2 text-sm font-semibold text-sube">Al máximo</p>}
+              <p className="mt-2 text-sm text-gris">{COMO_SUBE[a]}</p>
+            </li>
+          );
+        })}
       </ul>
     </section>
+  );
+}
+
+/** La barrita de una stat hacia su próximo +1: así una semana sin +1 igual muestra avance. Se llena con `transform`. */
+function BarraHaciaElMasUno({ nombre, avance }: { nombre: string; avance: number }) {
+  const porcentaje = Math.round(avance * 100);
+  return (
+    <div className="mt-2 flex items-center gap-3">
+      <div
+        role="progressbar"
+        aria-label={`${nombre}: avance hacia el próximo +1`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={porcentaje}
+        className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-sup-2"
+      >
+        <span
+          className="block h-full origin-left rounded-full bg-club transition-transform duration-[var(--dur-3)] ease-[var(--ease-salida)] motion-reduce:transition-none"
+          style={{ transform: `scaleX(${avance})` }}
+        />
+      </div>
+      <span aria-hidden className="w-24 shrink-0 text-right font-mono text-xs text-gris tabular-nums">hacia el +1 · {porcentaje} %</span>
+    </div>
   );
 }

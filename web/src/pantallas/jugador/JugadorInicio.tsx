@@ -11,7 +11,7 @@ import type { MiPlan, PracticaMarcada, RecursoDelJugador } from '../../datos/rep
 import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana } from '../../interacciones/Constancia';
 import { Opciones } from '../../interacciones/piezas';
 import { cn } from '../../lib/cn';
-import { NOMBRE_DE_RAREZA, rarezaDeOvr } from '../../vitrina/rareza';
+import { NOMBRE_DE_RAREZA } from '../../vitrina/rareza';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 
 /**
@@ -66,7 +66,7 @@ function Proxima({ plan }: { plan: MiPlan }) {
 function TuCarta() {
   const { data, isPending: cargando } = useMiCarta();
   const ovr = data?.actual.ovr ?? null;
-  const rareza = data ? NOMBRE_DE_RAREZA[rarezaDeOvr(data.actual.ovr)] : null;
+  const rareza = data ? NOMBRE_DE_RAREZA[data.actual.calidad] : null;
   return (
     <Link
       to="/jugador/vitrina"

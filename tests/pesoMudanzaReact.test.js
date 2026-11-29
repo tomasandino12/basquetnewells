@@ -48,8 +48,8 @@ import { gzipSync } from 'node:zlib';
 const PRESUPUESTO_KB = 470;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
-// El prototipo, la Vitrina real y la carta que comparten: todo se abre con su ruta.
-const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador)-/;
+// El prototipo, la Vitrina real y la carta y el escenario que comparten (el trozo común toma el nombre de uno de ellos): todo se abre con su ruta.
+const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta)-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a))
@@ -78,5 +78,5 @@ test('la Vitrina real del jugador no se baja al abrir la app: sólo al entrar a 
   const trozos = readdirSync(DIST).filter((a) => /^JugadorVitrina-.*\.js$/.test(a));
   assert.equal(trozos.length, 1, 'la Vitrina real es un trozo aparte');
   const entrada = readdirSync(DIST).filter((a) => /^index-.*\.js$/.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
-  assert.ok(!/from\s*["']\.\/(JugadorVitrina|CartaDeJugador)-/.test(entrada), 'la entrada no importa la Vitrina real ni su carta de entrada');
+  assert.ok(!/from\s*["']\.\/(JugadorVitrina|CartaDeJugador|EscenarioDeCarta)-/.test(entrada), 'la entrada no importa la Vitrina real ni su carta de entrada');
 });

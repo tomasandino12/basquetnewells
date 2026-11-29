@@ -30,6 +30,9 @@ export const FONDOS: Fondo[] = [
   { id: 'vestuario', nombre: 'Vestuario pro', rareza: 'epico', clase: 'vt-fondo-vestuario' },
 ];
 
+// El escenario con el que arranca cualquier carta (la cancha de parquet): elegir otro es de la fase 2b.
+export const FONDO_POR_DEFECTO: Fondo = FONDOS[0];
+
 // Todo lo que puede salir de un sobre.
 export const PREMIOS: (Premio & { rareza: RarezaDePremio })[] = [
   ...STICKERS.map((item) => ({ tipo: 'sticker' as const, item, rareza: item.rareza })),

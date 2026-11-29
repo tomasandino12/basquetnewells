@@ -65,6 +65,51 @@ describe('CartaDeJugador', () => {
     expect(rareza(85)).toBe('club');
     expect(rareza(95)).toBe('leyenda');
   });
+
+  it('muestra la calidad con su división y data-division sigue al OVR', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(within(carta).getByText('Plata II')).toBeTruthy();
+    expect(carta.getAttribute('data-division')).toBe('2');
+  });
+
+  it('Edición Club y Leyenda no llevan división', () => {
+    render(<CartaDeJugador jugador={conOvr(85)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(within(carta).getByText('Edición Club')).toBeTruthy();
+    expect(carta.getAttribute('data-division')).toBeNull();
+  });
+
+  it('edición especial muestra su etiqueta y su marco', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} edicion="record" />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(within(carta).getByText('Récord')).toBeTruthy();
+    expect(carta.getAttribute('data-edicion')).toBe('record');
+  });
+
+  it('sin edición no hay etiqueta', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.querySelector('[data-etiqueta-de-edicion]')).toBeNull();
+    expect(carta.getAttribute('data-edicion')).toBeNull();
+  });
+
+  it('el +1 sale sólo en la stat que está subiendo', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} subiendo={{ stat: 'TIR', cuanto: 2 }} />);
+    expect(within(filaDe('TIR')).getByText('+2')).toBeTruthy();
+    expect(screen.getAllByText(/^\+\d/)).toHaveLength(1);
+  });
+
+  it('cuando el OVR cruza a otra división, el marco destella una vez; con la misma, no', () => {
+    const { rerender } = render(<CartaDeJugador jugador={conOvr(58)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.querySelector('[data-destello]')).toBeNull();
+    rerender(<CartaDeJugador jugador={conOvr(58)} />);
+    expect(carta.querySelector('[data-destello]')).toBeNull();
+    rerender(<CartaDeJugador jugador={conOvr(59)} />);
+    expect(carta.querySelector('[data-destello]')).not.toBeNull();
+    expect(carta.getAttribute('data-division')).toBe('2');
+  });
 });
 
 describe('ImagenDeSticker', () => {

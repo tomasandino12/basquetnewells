@@ -64,6 +64,52 @@
 
 .vt-linea { background: color-mix(in oklab, var(--rz-texto) 28%, transparent); }
 
+/* El cambio de división: un destello que cruza el marco una sola vez (sólo opacity). El elemento nace con
+   opacity 0 y el keyframe arranca desde .9, así con movimiento reducido (que apaga la animación) no queda velo. */
+.vt-destello {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%);
+  animation: vt-destello var(--dur-3) var(--ease-salida) 1 both;
+}
+@keyframes vt-destello { from { opacity: .9; } }
+
+/* Edición especial de la semana: otro marco y una etiqueta arriba; las stats no cambian. Cada edición trae su
+   color (--ed) y el del texto de su etiqueta (--ed-texto, con contraste sobre ese color). El anillo es interior
+   para no depender del borde de la calidad. */
+.vt-carta[data-edicion] {
+  border-color: var(--ed);
+  box-shadow: inset 0 0 0 1.2cqw color-mix(in oklab, var(--ed) 55%, transparent), 0 0 5cqw -1cqw var(--ed), 0 2cqw 5cqw -2cqw rgba(0, 0, 0, .45);
+}
+.vt-carta[data-edicion='destacado'] { --ed: #F2B33D; --ed-texto: #131316; }
+.vt-carta[data-edicion='en_llamas'] { --ed: #C2410C; --ed-texto: #FFFFFF; }
+.vt-carta[data-edicion='volvio'] { --ed: #1D5FA8; --ed-texto: #FFFFFF; }
+.vt-carta[data-edicion='record'] { --ed: #6D28D9; --ed-texto: #FFFFFF; }
+.vt-etiqueta { background: var(--ed); color: var(--ed-texto); }
+
+/* El +1 de una stat que subió: verde, sube despacio sobre el número y se apaga. La duración la pone el
+   componente (--dur-subida, MS_POR_SUBIDA): la secuencia espera exactamente lo mismo. Sólo transform y opacity. */
+.vt-carta { --rz-sube: #0B5A39; }
+.vt-carta[data-rareza='club'] { --rz-sube: #6FE3A3; }
+.vt-mas-uno {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 7cqw;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rz-sube);
+  animation: vt-mas-uno var(--dur-subida, 1100ms) var(--ease-salida) 1 both;
+}
+@keyframes vt-mas-uno {
+  from { opacity: 0; transform: translateY(1cqw); }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-5cqw); }
+}
+
 /* ---------- Stickers ---------- */
 
 /* Contorno blanco troquelado: un drop-shadow por lado y otro suave para despegarlo del fondo. */
