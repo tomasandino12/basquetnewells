@@ -27,3 +27,6 @@ docs/insumos/
 
 # Lo que arma Vite en la mudanza a React: se regenera, no va a git
 web/dist/
+
+# Prototipo de la carta con una foto incrustada: no va al repo público.
+docs/prototipos/carta-referencia.html

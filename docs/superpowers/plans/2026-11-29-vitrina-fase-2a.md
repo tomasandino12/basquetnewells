@@ -1,6 +1,6 @@
 # Plan: Vitrina, fase 2a
 
-Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla entera antes de cada task). Rama: **`pruebas`** (antes de arrancar: `git merge main`). Una task por commit, cada una en una sesión nueva. Al terminar cada task: `npm run test:q` (y `npm --prefix web test`, `run check` y `run build` si se tocó `web/`), commit en `pruebas`, **sin push** y sin `db push`. Si algo de la spec no cierra con el código, se para y se avisa: no se inventa.
+Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla entera antes de cada task). Rama: **`pruebas`** (antes de arrancar: `git merge main`). Una task por commit, cada una en una sesión nueva. **Orden de ejecución: 1–7, 11, 8–10, 12–15.** Las tasks 11–15 siguen además `docs/superpowers/specs/2026-11-29-carta-con-foto-design.md`. Al terminar cada task: `npm run test:q` (y `npm --prefix web test`, `run check` y `run build` si se tocó `web/`), commit en `pruebas`, **sin push** y sin `db push`. Si algo de la spec no cierra con el código, se para y se avisa: no se inventa.
 
 **Corte:** las tasks 1–4 arreglan la carta de la fase 1. Con 0072 aplicada y la 4 verificada, `pruebas` puede pasar a `main` aunque falte el resto.
 
@@ -16,6 +16,11 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 8 | «Cerrar la práctica» del profe | Sonnet | pendiente |
 | 9 | Puntos en la Vitrina y en la ficha | Sonnet | pendiente |
 | 10 | Cierre: ESQUEMA, backlog y pasos para Tomás | Sonnet | pendiente |
+| 11 | Carta estilo FIFA/2K: escudo, bisel, fondos y placa de stats (va después de la 7) | Sonnet | pendiente |
+| 12 | Prueba del recorte de fondo y pedido del paquete | Opus | pendiente |
+| 13 | Migración 0074: `foto_de_carta` y bucket privado | Opus | pendiente |
+| 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | pendiente |
+| 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | pendiente |
 
 ## Task 1 — `carta.js` progresiva
 - **Archivos:** `src/data/carta.js`, `tests/carta.test.js`; nuevo `tests/fixtures/sintetico/carta-semanas.json` (un jugador sintético con 12 semanas de datos y el resultado esperado semana a semana); `web/src/vitrina/rareza.ts` y `rareza.test.ts`.
@@ -69,3 +74,29 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 ## Task 10 — Cierre
 - **Archivos:** `supabase/ESQUEMA.md`, `BACKLOG.md` (B-33 con avance y pasos para Tomás), este plan (estados).
 - **Pasos para Tomás:** backup; `db push --remote --dry-run` (sólo 0073) y después `--yes`; `verificarPuntos.sql`; clave de Gemini en los secretos y `functions deploy nota-rapida`; probar con un plantel de prueba: cerrar una práctica con nota, revisar la vista previa, confirmar y ver los puntos del chico.
+
+## Task 11 — Carta estilo FIFA/2K (spec de la foto, §1)
+- **Archivos:** `web/src/vitrina/CartaDeJugador.tsx` y su test, `vitrina.css`, `lienzo.ts` (zonas para la forma nueva), nuevo `web/src/vitrina/fondos.ts` y su test; referencia visual `docs/prototipos/carta-referencia.html` (no va a git; leer sólo el CSS y el SVG, no la foto incrustada).
+- **Cómo:** escudo con `clip-path` SVG, doble bisel por calidad con marcas de división, capas fondo → foto/iniciales → HUD → bisel → brillo, placa de stats en dos columnas. Prop `fondo?` con catálogo; uno por defecto por calidad y por edición. Prop `foto?: string | null` (URL) que ya muestra la imagen si llega; sin foto, iniciales. Sin paquetes nuevos. Tokens y movimiento de `DESIGN.md`.
+- **Aceptación:** capturas en `/nueva/laboratorio/vitrina` de las 5 calidades, una edición y con/sin foto (foto de prueba sintética, no de un chico); contraste ≥ 4,5 en todos los fondos; lo que ya andaba (división, `+1`, destello, movimiento reducido) sigue igual.
+- **Tests:** `cada calidad tiene su bisel y su placa`, `contraste de stats ≥ 4,5 en todos los fondos`, `sin foto muestra las iniciales`, `con foto la muestra`, `el fondo se puede cambiar`, `las zonas protegidas cubren OVR, foto y stats`.
+
+## Task 12 — Prueba del recorte
+- **Archivos:** nuevo `docs/decisiones/recorte-de-foto.md`; prueba descartable fuera de `web/src` (no se commitea código de la prueba).
+- **Cómo:** probar las candidatas de la spec con fotos de adultos de stock con licencia: licencia, modelo servido desde nuestro dominio, peso, tiempo en celular de gama media, borde en pelo y manos. Sin instalar en `web/` (probar con una carpeta temporal).
+- **Aceptación:** la decisión con números y el pedido a Tomás: nombre, versión exacta, fecha de publicación, licencia del código y del modelo, para qué. **Para y espera el sí.**
+
+## Task 13 — Migración 0074: foto de la carta
+- **Archivos:** `supabase/migrations/0074_foto_de_carta.sql`, `tests/verificarFoto.sql`, `tests/rollback0074.sql`, nuevo `src/data/fotoDeCarta.js` (`DIAS_ENTRE_CAMBIOS = 180`, `TOPE_KB = 300`, `proximoCambio`), `tests/fotoDeCarta.test.js`, `tests/contratoFoto.test.js`, `src/data/accesoJugador.js`, `supabase/ESQUEMA.md`, `docs/guias/` (limpieza de archivos de quien deja el club).
+- **Cómo:** `/nueva-migracion`. Bucket privado, tabla, `subir_mi_foto()`, `sacar_foto_de_carta(p_jugador_id)` y policies de `storage.objects` según la spec §2.
+- **Aceptación:** la de la spec; errores con código.
+- **Tests:** `fotoDeCarta`: próximo cambio y plazo; `contratoFoto`: 180 y 300 JS = SQL; `contratoAccesoJugador`.
+
+## Task 14 — Subir la foto
+- **Archivos:** nuevo `src/data/repos/fotos.js` + línea en la fachada (`subirMiFoto`, `urlDeFoto`, `sacarFotoDeJugador`), `web/src/datos/repositorio.ts`, `consultasJugador.ts`, nuevo `web/src/vitrina/SubirFoto.tsx` y su test, `JugadorVitrina.tsx`, ficha del jugador del profe.
+- **Cómo:** los cinco pasos de la spec §2 con el paquete aprobado en la 12; canvas a webp de 600 px. Errores con `ui/errores`.
+- **Tests:** `re-codifica a webp sin metadatos`, `recorte caído sigue sin recortar`, `avisa la fecha del próximo cambio`, `el profe ve y saca la foto`.
+
+## Task 15 — Papeles de la foto
+- **Archivos:** `PRD.md`, `public/legal/privacidad.html`, `src/data/legal.js`, `BACKLOG.md`, este plan.
+- **Pasos para Tomás:** backup; `db push` de 0074; `verificarFoto.sql`; subir una foto con una cuenta de prueba y verla en la ficha del profe.
