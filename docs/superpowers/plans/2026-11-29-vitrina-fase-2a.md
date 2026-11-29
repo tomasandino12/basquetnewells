@@ -20,7 +20,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 12 | Prueba del recorte de fondo y pedido del paquete | Opus | hecha, espera el sí de Tomás |
 | 13 | Migración 0074: `foto_de_carta` y bucket privado | Opus | hecha |
 | 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | pendiente |
-| 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | pendiente |
+| 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | parcial: papeles hechos (PRD, privacidad, backlog), falta cierre tras la 14 |
 
 ## Task 1 — `carta.js` progresiva
 - **Archivos:** `src/data/carta.js`, `tests/carta.test.js`; nuevo `tests/fixtures/sintetico/carta-semanas.json` (un jugador sintético con 12 semanas de datos y el resultado esperado semana a semana); `web/src/vitrina/rareza.ts` y `rareza.test.ts`.

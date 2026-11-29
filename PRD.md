@@ -34,19 +34,20 @@ Escala prevista: unos 100–120 chicos y sus profes. **Hay datos de menores**: l
 - Ve: su **plan físico** (sesión de hoy y las demás), **Mi progreso** (tiro, salto, sprint, Yo-Yo, pesos; sólo contra sí mismo, sin rankings ni compañeros), las **jugadas** de su plantel y los **recursos** que le mandó el profe.
 - Marca «hice mi rutina de hoy» y **«repasé esta jugada»** (si la jugada tiene pregunta, sólo cuenta si la contesta bien; un intento por día).
 - **Vitrina [T 29/11]**: su carta (OVR y las 6 stats `CON TEC TIR TAC FIS ACT`, calculadas solas con sus datos reales), su racha de entrenamientos y los reconocimientos del profe. **Es personal**: no hay rankings, ni carta de compañeros, ni forma de compartirla en la app. La falta justificada corta la racha (el Escudo de racha la protege, en la etapa de la tienda). Puntos, tienda, sobres e insignias vienen por etapas (spec `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`).
+- **Foto de su carta [T 29/11]**: el jugador sube una foto suya para la carta (la elige él, desde su Vitrina; el club ya pide la autorización de uso de imagen en sus formularios). La carta sin foto muestra sus iniciales. La primera la sube cuando quiere; después, **una vez cada 180 días**. Tiene que ser una foto del propio chico, solo (no de otro ni de un grupo) y no una foto de documento; esa regla la cuenta la pantalla y el profe puede sacar la que no corresponda, la base no mira qué hay en la imagen. Se recorta y se reduce **en el celular, antes de subirla**: no pasa por ningún servicio externo. Spec `docs/superpowers/specs/2026-11-29-carta-con-foto-design.md`.
 - El profe le puede cerrar el acceso; queda el rastro de quién lo dio y quién lo sacó.
 
 ### Entrenadores (sólo sus categorías asignadas)
 - **Alta**: crea la cuenta (mail o Google), acepta los términos y espera a que la coordinación lo habilite y le asigne categorías.
 - **Hoy**: cómo viene el tiro en la última batería, qué zona está floja y a dónde seguir.
-- **Plantel**: lista de chicos, **asistencia** del día (presente, ausente con o sin aviso, motivo), **lesiones** (zona, lado y tipo de listas cerradas, con alta), ficha de cada chico con su historia por temporadas, editar fecha de nacimiento, **datos de emergencia** (importados de la planilla "Emergencias para Semillero"), importar inscriptos, aprobar cuentas de jugadores, sacar a un chico del plantel.
+- **Plantel**: lista de chicos, **asistencia** del día (presente, ausente con o sin aviso, motivo), **lesiones** (zona, lado y tipo de listas cerradas, con alta), ficha de cada chico con su historia por temporadas y la foto de su carta (la puede **sacar** si no corresponde; no la sube ni la cambia), editar fecha de nacimiento, **datos de emergencia** (importados de la planilla "Emergencias para Semillero"), importar inscriptos, aprobar cuentas de jugadores, sacar a un chico del plantel.
 - **Medir**: tiro (batería por zonas), salto, sprint, Yo-Yo y mediciones corporales; una sesión sin terminar se retoma.
 - **Físico**: cargar el plan de fuerza desde xlsx, ver sesiones y escalones de carga, inventario del club (lectura).
 - **Recursos**: biblioteca de ejercicios del club (con variaciones y pizarra), editor de jugadas, videos; mandar un recurso a jugadores y ver **cuántos** lo abrieron (nunca quién).
 - **Datos**: importar las planillas de partidos de la CABB, estadísticas del plantel, tiro, asistencia, físico, metas por zona y **misiones del partido**.
 
 ### Coordinación (el club entero, en agregado)
-- **Panorama**: números agregados por categoría (partidos, tiro, % de asistencia general). **No ve datos individuales de menores**, salvo las emergencias en sólo lectura **(decisión 03/11)**.
+- **Panorama**: números agregados por categoría (partidos, tiro, % de asistencia general). **No ve datos individuales de menores**, salvo las emergencias en sólo lectura **(decisión 03/11)**. Tampoco ve las fotos de las cartas.
 - **Profes**: habilitar cuentas, asignar y quitar categorías, dar de baja; **cambio de temporada** (abre la temporada, copia planteles, asigna profes y propone los pases por año de nacimiento); **datos de emergencia** de todo el club en lectura.
 - **Familias**: **Papeles y pagos** (lo que manda el script de Google, una fila por chico, emparejada con las fichas del club) y el token de conexión con Google.
 - **Formularios del portal**: sumar, ordenar, ocultar y marcar cuál es inscripción, comprobante, consultas, colaboradores o recaudación (uno por tipo).
@@ -66,6 +67,7 @@ Escala prevista: unos 100–120 chicos y sus profes. **Hay datos de menores**: l
 | Estadísticas de partidos, mediciones, plan físico, misiones | Semillero | Profes de su categoría y el propio jugador (lo suyo). |
 | Repaso de jugadas (día, jugada y si acertó la pregunta) | Semillero | El propio jugador. El profe, como la práctica de recursos: cuántos, nunca quiénes. Se borra igual que la práctica. |
 | Reconocimientos del profe (día, tipo de una lista cerrada y un mensaje corto) | Semillero | Profes de su categoría y el propio jugador. Coordinación, nada. Ningún compañero. |
+| **Foto de la carta [T 29/11]**: una foto del propio chico, recortada y reducida en su celular (WebP de hasta 300 KB, sin los metadatos de la foto original) | Semillero: **Supabase Storage, bucket privado** (sin enlace público; se lee con enlaces que vencen). Una por jugador. Nunca en Drive ni en el portal. | El propio jugador y el profe del plantel donde está hoy. **Coordinación pura, otros profes, familias y el público, nada.** El profe la puede **sacar** si no corresponde (y el chico sube otra en el momento); si no, el chico la cambia una vez cada 180 días, y la base hace cumplir el plazo. Si deja el club o el profe la saca, deja de verse al instante y el archivo se borra en la limpieza semanal (ver `docs/guias/FOTOS-DE-CARTA.md`). |
 | Estado de papeles y pagos (✅ 📎 ❌) | Semillero | Sólo coordinación. |
 
 El club es el responsable de los datos y Tomás el encargado (Ley 25.326); los pedidos de acceso o borrado van al club.
@@ -109,7 +111,7 @@ El club es el responsable de los datos y Tomás el encargado (Ley 25.326); los p
 ## 5. Por ahora no
 - **Cuentas de familia** **[T 17/11: nunca]**: la familia no entra a Semillero ni ve papeles, pagos, asistencia o estadísticas desde ninguna cuenta.
 - **Pagos online**, montos, saldos, cuotas en efectivo o descuentos: sólo transferencia + comprobante **[T 17/11]**.
-- DNIs, fotos o archivos dentro de Semillero.
+- DNIs, fotos de documento o archivos de papeles dentro de Semillero. (Salió de esta lista el 29/11 la foto de la carta que sube el propio jugador, con las reglas de la sección 3; ninguna otra foto de un chico entra.)
 - Coordinación viendo datos individuales de los chicos (fuera de emergencias).
 - Uso **sin conexión** completo (más allá del borrador de mediciones).
 - Un segundo club en uso real (la base ya lo soporta).
@@ -141,7 +143,7 @@ Cada punto es algo que Tomás puede probar con el celular. Todo con datos reales
 
 **C. Privacidad (sin esto no se lanza)**
 14. Un profe no ve chicos de una categoría que no tiene asignada (probar con dos cuentas).
-15. En Semillero no aparece ningún DNI ni foto de documento.
+15. En Semillero no aparece ningún DNI ni foto de documento. La única foto de un chico es la de su carta, y sólo la ven él y el profe de su plantel (no el coordinador puro, ni otro profe, ni una cuenta de familia, ni el portal).
 16. Un chico que deja el club pierde sus datos de emergencia en el cambio de temporada.
 17. `npm run test:q` en verde y las verificaciones SQL del área (`tests/verificar*.sql`) todas `OK`.
 
