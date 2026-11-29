@@ -1,20 +1,26 @@
 import { PlaySquare, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useState } from 'react';
+import { fechaLocal } from '@datos/escalones.js';
 import { TIPOS_JUGADA, etiquetaDeTipo, nosotrosDefiende } from '@datos/jugadas.js';
 import { Consulta } from '../../components/ui/consulta';
 import { Vacio } from '../../components/ui/estados';
 import { TOPE_DE_PAGINA } from '../../components/ui/pagina';
 import { Pizarra, PizarraMini } from '../../components/ui/pizarra';
-import { useMisJugadas } from '../../datos/consultasJugador';
+import { useMisJugadas, useMisRepasos } from '../../datos/consultasJugador';
 import type { JugadaDelJugador } from '../../datos/repositorio';
+import { RepasadaHoy, RepasoDeJugada, repasadaHoy } from './RepasoDeJugada';
 
 /**
  * Jugadas asignadas al plantel del jugador, agrupadas por tipo, sin autor (la base ni siquiera lo devuelve).
  * Tocar una la abre a pantalla completa, pensada para el celular. Sólo se ven: editar es del profe.
+ * Abierta, el jugador marca «La repasé» (con la pregunta del profe, si la jugada la tiene); en la lista queda
+ * «Repasada hoy». Si los repasos no cargan, la lista se ve igual: la base no deja repetir el día.
  */
 export function JugadorJugadas() {
   const jugadas = useMisJugadas();
+  const repasos = useMisRepasos();
+  const hoy = fechaLocal() as string;
   const [abierta, setAbierta] = useState<JugadaDelJugador | null>(null);
   return (
     <>
@@ -48,7 +54,8 @@ export function JugadorJugadas() {
                             className="flex w-full flex-col gap-2 rounded-tarjeta border border-linea bg-sup p-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-tinta"
                           >
                             <PizarraMini datos={j.datos} nosotrosDefiende={nosotrosDefiende(j.tipo) as boolean} className="rounded-[0.375rem]" />
-                            <span className="px-1 pb-1 font-semibold break-words">{j.nombre}</span>
+                            <span className="px-1 font-semibold break-words">{j.nombre}</span>
+                            <span className="px-1 pb-1">{repasadaHoy(repasos.data, j.id, hoy) ? <RepasadaHoy /> : null}</span>
                           </button>
                         </li>
                       ))}
@@ -79,6 +86,9 @@ export function JugadorJugadas() {
             {abierta && (
               <div className={`mx-auto w-full ${TOPE_DE_PAGINA} px-4 py-4`}>
                 <Pizarra datos={abierta.datos} nosotrosDefiende={nosotrosDefiende(abierta.tipo) as boolean} etiqueta={`Jugada: ${abierta.nombre}`} />
+                <div className="mt-4">
+                  <RepasoDeJugada key={abierta.id} jugada={abierta} />
+                </div>
               </div>
             )}
           </Dialog.Content>
