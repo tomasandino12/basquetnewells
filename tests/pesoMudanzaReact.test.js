@@ -34,11 +34,14 @@ import { gzipSync } from 'node:zlib';
  * aparte que se abre con la ruta /laboratorio/vitrina (import dinámico): el celular no lo baja al entrar a la
  * app, así que no cuenta, igual que el lector de xlsx. Otra prueba, abajo, vigila que siga siendo así.
  *
+ * 29/11: la pregunta opcional del editor de jugadas (y «La repasé» con pregunta del jugador, de la
+ * vitrina fase 1) llevaron el total a ~461 kB; el tope pasó de 460 a 470.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
 
-const PRESUPUESTO_KB = 460;
+const PRESUPUESTO_KB = 470;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
 const VITRINA = /^VitrinaDelJugador-/;

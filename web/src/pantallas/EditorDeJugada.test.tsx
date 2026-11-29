@@ -182,10 +182,109 @@ describe('Editor de jugadas', () => {
     expect(guardarJugada).not.toHaveBeenCalled();
   });
 
-  it('una jugada de otro profe no se edita', async () => {
-    renderConDatos(rutas, { repo: repo({ obtenerJugada: async () => ({ ...JUGADA, esMia: false }) }), ruta: '/recursos/jugadas/ju-1/editar' });
+  it('una jugada de otro profe no se edita ni muestra el bloque de la pregunta', async () => {
+    const obtenerPreguntaJugada = vi.fn(async () => null);
+    renderConDatos(rutas, { repo: repo({ obtenerJugada: async () => ({ ...JUGADA, esMia: false }), obtenerPreguntaJugada }), ruta: '/recursos/jugadas/ju-1/editar' });
     expect(await screen.findByText(/sólo quien la creó puede editarla/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pregunta para los chicos' })).toBeNull();
+    expect(obtenerPreguntaJugada).not.toHaveBeenCalled();
+  });
+
+  describe('Pregunta para los chicos', () => {
+    const PREGUNTA = { jugadaId: 'ju-1', enunciado: '¿A quién le pasa el 1?', opciones: ['Al 2', 'Al 3'], correcta: 1 };
+    const bloque = () => within(screen.getByRole('region', { name: 'Pregunta para los chicos' }));
+
+    it('sin pregunta el editor queda como siempre: sólo un botón para sumarla', async () => {
+      await abrir();
+      expect(await bloque().findByRole('button', { name: 'Sumar una pregunta' })).toBeTruthy();
+      expect(bloque().queryByRole('textbox')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+    });
+
+    it('guarda el enunciado, las respuestas y cuál es la correcta (desde 0)', async () => {
+      const guardarPreguntaJugada = vi.fn(async () => {});
+      const u = await abrir(repo({ guardarPreguntaJugada }));
+      await u.click(await bloque().findByRole('button', { name: 'Sumar una pregunta' }));
+      await u.type(bloque().getByRole('textbox', { name: 'Pregunta' }), '  ¿Quién corta?  ');
+      await u.type(bloque().getByRole('textbox', { name: 'Respuesta 1' }), 'El 2');
+      await u.type(bloque().getByRole('textbox', { name: 'Respuesta 2' }), 'El 3');
+      await u.click(bloque().getByRole('radio', { name: 'La respuesta 2 es la correcta' }));
+      await u.click(bloque().getByRole('button', { name: 'Guardar la pregunta' }));
+      await waitFor(() => expect(guardarPreguntaJugada).toHaveBeenCalledTimes(1));
+      expect(guardarPreguntaJugada).toHaveBeenCalledWith('c-1', 'ju-1', { enunciado: '¿Quién corta?', opciones: ['El 2', 'El 3'], correcta: 1 });
+      expect(await bloque().findByText('Pregunta guardada')).toBeTruthy();
+    });
+
+    it('los campos llevan el tope de largo de la base', async () => {
+      const u = await abrir();
+      await u.click(await bloque().findByRole('button', { name: 'Sumar una pregunta' }));
+      expect(bloque().getByRole('textbox', { name: 'Pregunta' }).getAttribute('maxlength')).toBe('150');
+      expect(bloque().getByRole('textbox', { name: 'Respuesta 1' }).getAttribute('maxlength')).toBe('80');
+    });
+
+    it('con menos de 2 respuestas no guarda y lo dice', async () => {
+      const guardarPreguntaJugada = vi.fn(async () => {});
+      const u = await abrir(repo({ guardarPreguntaJugada }));
+      await u.click(await bloque().findByRole('button', { name: 'Sumar una pregunta' }));
+      await u.type(bloque().getByRole('textbox', { name: 'Pregunta' }), '¿Quién corta?');
+      await u.type(bloque().getByRole('textbox', { name: 'Respuesta 1' }), 'El 2');
+      await u.click(bloque().getByRole('radio', { name: 'La respuesta 1 es la correcta' }));
+      await u.click(bloque().getByRole('button', { name: 'Guardar la pregunta' }));
+      expect(await bloque().findByText('Poné al menos 2 respuestas posibles.')).toBeTruthy();
+      expect(guardarPreguntaJugada).not.toHaveBeenCalled();
+    });
+
+    it('sin marcar la correcta no guarda', async () => {
+      const guardarPreguntaJugada = vi.fn(async () => {});
+      const u = await abrir(repo({ guardarPreguntaJugada }));
+      await u.click(await bloque().findByRole('button', { name: 'Sumar una pregunta' }));
+      await u.type(bloque().getByRole('textbox', { name: 'Pregunta' }), '¿Quién corta?');
+      await u.type(bloque().getByRole('textbox', { name: 'Respuesta 1' }), 'El 2');
+      await u.type(bloque().getByRole('textbox', { name: 'Respuesta 2' }), 'El 3');
+      await u.click(bloque().getByRole('button', { name: 'Guardar la pregunta' }));
+      expect(await bloque().findByText('Marcá cuál es la respuesta correcta.')).toBeTruthy();
+      expect(guardarPreguntaJugada).not.toHaveBeenCalled();
+    });
+
+    it('suma hasta 4 respuestas y no deja una quinta', async () => {
+      const u = await abrir();
+      await u.click(await bloque().findByRole('button', { name: 'Sumar una pregunta' }));
+      await u.click(bloque().getByRole('button', { name: 'Sumar una respuesta' }));
+      await u.click(bloque().getByRole('button', { name: 'Sumar una respuesta' }));
+      expect(bloque().getAllByRole('radio')).toHaveLength(4);
+      expect(bloque().queryByRole('button', { name: 'Sumar una respuesta' })).toBeNull();
+    });
+
+    it('si la correcta era la respuesta que se saca, hay que volver a marcarla', async () => {
+      const u = await abrir(repo({ obtenerPreguntaJugada: async () => ({ ...PREGUNTA, opciones: ['Al 2', 'Al 3', 'Al 4'], correcta: 2 }) }));
+      await bloque().findByDisplayValue('Al 4');
+      await u.click(bloque().getByRole('button', { name: 'Sacar la respuesta 3' }));
+      expect(bloque().getAllByRole('radio').some((r) => (r as HTMLInputElement).checked)).toBe(false);
+    });
+
+    it('con pregunta guardada la muestra completa y la borra', async () => {
+      const borrarPreguntaJugada = vi.fn(async () => {});
+      const u = await abrir(repo({ obtenerPreguntaJugada: async () => PREGUNTA, borrarPreguntaJugada }));
+      expect(await bloque().findByDisplayValue('¿A quién le pasa el 1?')).toBeTruthy();
+      expect((bloque().getByRole('radio', { name: 'La respuesta 2 es la correcta' }) as HTMLInputElement).checked).toBe(true);
+      await u.click(bloque().getByRole('button', { name: 'Borrar la pregunta' }));
+      await waitFor(() => expect(borrarPreguntaJugada).toHaveBeenCalledWith('c-1', 'ju-1'));
+      expect(await bloque().findByRole('button', { name: 'Sumar una pregunta' })).toBeTruthy();
+      expect(bloque().queryByDisplayValue('¿A quién le pasa el 1?')).toBeNull();
+    });
+
+    it('si no se pudo guardar, lo dice con las palabras de la app', async () => {
+      const u = await abrir(repo({ obtenerPreguntaJugada: async () => PREGUNTA, guardarPreguntaJugada: async () => { throw new Error('NO_ES_TUYA'); } }));
+      await u.click(await bloque().findByRole('button', { name: 'Guardar la pregunta' }));
+      expect(await bloque().findByText('Esta jugada ya no es tuya: no se puede guardar la pregunta.')).toBeTruthy();
+    });
+
+    it('si la pregunta no carga, el resto del editor sigue andando', async () => {
+      await abrir(repo({ obtenerPreguntaJugada: async () => { throw new Error('boom'); } }));
+      expect(await bloque().findByText('No pudimos cargar la pregunta de la jugada')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+    });
   });
 
   it('en una pantalla chica explica que el editor es para compu o tablet', async () => {

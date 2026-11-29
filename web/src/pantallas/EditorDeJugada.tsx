@@ -21,6 +21,7 @@ import { colorDeTipo } from '../recursos/colores';
 import { actual, crearHistorial, deshacer, empujar, haySinGuardar, marcarGuardado, puedeDeshacer, puedeRehacer, rehacer, type Historial } from '../recursos/historial';
 import { ops } from '../recursos/operaciones';
 import { SinCategoria } from './PlantelDelClub';
+import { PreguntaDeJugada } from './PreguntaDeJugada';
 
 const TRAZOS: { clave: Herramienta; nombre: string }[] = [
   { clave: 'corte', nombre: 'Corte' },
@@ -348,6 +349,8 @@ function Editor({ clubId, jugada }: { clubId: string; jugada: JugadaDelClub }) {
           )}
         </section>
       </div>
+
+      <PreguntaDeJugada clubId={clubId} jugadaId={jugada.id} />
 
       <Renombrar
         abierta={renombrando}

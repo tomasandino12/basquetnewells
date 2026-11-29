@@ -165,6 +165,43 @@ export function useGuardarJugada(clubId: string, jugadaId: string) {
   });
 }
 
+/** La pregunta opcional de una jugada propia, con la correcta. Se edita en pantalla: no se refresca sola. */
+export function usePreguntaDeJugada(clubId: string | undefined, jugadaId: string | undefined) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['recursos', 'pregunta', clubId, jugadaId],
+    enabled: clubId !== undefined && jugadaId !== undefined,
+    staleTime: Infinity,
+    gcTime: 0,
+    queryFn: async () => (await cargar()).obtenerPreguntaJugada(clubId!, jugadaId!),
+  });
+}
+
+/** Lo que cambia con la pregunta: la del editor y la que ven los chicos en sus jugadas. */
+function useEscrituraDePregunta<T>(hacer: (repo: Repositorio, datos: T) => Promise<unknown>) {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (datos: T) => hacer(await cargar(), datos),
+    onSettled: () => {
+      void consultas.invalidateQueries({ queryKey: ['recursos', 'pregunta'] });
+      void consultas.invalidateQueries({ queryKey: ['jugador', 'preguntas'] });
+    },
+  });
+}
+
+/** Pone o cambia la pregunta de una jugada propia. */
+export function useGuardarPreguntaDeJugada(clubId: string, jugadaId: string) {
+  return useEscrituraDePregunta<{ enunciado: string; opciones: string[]; correcta: number }>((repo, datos) =>
+    repo.guardarPreguntaJugada(clubId, jugadaId, datos),
+  );
+}
+
+/** Saca la pregunta de una jugada propia. */
+export function useBorrarPreguntaDeJugada(clubId: string, jugadaId: string) {
+  return useEscrituraDePregunta<void>((repo) => repo.borrarPreguntaJugada(clubId, jugadaId));
+}
+
 export function useBorrarJugada(clubId: string) {
   const cargar = useCargarRepositorio();
   const consultas = useQueryClient();

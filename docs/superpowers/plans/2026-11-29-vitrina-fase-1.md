@@ -9,7 +9,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`. Rama: **`pru
 | 3 | `src/data/carta.js`: las 6 stats | Sonnet | hecha |
 | 4 | Repos y consultas del jugador | Sonnet | hecha |
 | 5 | Jugadas del jugador: «La repasé» con pregunta | Sonnet | hecha |
-| 6 | Editor de jugada: pregunta opcional | Sonnet | pendiente |
+| 6 | Editor de jugada: pregunta opcional | Sonnet | hecha |
 | 7 | Vitrina real del jugador | Sonnet | pendiente |
 | 8 | Cierre: verificación, ESQUEMA y backlog | Sonnet | pendiente |
 
