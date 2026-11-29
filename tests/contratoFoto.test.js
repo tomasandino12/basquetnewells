@@ -53,6 +53,38 @@ test('contratoFoto: el plazo de subir_mi_foto es DIAS_ENTRE_CAMBIOS (180)', () =
   assert.doesNotMatch(cuerpo, /interval '\d+ days'/, 'el plazo tiene que salir de la constante');
 });
 
+// 0075 (mi_foto_de_carta) cuenta el próximo cambio con la misma regla que subir_mi_foto: misma
+// constante, mismo intervalo y la misma fecha (hora de Argentina, AAAA-MM-DD) que el detail de FOTO_EN_PLAZO.
+const sql0075 = leer('supabase/migrations/0075_foto_de_carta_lectura.sql').replace(/--[^\n]*/g, '');
+
+function cuerpoDe0075(nombre) {
+  const m = new RegExp(`create (or replace )?function ${nombre}\\(`).exec(sql0075);
+  assert.ok(m, `no encontré "create function ${nombre}(" en 0075`);
+  return sql0075.slice(m.index, sql0075.indexOf('\n$fn$;', m.index));
+}
+
+test('contratoFoto: mi_foto_de_carta (0075) usa el mismo plazo y la misma fecha que subir_mi_foto', () => {
+  const valores = [...sql0075.matchAll(/\bc_dias_entre_cambios\s+constant\s+integer\s*:=\s*(\d+);/g)].map((m) => Number(m[1]));
+  assert.deepEqual(valores, [DIAS_ENTRE_CAMBIOS]);
+  const cuerpo = cuerpoDe0075('mi_foto_de_carta');
+  assert.doesNotMatch(cuerpo, /interval '\d+ days'/, 'el plazo tiene que salir de la constante');
+  const fecha = /to_char\(\(v_foto\.subida_en \+ make_interval\(days => c_dias_entre_cambios\)\)\s+at time zone 'America\/Argentina\/Buenos_Aires', 'YYYY-MM-DD'\)/;
+  assert.match(cuerpo, fecha);
+  assert.match(cuerpoDe('subir_mi_foto'), fecha);
+  assert.match(cuerpo, /v_foto\.subida_en \+ make_interval\(days => c_dias_entre_cambios\) > now\(\)/);
+  assert.match(cuerpoDe('subir_mi_foto'), /v_foto\.subida_en \+ make_interval\(days => c_dias_entre_cambios\) > now\(\)/);
+  // Sin cuenta de jugador, null como las otras del jugador.
+  assert.match(cuerpo, /if v_jugador is null then\s+return null;/);
+});
+
+test('contratoFoto: "tiene foto" (0075) pide lo mismo que ver el archivo en 0074', () => {
+  const cuerpo = cuerpoDe0075('foto_de_carta_vigente');
+  assert.match(cuerpo, /f\.sacada_en is null/);
+  assert.match(cuerpo, /pe\.club_id = f\.club_id and pe\.hasta is null/);
+  assert.match(cuerpo, /coalesce\(o\.updated_at, o\.created_at\) >= f\.subida_en/);
+  assert.match(cuerpo, new RegExp(`o\\.bucket_id = '${BUCKET_DE_FOTOS}'`));
+});
+
 test('contratoFoto: el bucket es privado, con el tope de TOPE_KB (300) y sólo TIPO_DE_FOTO', () => {
   assert.equal(TOPE_KB, 300);
   const bucket = insertDelBucket();

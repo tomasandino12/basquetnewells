@@ -1,11 +1,15 @@
--- Verificación de 0074 (foto de la carta: bucket privado, foto_de_carta y
--- las policies de storage.objects).
+-- Verificación de 0074 y 0075 (foto de la carta: bucket privado,
+-- foto_de_carta, las policies de storage.objects y, desde 0075, las lecturas
+-- mi_foto_de_carta y fotos_del_plantel, casos 12 y 13).
 -- Spec: docs/superpowers/specs/2026-11-29-carta-con-foto-design.md (§2 y
--- Tests). Plan: docs/superpowers/plans/2026-11-29-vitrina-fase-2a.md (task 13).
+-- Tests). Plan: docs/superpowers/plans/2026-11-29-vitrina-fase-2a.md (tasks 13 y 13b).
 --
 -- CÓMO SE CORRE: pegado entero en el SQL Editor de Supabase, como service
--- role, DESPUÉS de aplicar 0074.
+-- role, DESPUÉS de aplicar 0074 y 0075 (van juntas; sin 0075 sale SETUP ERROR).
+-- Contra producción, con la CLI: npx supabase db query --remote --yes -f tests/verificarFoto.sql
 -- En la base local: docker exec -i <contenedor supabase_db_...> psql -U postgres < tests/verificarFoto.sql
+-- (`db query --local -f` no corre varias sentencias en un archivo: da "cannot
+-- insert multiple commands into a prepared statement").
 --
 -- LOS RESULTADOS SALEN COMO TABLA, una fila por caso: OK, FALLA o "no corrió".
 --
@@ -35,6 +39,7 @@
 --   X: de otro plantel.
 --   Z: cuenta vigente, sin ninguna pertenencia vigente.
 --   E: foto sacada, sin volver a subir (11).  G: como B, para la limpieza (11).
+-- Los casos 12 y 13 (0075) leen el estado que dejaron los anteriores.
 
 drop table if exists verificacion_foto;
 create temporary table verificacion_foto (
@@ -95,10 +100,12 @@ declare
     '8. Al dejar el club, nadie la lee (ni él) y no puede subir otra',
     '9. Cerrado: nadie toca foto_de_carta directo ni ejecuta las internas; nadie borra archivos',
     '10. El sellado: chico, club, ventana y autoría no se tocan a mano; los tiempos los pone el servidor',
-    '11. La limpieza: fotos_de_carta_para_borrar con sus motivos, sólo para el service role'
+    '11. La limpieza: fotos_de_carta_para_borrar con sus motivos, sólo para el service role',
+    '12. mi_foto_de_carta: si tiene foto y desde cuándo la cambia, igual que subir_mi_foto, sin abrir nada',
+    '13. fotos_del_plantel: sólo el profe del plantel, sin la ruta, y lo mismo que dejan ver las policies'
   ];
-  estados  text[] := array_fill('no corrió'::text, array[11]);
-  detalles text[] := array_fill(''::text, array[11]);
+  estados  text[] := array_fill('no corrió'::text, array[13]);
+  detalles text[] := array_fill(''::text, array[13]);
   falla_setup text := null;
 begin
 
@@ -614,6 +621,152 @@ begin
     estados[11] := case when txt = '' then 'OK' else 'FALLA' end;
     detalles[11] := case when txt = '' then 'Lista sacadas (A, E), la de quien dejó el club (D), la reemplazada sin archivo nuevo (G) y la huérfana; no la vigente (B). Sólo service role.' else txt end;
 
+    /* ---------- 12: mi_foto_de_carta (0075) ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    foreach v_u in array array[v_p, v_o, v_c, v_f, v_s] loop
+      perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role', 'authenticated')::text, true);
+      if mi_foto_de_carta() is not null then txt := txt || 'sin cuenta de jugador no dio null (' || v_u || '); '; end if;
+    end loop;
+    -- A: sacada (7). D: dejó el club (8). Z: ventana abierta sin archivo y sin
+    -- pertenencia (10). X: ventana abierta sin archivo (3). Ninguno tiene foto y
+    -- todos pueden intentar ya (D y Z se van a encontrar con FUERA_DEL_CLUB).
+    for r in select * from (values (v_ka, 'A'), (v_kd, 'D'), (v_kz, 'Z'), (v_kx, 'X')) as e(usuario, quien) loop
+      perform set_config('request.jwt.claims', json_build_object('sub', r.usuario, 'role', 'authenticated')::text, true);
+      v_res := mi_foto_de_carta();
+      if v_res is distinct from '{"tieneFoto": false, "subidaEn": null, "proximoCambio": null}'::jsonb then
+        txt := txt || r.quien || ' dio ' || coalesce(v_res::text, 'null') || '; ';
+      end if;
+    end loop;
+    -- B subió en su ventana (6), que sigue abierta: tiene foto y puede volver a subir.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_kb, 'role', 'authenticated')::text, true);
+    v_res := mi_foto_de_carta();
+    if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) is distinct from array['proximoCambio', 'subidaEn', 'tieneFoto'] then
+      txt := txt || 'las claves son ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    if (v_res->>'tieneFoto')::boolean is not true or (v_res->>'subidaEn')::timestamptz is distinct from now()
+       or v_res->>'proximoCambio' is not null then
+      txt := txt || 'B con la ventana abierta dio ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    perform set_config('role', v_rol_previo, true);
+    -- B "hace 10 días", con la ventana cerrada y el archivo posterior.
+    alter table foto_de_carta disable trigger foto_de_carta_sellar;
+    update foto_de_carta set subida_en = now() - interval '10 days', ventana_hasta = now() - interval '10 days' + interval '15 minutes'
+    where jugador_id = v_b;
+    alter table foto_de_carta enable trigger foto_de_carta_sellar;
+    perform set_config('role', 'authenticated', true);
+    v_res := mi_foto_de_carta();
+    if (v_res->>'tieneFoto')::boolean is not true or (v_res->>'subidaEn')::timestamptz is distinct from now() - interval '10 days'
+       or v_res->>'proximoCambio' is distinct from to_char((now() + interval '170 days') at time zone 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') then
+      txt := txt || 'B a los 10 días dio ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    begin
+      perform subir_mi_foto();
+      txt := txt || 'mi_foto_de_carta dice en plazo y subir_mi_foto dejó; ';
+    exception when others then
+      get stacked diagnostics v_detalle = pg_exception_detail;
+      if sqlerrm <> 'FOTO_EN_PLAZO' then txt := txt || 'subir a los 10 días dio ' || sqlerrm || '; ';
+      elsif v_detalle is distinct from v_res->>'proximoCambio' then
+        txt := txt || 'la fecha de FOTO_EN_PLAZO (' || coalesce(v_detalle, 'null') || ') no es la de mi_foto_de_carta; ';
+      end if;
+    end;
+    perform set_config('role', v_rol_previo, true);
+    -- B "hace 181 días": puede ya, y subir_mi_foto lo deja.
+    alter table foto_de_carta disable trigger foto_de_carta_sellar;
+    update foto_de_carta set subida_en = now() - interval '181 days', ventana_hasta = now() - interval '181 days' + interval '15 minutes'
+    where jugador_id = v_b;
+    alter table foto_de_carta enable trigger foto_de_carta_sellar;
+    perform set_config('role', 'authenticated', true);
+    v_res := mi_foto_de_carta();
+    if (v_res->>'tieneFoto')::boolean is not true or v_res->>'proximoCambio' is not null then
+      txt := txt || 'B a los 181 días dio ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    begin
+      perform subir_mi_foto();
+    exception when others then
+      txt := txt || 'mi_foto_de_carta dice que puede y subir_mi_foto dio ' || sqlerrm || '; ';
+    end;
+    perform set_config('role', v_rol_previo, true);
+    -- X sin ninguna fila (nunca subió): sin foto, puede ya, y mirar no crea nada.
+    delete from foto_de_carta where jugador_id = v_x;
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_kx, 'role', 'authenticated')::text, true);
+    v_res := mi_foto_de_carta();
+    if v_res is distinct from '{"tieneFoto": false, "subidaEn": null, "proximoCambio": null}'::jsonb then
+      txt := txt || 'X sin fila dio ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    perform set_config('role', 'anon', true);
+    perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+    begin
+      perform mi_foto_de_carta();
+      txt := txt || 'anon ejecutó mi_foto_de_carta; ';
+    exception when insufficient_privilege then null;
+    end;
+    perform set_config('role', v_rol_previo, true);
+    if exists (select 1 from foto_de_carta where jugador_id = v_x) then
+      txt := txt || 'mirar creó una fila; ';
+    end if;
+    estados[12] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[12] := case when txt = '' then 'Null sin cuenta de jugador; sin foto (sacada, fuera del club, ventana sin archivo, sin fila) da false y puede ya; con la ventana abierta, puede ya; a los 10 días, la misma fecha que FOTO_EN_PLAZO; a los 181, puede y subir_mi_foto deja; anon no; no crea nada.' else txt end;
+
+
+    /* ---------- 13: fotos_del_plantel (0075) ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_p, 'role', 'authenticated')::text, true);
+    v_res := fotos_del_plantel(v_p1);
+    -- P1 hoy: A sacada, B con foto (12), E sacada, G subida sin archivo; D dejó el club (no está).
+    select string_agg(x, ',' order by x) into v_detalle
+    from (
+      select case e->>'jugadorId' when v_a::text then 'A' when v_b::text then 'B' when v_d::text then 'D'
+                                  when v_e::text then 'E' when v_g::text then 'G' else 'otro' end
+             || ':' || coalesce(e->>'tieneFoto', 'null') as x
+      from jsonb_array_elements(v_res) e
+    ) s;
+    if v_detalle is distinct from 'A:false,B:true,E:false,G:false' then
+      txt := txt || 'el profe recibió ' || coalesce(v_detalle, v_res::text, 'null') || '; ';
+    end if;
+    if exists (select 1 from jsonb_array_elements(v_res) e
+               where (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['jugadorId', 'tieneFoto']) then
+      txt := txt || 'devuelve algo más que jugadorId y tieneFoto; ';
+    end if;
+    if position('.webp' in coalesce(v_res::text, '')) > 0 then txt := txt || 'devuelve la ruta; '; end if;
+    -- Lo mismo que el profe puede leer en storage.objects con las policies de 0074.
+    for r in select (e->>'jugadorId')::uuid as j, (e->>'tieneFoto')::boolean as t from jsonb_array_elements(v_res) e loop
+      select count(*) into n from storage.objects
+      where bucket_id = 'fotos-de-carta' and name = v_club::text || '/' || r.j::text || '.webp';
+      if (n = 1) is distinct from r.t then
+        txt := txt || 'para ' || r.j || ' dice ' || r.t || ' y el profe ve ' || n || ' archivos; ';
+      end if;
+    end loop;
+    if fotos_del_plantel(v_p2) is not null then txt := txt || 'el profe recibió otro plantel; '; end if;
+    foreach v_u in array array[v_o, v_c, v_ka, v_kb, v_f, v_s] loop
+      perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role', 'authenticated')::text, true);
+      if fotos_del_plantel(v_p1) is not null then txt := txt || 'no dio null a ' || v_u || '; '; end if;
+    end loop;
+    -- El otro profe sí recibe el suyo: X, sin foto.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_o, 'role', 'authenticated')::text, true);
+    v_res := fotos_del_plantel(v_p2);
+    if v_res is distinct from jsonb_build_array(jsonb_build_object('jugadorId', v_x, 'tieneFoto', false)) then
+      txt := txt || 'el otro profe recibió ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    perform set_config('role', 'anon', true);
+    perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+    begin
+      perform fotos_del_plantel(v_p1);
+      txt := txt || 'anon ejecutó fotos_del_plantel; ';
+    exception when insufficient_privilege then null;
+    end;
+    perform set_config('role', v_rol_previo, true);
+    if has_function_privilege('authenticated', 'public.foto_de_carta_vigente(uuid)', 'execute')
+       or has_function_privilege('anon', 'public.foto_de_carta_vigente(uuid)', 'execute') then
+      txt := txt || 'la interna foto_de_carta_vigente se puede ejecutar; ';
+    end if;
+    estados[13] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[13] := case when txt = '' then 'El profe recibe A, B, E y G (D dejó el club) con tieneFoto igual a lo que le dejan leer las policies; sin ruta; null a otro profe, coordinador, jugadores, familia, sin vínculo y para otro plantel; anon no; la interna no se otorga.' else txt end;
+
     raise exception using errcode = 'ZY001', message = 'fin';
 
   exception
@@ -630,7 +783,7 @@ begin
       (0, 'SETUP', 'ERROR', falla_setup || '  (los casos que no llegaron a correr dicen "no corrió")');
   end if;
 
-  for i in 1..11 loop
+  for i in 1..13 loop
     insert into verificacion_foto values (i, nombres[i], estados[i], detalles[i]);
   end loop;
 end $$;

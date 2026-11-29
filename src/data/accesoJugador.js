@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030, 0068, 0070, 0071, 0072, 0073 y 0074) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068, 0070, 0071, 0072, 0073, 0074 y 0075) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -16,7 +16,8 @@
  * primeras son de 0030; `mis_practicas` y `mi_asistencia`, de 0068;
  * `mis_preguntas_de_jugadas` (sin la correcta) y `mis_repasos`, de 0070;
  * `mis_reconocimientos` (sin autor) y `mis_misiones` (sin comentario), de 0071; `mis_puntos`
- * (saldo y últimos movimientos, sin autor ni lesión), de 0073.
+ * (saldo y últimos movimientos, sin autor ni lesión), de 0073; `mi_foto_de_carta` (si tiene
+ * foto y desde cuándo la puede cambiar, sin la ruta y sin abrir una subida), de 0075.
  */
 export const LECTURA_DEL_JUGADOR = [
   'mi_ficha',
@@ -30,6 +31,7 @@ export const LECTURA_DEL_JUGADOR = [
   'mis_reconocimientos',
   'mis_misiones',
   'mis_puntos',
+  'mi_foto_de_carta',
 ];
 
 /**
@@ -58,7 +60,8 @@ export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugad
  * que entrará también la nota rápida con IA. Y leer la carta actual de los chicos
  * del plantel que ya abrieron su Vitrina (0072), sin la experiencia. Cerrar la práctica (con los
  * reconocimientos, y la base acredita los puntos) y leer el saldo de cada chico del plantel (0073).
- * Sacar la foto de la carta de un chico del plantel si no corresponde (0074).
+ * Sacar la foto de la carta de un chico del plantel si no corresponde (0074) y saber qué chicos del plantel
+ * tienen foto, sin la ruta (0075).
  */
 export const DEL_CUERPO_TECNICO = [
   'solicitudes_del_plantel',
@@ -72,6 +75,7 @@ export const DEL_CUERPO_TECNICO = [
   'cerrar_practica',
   'puntos_del_plantel',
   'sacar_foto_de_carta',
+  'fotos_del_plantel',
 ];
 
 /**

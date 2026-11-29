@@ -13,6 +13,9 @@ menor: esta guía es para que no quede ningún archivo que ya no tenga que estar
   la sacó, quién y cuándo.
 - **Quién la ve**: el chico y el profe de un plantel donde el chico está hoy. El
   coordinador puro, otro profe, las familias y el portal, no.
+- **Saber si hay foto sin verla** (0075): el chico, con `mi_foto_de_carta()`
+  (si tiene y desde qué fecha la puede cambiar); el profe, con
+  `fotos_del_plantel(p_plantel_id)` (sólo sí o no por chico, sin la ruta).
 
 ## Cuándo un archivo sobra
 
@@ -65,5 +68,5 @@ archivo, el plazo de 180 días no cuenta.
 ## Para probar en local
 
 `tests/verificarFoto.sql` prueba las reglas sin subir archivos de verdad (deja
-todo como estaba). `tests/rollback0074.sql` deshace la migración en el Docker
-local.
+todo como estaba). `tests/rollback0075.sql` y después `tests/rollback0074.sql`
+deshacen las migraciones en el Docker local.

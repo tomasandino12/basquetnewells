@@ -19,6 +19,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 11 | Carta estilo FIFA/2K: escudo, bisel, fondos y placa de stats (va después de la 7) | Sonnet | hecha |
 | 12 | Prueba del recorte de fondo y pedido del paquete | Opus | hecha, espera el sí de Tomás |
 | 13 | Migración 0074: `foto_de_carta` y bucket privado | Opus | hecha |
+| 13b | Migración 0075: `mi_foto_de_carta` y `fotos_del_plantel` | Opus | hecha |
 | 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | pendiente |
 | 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | parcial: papeles hechos (PRD, privacidad, backlog), falta cierre tras la 14 |
 
@@ -96,6 +97,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 - **Archivos:** nuevo `src/data/repos/fotos.js` + línea en la fachada (`subirMiFoto`, `urlDeFoto`, `sacarFotoDeJugador`), `web/src/datos/repositorio.ts`, `consultasJugador.ts`, nuevo `web/src/vitrina/SubirFoto.tsx` y su test, `JugadorVitrina.tsx`, ficha del jugador del profe.
 - **Cómo:** los cinco pasos de la spec §2 con el paquete aprobado en la 12; canvas a webp de 600 px. Errores con `ui/errores`.
 - **Tests:** `re-codifica a webp sin metadatos`, `recorte caído sigue sin recortar`, `avisa la fecha del próximo cambio`, `el profe ve y saca la foto`.
+- **Versión legal:** el commit que cierra esta task sube `VERSION_LEGAL` a `2026-12-01` (en `src/data/legal.js` y en `public/legal/privacidad.html` y `terminos.html`), con el texto de la foto ya revisado contra lo que hace la pantalla. Hasta entonces no se toca.
 
 ## Task 15 — Papeles de la foto
 - **Archivos:** `PRD.md`, `public/legal/privacidad.html`, `src/data/legal.js`, `BACKLOG.md`, este plan.

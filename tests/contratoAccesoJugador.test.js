@@ -27,6 +27,7 @@ const sql0071 = leer('supabase/migrations/0071_reconocimientos.sql');
 const sql0072 = leer('supabase/migrations/0072_carta_semana.sql');
 const sql0073 = leer('supabase/migrations/0073_puntos_y_cierre.sql');
 const sql0074 = leer('supabase/migrations/0074_foto_de_carta.sql');
+const sql0075 = leer('supabase/migrations/0075_foto_de_carta_lectura.sql');
 
 /** Sin los comentarios de línea: un `grant` dentro de un comentario no otorga nada. */
 const sinComentarios = (sql) => sql.replace(/--.*$/gm, '');
@@ -53,8 +54,8 @@ function cuerpoDe(sql, nombre) {
 
 const ordenados = (xs) => [...xs].sort();
 
-/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071, 0072, 0073 y 0074 (en ese orden). */
-const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}\n${sql0073}\n${sql0074}`;
+/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071, 0072, 0073, 0074 y 0075 (en ese orden). */
+const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}\n${sql0073}\n${sql0074}\n${sql0075}`;
 
 const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0029),
@@ -65,9 +66,10 @@ const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0072),
   ...funcionesOtorgadas(sql0073),
   ...funcionesOtorgadas(sql0074),
+  ...funcionesOtorgadas(sql0075),
 ];
 
-test('los grant execute de 0029, 0030, 0068, 0070, 0071, 0072, 0073 y 0074 son exactamente los declarados', () => {
+test('los grant execute de 0029, 0030, 0068, 0070, 0071, 0072, 0073, 0074 y 0075 son exactamente los declarados', () => {
   assert.deepEqual(ordenados(todasLasOtorgadas()), ordenados(FUNCIONES_OTORGADAS));
 });
 
@@ -145,6 +147,24 @@ test('0074 no otorga nada sobre tablas y sólo otorga subir, sacar y los dos hel
     assert.match(cuerpo, /bucket_id = 'fotos-de-carta'/, nombre);
   }
   assert.doesNotMatch(sql, /for\s+(delete|all)\b/i);
+});
+
+test('0075 no otorga nada sobre tablas ni crea policies, y sólo otorga mi_foto_de_carta y fotos_del_plantel', () => {
+  const sql = sinComentarios(sql0075);
+  assert.doesNotMatch(sql, /grant\s+(select|insert|update|delete|all|truncate)\b/i);
+  assert.doesNotMatch(sql, /create\s+policy/i);
+  assert.deepEqual(funcionesOtorgadas(sql0075).sort(), ['fotos_del_plantel', 'mi_foto_de_carta']);
+  assert.ok(LECTURA_DEL_JUGADOR.includes('mi_foto_de_carta'));
+  assert.ok(DEL_CUERPO_TECNICO.includes('fotos_del_plantel'));
+  // La interna que cuenta "tiene foto" no se otorga a nadie.
+  assert.match(sql, /revoke execute on function foto_de_carta_vigente\(uuid\)\s+from public, anon, authenticated;/);
+});
+
+test('fotos_del_plantel chequea el plantel antes de leer y no devuelve la ruta', () => {
+  const cuerpo = cuerpoDe(sql0075, 'fotos_del_plantel');
+  assert.match(cuerpo, /security definer/);
+  assert.match(cuerpo, /if not public\.puede_ver_plantel\(p_plantel_id\) then\s+return null;/);
+  assert.doesNotMatch(cuerpo.slice(cuerpo.indexOf('jsonb_build_object')), /ruta/);
 });
 
 test('sacar_foto_de_carta chequea que quien llama escriba en un plantel del chico antes de tocar nada', () => {
