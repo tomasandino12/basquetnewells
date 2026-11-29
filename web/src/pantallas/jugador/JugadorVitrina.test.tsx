@@ -57,7 +57,7 @@ describe('Vitrina real del jugador', () => {
     expect(within(carta).queryByText('Sin medir')).toBeNull();
     // Iniciales y no foto.
     expect(within(carta).getByText('JD')).toBeTruthy();
-    expect(carta.querySelector('img')).toBeNull();
+    expect(carta.querySelector('[data-foto]')).toBeNull();
   });
 
   it('quien recién arranca ve su carta en 40, nunca «sin medir» ni 0', async () => {

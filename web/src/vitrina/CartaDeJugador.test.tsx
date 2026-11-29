@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { CartaDeJugador } from './CartaDeJugador';
+import { CartaDeJugador, ORDEN_DE_STATS } from './CartaDeJugador';
+import { fondoPorDefecto } from './fondos';
 import { ImagenDeSticker } from './ImagenDeSticker';
 import { STICKERS } from './catalogo';
 import { JUGADOR_DE_PRUEBA, type JugadorDeCarta } from './datosDePrueba';
@@ -98,6 +99,97 @@ describe('CartaDeJugador', () => {
     render(<CartaDeJugador jugador={conOvr(60)} subiendo={{ stat: 'TIR', cuanto: 2 }} />);
     expect(within(filaDe('TIR')).getByText('+2')).toBeTruthy();
     expect(screen.getAllByText(/^\+\d/)).toHaveLength(1);
+  });
+
+  it('cada calidad tiene su bisel y su placa, y la división se ve como marcas', () => {
+    const casos: Array<[number, string, number]> = [[45, 'bronce', 2], [60, 'plata', 2], [72, 'oro', 2], [85, 'club', 0], [95, 'leyenda', 0]];
+    for (const [ovr, calidad, division] of casos) {
+      const { unmount } = render(<CartaDeJugador jugador={conOvr(ovr)} />);
+      const carta = screen.getByLabelText(/^Carta de /);
+      expect(carta.getAttribute('data-rareza')).toBe(calidad);
+      expect(carta.querySelectorAll('[data-bisel]')).toHaveLength(1);
+      expect(carta.querySelectorAll('[data-placa-de-stats]')).toHaveLength(1);
+      expect(carta.querySelectorAll('[data-marca-de-division]')).toHaveLength(division);
+      unmount();
+    }
+    // Un escalón más abajo y uno más arriba dentro de Bronce: una y tres marcas.
+    for (const [ovr, marcas] of [[40, 1], [50, 3]] as const) {
+      const { unmount } = render(<CartaDeJugador jugador={conOvr(ovr)} />);
+      expect(screen.getByLabelText(/^Carta de /).querySelectorAll('[data-marca-de-division]')).toHaveLength(marcas);
+      unmount();
+    }
+  });
+
+  it('sin medir también lleva bisel y placa, sin marcas de división', () => {
+    const atributos: Atributos = { CON: 80, TEC: null, TIR: 80, TAC: null, FIS: 80, ACT: null };
+    render(<CartaDeJugador jugador={{ ...JUGADOR_DE_PRUEBA, atributos }} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.querySelectorAll('[data-bisel]')).toHaveLength(1);
+    expect(carta.querySelectorAll('[data-placa-de-stats]')).toHaveLength(1);
+    expect(carta.querySelectorAll('[data-marca-de-division]')).toHaveLength(0);
+  });
+
+  it('los 6 stats van en la placa, de a dos por fila, sin repetir ni faltar', () => {
+    render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} />);
+    const placa = screen.getByLabelText(/^Carta de /).querySelector('[data-placa-de-stats]') as HTMLElement;
+    const stats = [...placa.querySelectorAll('[data-stat]')].map((e) => e.getAttribute('data-stat'));
+    expect(stats).toHaveLength(6);
+    expect([...stats].sort()).toEqual([...ATRIBUTOS].sort());
+    expect([...ORDEN_DE_STATS].sort()).toEqual([...ATRIBUTOS].sort());
+    // Primera fila, como en FIFA: `88 CON │ 92 TIR`.
+    expect(stats.slice(0, 2)).toEqual(['CON', 'TIR']);
+  });
+
+  it('el stat más alto se marca', () => {
+    render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} />);
+    const marcados = [...screen.getByLabelText(/^Carta de /).querySelectorAll('[data-maximo]')].map((e) => e.getAttribute('data-stat'));
+    expect(marcados).toEqual(['TIR']);
+  });
+
+  it('sin foto muestra las iniciales', () => {
+    render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(within(carta.querySelector('[data-monograma]') as HTMLElement).getByText('ML')).toBeTruthy();
+    expect(carta.querySelector('[data-foto]')).toBeNull();
+  });
+
+  it('con foto la muestra y no las iniciales', () => {
+    render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} foto="/foto-de-prueba.webp" />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.querySelector('[data-foto]')?.getAttribute('src')).toBe('/foto-de-prueba.webp');
+    expect(carta.querySelector('[data-monograma]')).toBeNull();
+    // Decorativa: el nombre ya está en el rótulo de la carta.
+    expect(carta.querySelector('[data-foto]')?.getAttribute('alt')).toBe('');
+  });
+
+  it('el fondo se puede cambiar: por defecto el de su calidad o edición, y el elegido gana', () => {
+    const fondoDe = () => screen.getByLabelText(/^Carta de /).getAttribute('data-fondo');
+    const { rerender } = render(<CartaDeJugador jugador={conOvr(60)} />);
+    expect(fondoDe()).toBe(fondoPorDefecto('plata'));
+    rerender(<CartaDeJugador jugador={conOvr(60)} edicion="record" />);
+    expect(fondoDe()).toBe(fondoPorDefecto('plata', 'record'));
+    rerender(<CartaDeJugador jugador={conOvr(60)} edicion="record" fondo="rayos" />);
+    expect(fondoDe()).toBe('rayos');
+    expect(screen.getByLabelText(/^Carta de /).querySelector('[data-fondo-de-carta]')?.getAttribute('data-fondo-de-carta')).toBe('rayos');
+  });
+
+  it('dos cartas a la vez no comparten los ids del recorte y el bisel', () => {
+    render(
+      <>
+        <CartaDeJugador jugador={conOvr(60)} />
+        <CartaDeJugador jugador={conOvr(60)} />
+      </>,
+    );
+    const ids = [...document.querySelectorAll('clipPath, linearGradient')].map((e) => e.id);
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+  });
+
+  it('el bisel de una edición especial suma su filete', () => {
+    const { rerender } = render(<CartaDeJugador jugador={conOvr(60)} />);
+    expect(screen.getByLabelText(/^Carta de /).querySelector('[data-bisel-de-edicion]')).toBeNull();
+    rerender(<CartaDeJugador jugador={conOvr(60)} edicion="en_llamas" />);
+    expect(screen.getByLabelText(/^Carta de /).querySelector('[data-bisel-de-edicion]')).not.toBeNull();
   });
 
   it('cuando el OVR cruza a otra división, el marco destella una vez; con la misma, no', () => {
