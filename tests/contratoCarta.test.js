@@ -9,7 +9,8 @@ import {
 } from '../src/data/carta.js';
 import { asistenciaSeguida, sumarDias } from '../src/data/constancia.js';
 import { UMBRAL_INTENTOS } from '../src/data/estadisticas.js';
-import { G } from '../src/data/salto.js';
+import { G, alturaDeSalto } from '../src/data/salto.js';
+import { esMarcaPersonal } from '../src/data/puntos.js';
 
 /**
  * La carta que progresa se calcula dos veces: en src/data/carta.js (con su
@@ -204,7 +205,36 @@ test('verificarCarta.sql: los esperados (esfuerzos, stats, xp y subieron de cada
   assert.deepEqual(jsonDeVerificacion('v_semanas'), fixture.semanas);
 });
 
-test('verificarCarta.sql: las ediciones esperadas son las que dan edicionDeSemana y asistenciaSeguida sobre el fixture', () => {
+/**
+ * Las sesiones de medición del fixture con su valor, como las compara puntos_marcas (0073): el tiro por
+ * batería entera, el sprint por distancia (el menor tiempo), el Yo-Yo por idas, el salto por test (la
+ * altura del mejor intento). En el fixture no hay dos sesiones de la misma prueba el mismo día.
+ */
+function sesionesDelFixture() {
+  const { tiro, saltos, sprints, yoyos } = fixture.insumos.progreso;
+  const baterias = new Map();
+  for (const t of tiro) {
+    if (t.anotados == null) continue;
+    const b = baterias.get(t.sesionId) ?? { fecha: t.fecha, anotados: 0, intentos: 0 };
+    b.anotados += t.anotados;
+    b.intentos += t.intentos;
+    baterias.set(t.sesionId, b);
+  }
+  const conTiempo = (intentos, campo) => intentos.map((i) => i[campo]).filter((v) => v != null);
+  return [
+    ...[...baterias.values()].map((b) => ({ prueba: 'tiro', grupo: 'tiro', fecha: b.fecha, valor: { anotados: b.anotados, intentos: b.intentos } })),
+    ...saltos.filter((s) => conTiempo(s.intentos ?? [], 'tiempoVueloMs').length).map((s) => ({
+      prueba: 'salto', grupo: `salto:${s.test}`, fecha: s.fecha,
+      valor: alturaDeSalto(Math.max(...conTiempo(s.intentos, 'tiempoVueloMs')) / 1000),
+    })),
+    ...sprints.filter((s) => conTiempo(s.intentos, 'tiempoMs').length).map((s) => ({
+      prueba: 'sprint', grupo: `sprint:${s.distanciaM}`, fecha: s.fecha, valor: Math.min(...conTiempo(s.intentos, 'tiempoMs')),
+    })),
+    ...yoyos.filter((y) => y.idas != null).map((y) => ({ prueba: 'yoyo', grupo: 'yoyo', fecha: y.fecha, valor: y.idas })),
+  ];
+}
+
+test('verificarCarta.sql: las ediciones esperadas son las que dan edicionDeSemana, asistenciaSeguida y esMarcaPersonal sobre el fixture', () => {
   const m = verificacion.match(/v_ediciones jsonb := '(\{[^']*\})'::jsonb;/);
   assert.ok(m, 'tests/verificarCarta.sql no trae v_ediciones');
   const esperadas = JSON.parse(m[1]);
@@ -215,7 +245,13 @@ test('verificarCarta.sql: las ediciones esperadas son las que dan edicionDeSeman
     const fin = sumarDias(semana.lunes, 6);
     const racha = asistenciaSeguida(dias.filter((d) => d.fecha <= fin).map((d) => d.vino));
     const reconocimientos = fixture.insumos.reconocimientos.filter((r) => r.fecha >= semana.lunes && r.fecha <= fin).length;
-    const edicion = edicionDeSemana({ racha, reconocimientos });
+    // El «record» (0073): alguna sesión de la semana es marca personal contra las anteriores de su prueba.
+    const marcaPersonal = sesionesDelFixture().some(
+      (s) => s.fecha >= semana.lunes && s.fecha <= fin
+        && esMarcaPersonal(s.prueba, s.valor, sesionesDelFixture()
+          .filter((p) => p.grupo === s.grupo && p.fecha < s.fecha).map((p) => p.valor)),
+    );
+    const edicion = edicionDeSemana({ racha, reconocimientos, marcaPersonal });
     if (edicion) deJs[semana.lunes] = edicion;
   }
   assert.deepEqual(esperadas, deJs);

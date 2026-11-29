@@ -23,6 +23,7 @@ const sql0069 = leer('supabase/migrations/0069_constancia_ajustes.sql');
 const sql0070 = leer('supabase/migrations/0070_repaso_jugadas.sql');
 const sql0071 = leer('supabase/migrations/0071_reconocimientos.sql');
 const sql0072 = leer('supabase/migrations/0072_carta_semana.sql');
+const sql0073 = leer('supabase/migrations/0073_puntos_y_cierre.sql');
 
 /** Sin los comentarios de línea: un `grant` dentro de un comentario no otorga nada. */
 const sinComentarios = (sql) => sql.replace(/--.*$/gm, '');
@@ -49,8 +50,8 @@ function cuerpoDe(sql, nombre) {
 
 const ordenados = (xs) => [...xs].sort();
 
-/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071 y 0072 (en ese orden). */
-const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}`;
+/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071, 0072 y 0073 (en ese orden). */
+const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}\n${sql0073}`;
 
 const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0029),
@@ -59,9 +60,10 @@ const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0070),
   ...funcionesOtorgadas(sql0071),
   ...funcionesOtorgadas(sql0072),
+  ...funcionesOtorgadas(sql0073),
 ];
 
-test('los grant execute de 0029, 0030, 0068, 0070, 0071 y 0072 son exactamente los declarados', () => {
+test('los grant execute de 0029, 0030, 0068, 0070, 0071, 0072 y 0073 son exactamente los declarados', () => {
   assert.deepEqual(ordenados(todasLasOtorgadas()), ordenados(FUNCIONES_OTORGADAS));
 });
 
@@ -108,6 +110,22 @@ test('0072 no otorga permisos sobre ninguna tabla (carta_semana queda cerrada) y
   assert.deepEqual(funcionesOtorgadas(sql0072), ['actualizar_mi_carta', 'carta_de_mis_jugadores']);
   assert.ok(ESCRITURA_DEL_JUGADOR.includes('actualizar_mi_carta'));
   assert.ok(DEL_CUERPO_TECNICO.includes('carta_de_mis_jugadores'));
+});
+
+test('0073 no otorga a authenticated nada sobre la libreta ni uso_ia, y sólo las tres funciones de puntos', () => {
+  const sql = sinComentarios(sql0073);
+  assert.doesNotMatch(sql, /grant\s+(select|insert|update|delete|all|truncate)\b[^;]*\bon\s+(movimiento_puntos|uso_ia)\b/i);
+  const tablas = [...sql.matchAll(/grant\s+(?:select|insert|update|delete|all|truncate)\b[^;]*?\bon\s+(\w+)/gi)].map((m) => m[1]);
+  assert.deepEqual([...new Set(tablas)], ['cierre_practica']);
+  assert.doesNotMatch(sql, /grant\s+(?:insert|update|delete|all)\b[^;]*\bon\s+cierre_practica/i);
+  assert.deepEqual(funcionesOtorgadas(sql0073).sort(), ['cerrar_practica', 'mis_puntos', 'puntos_del_plantel']);
+  assert.ok(LECTURA_DEL_JUGADOR.includes('mis_puntos'));
+  assert.ok(DEL_CUERPO_TECNICO.includes('cerrar_practica') && DEL_CUERPO_TECNICO.includes('puntos_del_plantel'));
+});
+
+test('cerrar_practica y puntos_del_plantel chequean el plantel antes de hacer nada', () => {
+  assert.match(cuerpoDe(sql0073, 'cerrar_practica'), /if not public\.puede_escribir_plantel\(p_plantel_id\) then\s+raise exception 'SIN_PERMISO'/);
+  assert.match(cuerpoDe(sql0073, 'puntos_del_plantel'), /if not public\.puede_ver_plantel\(p_plantel_id\) then\s+return null;/);
 });
 
 test('actualizar_mi_carta no recibe nada del cliente; carta_de_mis_jugadores chequea el plantel antes de leer', () => {
