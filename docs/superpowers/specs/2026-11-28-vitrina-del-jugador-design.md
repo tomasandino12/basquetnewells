@@ -2,6 +2,8 @@
 
 **Fecha:** 28/11/2026 · **Estado:** aprobado en charla, falta revisión de la spec escrita.
 
+> **29/11:** el PRD ya habilita la Vitrina como parte del producto (§2 Jugadores). La conexión con datos reales sigue en `2026-11-29-vitrina-fase-1-design.md`; este prototipo queda en `/laboratorio/vitrina` con sus datos inventados.
+
 ## Qué es y qué no
 
 Un **prototipo visual** de la gamificación para jugadores: carta estilo FIFA/2K con OVR y rareza, vitrina con fondo y stickers que se arrastran, racha ON FIRE, misión colectiva, checklist del día y tienda del vestuario con apertura de sobre. Vive en `web/` como pantalla de ejemplo, **con datos inventados y sin base de datos**.

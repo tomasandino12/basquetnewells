@@ -29,9 +29,11 @@ Escala prevista: unos 100–120 chicos y sus profes. **Hay datos de menores**: l
 
 > Nota: en el código quedó una cuenta de familia de una idea anterior (migración 0057, pantalla `/familia`). Sobra: sacarla es una tarea del backlog.
 
-### Jugadores (cuenta propia, sólo lectura)
+### Jugadores (cuenta propia: lee lo suyo y marca lo que practicó)
 - Pide acceso eligiendo club y categoría; **un profe de esa categoría lo aprueba** vinculándolo a su ficha. Sin aprobación no ve nada.
 - Ve: su **plan físico** (sesión de hoy y las demás), **Mi progreso** (tiro, salto, sprint, Yo-Yo, pesos; sólo contra sí mismo, sin rankings ni compañeros), las **jugadas** de su plantel y los **recursos** que le mandó el profe.
+- Marca «hice mi rutina de hoy» y **«repasé esta jugada»** (si la jugada tiene pregunta, sólo cuenta si la contesta bien; un intento por día).
+- **Vitrina [T 29/11]**: su carta (OVR y las 6 stats `CON TEC TIR TAC FIS ACT`, calculadas solas con sus datos reales), su racha de entrenamientos y los reconocimientos del profe. **Es personal**: no hay rankings, ni carta de compañeros, ni forma de compartirla en la app. La falta justificada corta la racha (el Escudo de racha la protege, en la etapa de la tienda). Puntos, tienda, sobres e insignias vienen por etapas (spec `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`).
 - El profe le puede cerrar el acceso; queda el rastro de quién lo dio y quién lo sacó.
 
 ### Entrenadores (sólo sus categorías asignadas)
@@ -62,6 +64,8 @@ Escala prevista: unos 100–120 chicos y sus profes. **Hay datos de menores**: l
 | Asistencia y lesiones | Semillero | Profes de su categoría. Coordinación: sólo % general por categoría. El jugador, la suya (vino / faltó / sin tomar), sin motivo ni lesión. |
 | Práctica de recursos: el día y el recurso que el jugador marca como practicado (sin cuánto ni cómo) | Semillero | El propio jugador. El profe, sólo cuántos del plantel practicaron cada recurso, nunca quiénes, y nada con menos de 3 cuentas. Coordinación y familias, nada. Se borra si el chico deja el club o se cierra su cuenta. |
 | Estadísticas de partidos, mediciones, plan físico, misiones | Semillero | Profes de su categoría y el propio jugador (lo suyo). |
+| Repaso de jugadas (día, jugada y si acertó la pregunta) | Semillero | El propio jugador. El profe, como la práctica de recursos: cuántos, nunca quiénes. Se borra igual que la práctica. |
+| Reconocimientos del profe (día, tipo de una lista cerrada y un mensaje corto) | Semillero | Profes de su categoría y el propio jugador. Coordinación, nada. Ningún compañero. |
 | Estado de papeles y pagos (✅ 📎 ❌) | Semillero | Sólo coordinación. |
 
 El club es el responsable de los datos y Tomás el encargado (Ley 25.326); los pedidos de acceso o borrado van al club.
@@ -110,7 +114,8 @@ El club es el responsable de los datos y Tomás el encargado (Ley 25.326); los p
 - Uso **sin conexión** completo (más allá del borrador de mediciones).
 - Un segundo club en uso real (la base ya lo soporta).
 - Mails o notificaciones automáticas desde Semillero.
-- Asistente con IA para profes, "cromos" de jugadores.
+- Rankings, comparar cartas o ver la Vitrina de un compañero **[T 29/11: nunca]**.
+- (Salió de esta lista el 29/11: la Vitrina y la IA para profes ahora son parte del producto, por etapas. La IA nunca recibe nombres de chicos; spec propia antes de su etapa.)
 - Finanzas visibles para las familias.
 
 ## 6. Cómo sé que está lista

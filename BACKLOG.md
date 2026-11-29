@@ -134,6 +134,12 @@
 - **Avance (22/11):** tasks 1–8 hechas: 0068 y 0069 aplicadas en producción con backup antes, `verificarConstancia.sql` y `verificar0069.sql` en OK, aviso de privacidad con `VERSION_LEGAL` = 2026-11-22. Falta: probar Inicio con un jugador de prueba (marcar una práctica, ver la semana y la asistencia) y que el profe vea el conteo; después pasa a Terminado.
 - **Listo cuando:** la verificación SQL pasa, un jugador de prueba marca una práctica y ve su semana y su asistencia, el profe ve el conteo, y los tests están en verde.
 
+### B-32 · Vitrina, fase 1: carta real, repaso de jugadas y reconocimientos — código (migración)
+- **Qué:** las 6 stats y el OVR con datos reales, «La repasé» en las jugadas (con pregunta opcional del profe), la tabla y las RPC de reconocimientos (sin pantalla del profe) y la Vitrina del jugador en sólo lectura. Spec `docs/superpowers/specs/2026-11-29-vitrina-fase-1-design.md`, plan `docs/superpowers/plans/2026-11-29-vitrina-fase-1.md`, en la rama `pruebas`. Decidido por Tomás el 29/11.
+- **Menores:** datos nuevos = día y jugada repasada (y si acertó), y reconocimientos del profe (día, tipo, mensaje corto), en Supabase. El repaso lo ve el chico, y el profe sólo cuántos; los reconocimientos, el chico y los profes de su categoría; la coordinación, nada. Aviso de privacidad y `VERSION_LEGAL` en la misma tarea. Backup antes del `db push`.
+- **Después (fases 2 y 3, a anotar como tareas al cerrar esta):** puntos, tienda, sobres, escudo, insignias automáticas y misión colectiva; IA para profes (nota rápida post-práctica, preguntas de jugadas, misiones sugeridas) con spec propia.
+- **Listo cuando:** las dos verificaciones SQL pasan, un jugador de prueba repasa una jugada con y sin pregunta y ve su carta, y los tests están en verde.
+
 ## Terminado
 
 - **B-00 · PRD.md** — escrito y aprobado el 17/11/2026 (`8e68061`).
