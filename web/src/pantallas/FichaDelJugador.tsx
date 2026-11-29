@@ -12,6 +12,7 @@ import { ChipBoton } from '../components/ui/chip';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui/pestanas';
 import { TiroCurva } from '../components/ui/tiro-curva';
 import { useDarAlta, useMarcarAsistencia, useRegistrarLesion, useSacarDelPlantel } from '../datos/consultas';
+import { useSaldosDelPlantel } from '../datos/consultasFicha';
 import { mensajeDeError } from '../datos/errores';
 import type { EstadoAsistencia, Lesion, MotivoFalta } from '../datos/repositorio';
 import { cn } from '../lib/cn';
@@ -62,6 +63,25 @@ function Asistencia({ f }: { f: FilaPlantel }) {
           <TiraDeAsistencia dias={f.ultimos} />
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * El saldo de puntos de la Vitrina del chico, y nada más: cómo los ganó es suyo y la base no se lo da al profe
+ * (`puntos_del_plantel`, 0073). Es un agregado: si la consulta falla, no hay saldo para ese chico o quien mira es
+ * coordinación pura (que no ve datos individuales de menores), no se dibuja nada y la ficha sigue entera.
+ */
+function SaldoDePuntos({ plantelId, jugadorId }: { plantelId: string; jugadorId: string }) {
+  const saldos = useSaldosDelPlantel(plantelId);
+  const saldo = saldos.data?.find((s) => s.jugadorId === jugadorId)?.saldo;
+  if (saldo === undefined) return null;
+  return (
+    <section aria-label="Puntos de la Vitrina" className="flex flex-col gap-3">
+      <h3 className={TITULO}>Puntos</h3>
+      <dl>
+        <Dato etiqueta="Saldo en su Vitrina" valor={`${saldo} ${saldo === 1 ? 'pt' : 'pts'}`} />
+      </dl>
     </section>
   );
 }
@@ -309,6 +329,7 @@ export function FichaDelJugador({ fila: f, clubId, plantelId, hoy, alSacar }: Pr
       <div className="grid gap-8 p-5 lg:grid-cols-2 lg:p-8">
         <div className="flex flex-col gap-8">
           <Asistencia f={f} />
+          <SaldoDePuntos plantelId={plantelId} jugadorId={f.id} />
           <Lesiones f={f} clubId={clubId} hoy={hoy} ocupado={ocupado} />
         </div>
         <div className="flex flex-col gap-6">

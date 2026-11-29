@@ -7,6 +7,7 @@
 // tests/verificarPuntos.sql prueba la cuenta de SQL con los mismos casos que tests/puntos.test.js.
 
 import { compararPorcentajes, porcentaje } from './estadisticas.js';
+import { nombreDeReconocimiento } from './reconocimientos.js';
 
 /** Lo que vale cada motivo. La 2b sumará los gastos como filas negativas, con su propio motivo. */
 export const PUNTOS_POR_MOTIVO = Object.freeze({
@@ -115,4 +116,38 @@ export function esMarcaPersonal(prueba, actual, anteriores) {
   if (prueba === 'sprint') return Math.min(...previas) - actual >= MARGEN_DE_MARCA.sprint;
   if (prueba === 'yoyo') return actual - Math.max(...previas) >= MARGEN_DE_MARCA.yoyo;
   throw new Error(`prueba desconocida: ${prueba}`);
+}
+
+const PRUEBAS_EN_PALABRAS = Object.freeze({ tiro: 'tiro', salto: 'salto', sprint: 'sprint', yoyo: 'Yo-Yo' });
+
+/**
+ * Lo que dice un movimiento en «Cómo los ganaste» (spec, sección Jugador): `+10 · Defensa · 28/11`,
+ * `+15 · Racha de 5 · 27/11`, `+15 · Marca personal en sprint · 20/11`, `+20 · Volviste · 18/11`.
+ * Recibe lo que devuelve `mis_puntos()` (`{ fecha, motivo, puntos, tipo, prueba, racha }`) y nada más: la
+ * vuelta de lesión no dice qué lesión fue (la base ni siquiera la manda) y ningún movimiento tiene autor.
+ * Un dato que no llegó (tipo, prueba o racha null) se cuenta sin inventarlo: «Reconocimiento», «Marca
+ * personal», «Racha».
+ */
+export function textoDeMovimiento(m) {
+  const signo = m.puntos < 0 ? '−' : '+';
+  const [anio, mes, dia] = String(m.fecha).split('-');
+  const fecha = anio && mes && dia ? `${dia}/${mes}` : String(m.fecha);
+  return `${signo}${Math.abs(m.puntos)} · ${motivoEnPalabras(m)} · ${fecha}`;
+}
+
+function motivoEnPalabras(m) {
+  switch (m.motivo) {
+    case 'presente':
+      return 'Viniste a entrenar';
+    case 'racha':
+      return m.racha == null ? 'Racha' : `Racha de ${m.racha}`;
+    case 'reconocimiento':
+      return nombreDeReconocimiento(m.tipo) ?? 'Reconocimiento';
+    case 'marca_personal':
+      return Object.hasOwn(PRUEBAS_EN_PALABRAS, m.prueba) ? `Marca personal en ${PRUEBAS_EN_PALABRAS[m.prueba]}` : 'Marca personal';
+    case 'volvio_de_lesion':
+      return 'Volviste';
+    default:
+      return 'Puntos';
+  }
 }

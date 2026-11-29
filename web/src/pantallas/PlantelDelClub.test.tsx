@@ -416,3 +416,48 @@ describe('Plantel con datos: estados y permisos', () => {
     expect((await screen.findByRole('link', { name: /Tomar asistencia/ })).getAttribute('href')).toBe('/plantel/asistencia');
   });
 });
+
+describe('Ficha del jugador: puntos de la Vitrina', () => {
+  it('la ficha del profe muestra el saldo del chico, y sólo el saldo', async () => {
+    simular(true);
+    const puntosDelPlantel = vi.fn<Repositorio['puntosDelPlantel']>(async () => [
+      { jugadorId: 'j-1', saldo: 120 },
+      { jugadorId: 'j-2', saldo: 35 },
+    ]);
+    abrirFicha(repo({ puntosDelPlantel }));
+    const ficha = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    const bloque = within(await ficha.findByRole('region', { name: 'Puntos de la Vitrina' }));
+    // El de Bruno, no el de otro chico del plantel.
+    expect(bloque.getByText('120 pts')).toBeTruthy();
+    expect(ficha.queryByText('35 pts')).toBeNull();
+    // Es el saldo: nada del detalle de cómo lo ganó.
+    expect(bloque.queryByRole('list')).toBeNull();
+    expect(puntosDelPlantel).toHaveBeenCalledWith('p-1');
+  });
+
+  it('un chico sin puntos muestra 0, no queda en blanco', async () => {
+    simular(true);
+    abrirFicha(repo({ puntosDelPlantel: async () => [{ jugadorId: 'j-1', saldo: 0 }] }));
+    const ficha = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    expect(await ficha.findByText('0 pts')).toBeTruthy();
+  });
+
+  it('con un solo punto dice «pt»', async () => {
+    simular(true);
+    abrirFicha(repo({ puntosDelPlantel: async () => [{ jugadorId: 'j-1', saldo: 1 }] }));
+    const ficha = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    expect(await ficha.findByText('1 pt')).toBeTruthy();
+  });
+
+  it('sin permiso (coordinación pura recibe null) o con la consulta caída, la ficha se ve igual y sin saldo', async () => {
+    simular(true);
+    abrirFicha(repo({ puntosDelPlantel: async () => null }));
+    const ficha = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    await waitFor(() => expect(ficha.queryByRole('region', { name: 'Puntos de la Vitrina' })).toBeNull());
+    cleanup();
+    abrirFicha(repo({ puntosDelPlantel: async () => { throw new Error('falló la consulta'); } }));
+    const otra = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    expect(otra.queryByRole('region', { name: 'Puntos de la Vitrina' })).toBeNull();
+    expect(otra.getByRole('region', { name: 'Asistencia' })).toBeTruthy();
+  });
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MARGEN_DE_MARCA, MOTIVOS, PUNTOS_POR_MOTIVO, RACHA_CADA, esMarcaPersonal, rachasCumplidas } from '../src/data/puntos.js';
+import { MARGEN_DE_MARCA, MOTIVOS, PUNTOS_POR_MOTIVO, RACHA_CADA, esMarcaPersonal, rachasCumplidas, textoDeMovimiento } from '../src/data/puntos.js';
 import { alturaDeSalto } from '../src/data/salto.js';
 
 // Los casos de marcas son los mismos números que carga tests/verificarPuntos.sql (el jugador A), para
@@ -77,4 +77,26 @@ test('marca personal: la primera medición no es marca y un valor que falta tamp
   assert.equal(esMarcaPersonal('tiro', { anotados: 10, intentos: 10 }, []), false);
   assert.equal(esMarcaPersonal('sprint', 4000, [null]), false);
   assert.throws(() => esMarcaPersonal('natacion', 1, [0]));
+});
+
+test('textoDeMovimiento: las líneas de «Cómo los ganaste» de la spec', () => {
+  const m = (motivo, extra = {}) => ({ motivo, puntos: PUNTOS_POR_MOTIVO[motivo], tipo: null, prueba: null, racha: null, ...extra });
+  assert.equal(textoDeMovimiento(m('reconocimiento', { fecha: '2026-11-28', tipo: 'defensa' })), '+10 · Defensa · 28/11');
+  assert.equal(textoDeMovimiento(m('racha', { fecha: '2026-11-27', racha: 5 })), '+15 · Racha de 5 · 27/11');
+  assert.equal(textoDeMovimiento(m('marca_personal', { fecha: '2026-11-20', prueba: 'sprint' })), '+15 · Marca personal en sprint · 20/11');
+  assert.equal(textoDeMovimiento(m('volvio_de_lesion', { fecha: '2026-11-18' })), '+20 · Volviste · 18/11');
+  assert.equal(textoDeMovimiento(m('presente', { fecha: '2026-11-05' })), '+5 · Viniste a entrenar · 05/11');
+});
+
+test('textoDeMovimiento: la vuelta de lesión no dice qué lesión fue, aunque llegue de más', () => {
+  const texto = textoDeMovimiento({ fecha: '2026-11-18', motivo: 'volvio_de_lesion', puntos: 20, zona: 'rodilla', tipo: 'esguince' });
+  assert.equal(texto, '+20 · Volviste · 18/11');
+});
+
+test('textoDeMovimiento: lo que no llegó no se inventa', () => {
+  assert.equal(textoDeMovimiento({ fecha: '2026-11-28', motivo: 'reconocimiento', puntos: 10, tipo: null }), '+10 · Reconocimiento · 28/11');
+  assert.equal(textoDeMovimiento({ fecha: '2026-11-28', motivo: 'reconocimiento', puntos: 10, tipo: 'inventado' }), '+10 · Reconocimiento · 28/11');
+  assert.equal(textoDeMovimiento({ fecha: '2026-11-20', motivo: 'marca_personal', puntos: 15, prueba: null }), '+15 · Marca personal · 20/11');
+  assert.equal(textoDeMovimiento({ fecha: '2026-11-20', motivo: 'marca_personal', puntos: 15, prueba: 'yoyo' }), '+15 · Marca personal en Yo-Yo · 20/11');
+  assert.equal(textoDeMovimiento({ fecha: '2026-11-27', motivo: 'racha', puntos: 15, racha: null }), '+15 · Racha · 27/11');
 });

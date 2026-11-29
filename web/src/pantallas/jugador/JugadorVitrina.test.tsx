@@ -292,6 +292,60 @@ describe('carta que progresa', () => {
   });
 });
 
+describe('puntos en la Vitrina', () => {
+  const abrirConPuntos = (misPuntos: Repositorio['misPuntos']) => renderConDatos(rutas, { repo: repo({ misPuntos }), ruta: '/jugador/vitrina' });
+  const bloque = async () => within(await screen.findByRole('region', { name: 'Tus puntos' }));
+
+  it('saldo y movimientos: el saldo grande y «Cómo los ganaste» con las líneas de la spec, sin autor', async () => {
+    abrirConPuntos(async () => ({
+      saldo: 120,
+      movimientos: [
+        { fecha: '2026-11-28', motivo: 'reconocimiento', puntos: 10, tipo: 'defensa', prueba: null, racha: null },
+        { fecha: '2026-11-27', motivo: 'racha', puntos: 15, tipo: null, prueba: null, racha: 5 },
+        { fecha: '2026-11-20', motivo: 'marca_personal', puntos: 15, tipo: null, prueba: 'sprint', racha: null },
+        { fecha: '2026-11-18', motivo: 'volvio_de_lesion', puntos: 20, tipo: null, prueba: null, racha: null },
+        { fecha: '2026-11-17', motivo: 'presente', puntos: 5, tipo: null, prueba: null, racha: null },
+      ],
+    }));
+    const puntos = await bloque();
+    expect(await puntos.findByText('120 pts')).toBeTruthy();
+    const lista = puntos.getByRole('list', { name: 'Cómo los ganaste' });
+    expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '+10 · Defensa · 28/11',
+      '+15 · Racha de 5 · 27/11',
+      '+15 · Marca personal en sprint · 20/11',
+      '+20 · Volviste · 18/11',
+      '+5 · Viniste a entrenar · 17/11',
+    ]);
+    // Ni autor ni qué lesión: sólo las líneas de arriba.
+    expect(puntos.queryByText(/profe|lesi[oó]n|rodilla|tobillo/i)).toBeNull();
+  });
+
+  it('sin puntos muestra el vacío amable, y no un «0 pts» ni una lista', async () => {
+    abrirConPuntos(async () => ({ saldo: 0, movimientos: [] }));
+    const puntos = await bloque();
+    expect(await puntos.findByText('Todavía no ganaste puntos: venir a entrenar ya suma.')).toBeTruthy();
+    expect(puntos.queryByText(/pts?$/)).toBeNull();
+    expect(puntos.queryByRole('list')).toBeNull();
+  });
+
+  it('si los puntos no cargan, avisa ahí y el resto de la pantalla se ve igual', async () => {
+    abrirConPuntos(sinConexion);
+    const puntos = await bloque();
+    expect(await puntos.findByText('No se pudieron cargar tus puntos')).toBeTruthy();
+    expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Del profe' })).toBeTruthy();
+  });
+
+  it('quien no es jugador con cuenta (null) no ve el bloque con un saldo inventado', async () => {
+    abrirConPuntos(async () => null);
+    const puntos = await bloque();
+    await waitFor(() => expect(puntos.queryByRole('list')).toBeNull());
+    expect(puntos.queryByText(/pts?$/)).toBeNull();
+    expect(puntos.queryByText(/Todavía no ganaste/)).toBeNull();
+  });
+});
+
 describe('Inicio → «Tu carta»', () => {
   it('muestra el OVR y la calidad que dio la base, y lleva a la Vitrina', async () => {
     const u = userEvent.setup();

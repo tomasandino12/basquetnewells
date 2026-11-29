@@ -522,6 +522,32 @@ export interface CartaDeJugadorDelPlantel extends CartaDelJugador {
   jugadorId: string;
 }
 
+/**
+ * Un movimiento de la libreta de puntos, como lo da `mis_puntos` (0073). `tipo` es el del reconocimiento, `prueba` la
+ * de la marca personal y `racha` a cuántos seguidos llegó: lo que no aplica, null. Nunca quién lo escribió, de qué
+ * plantel vino ni qué lesión fue (la base no lo manda).
+ */
+export interface MovimientoDePuntos {
+  fecha: string;
+  motivo: 'presente' | 'racha' | 'reconocimiento' | 'marca_personal' | 'volvio_de_lesion';
+  puntos: number;
+  tipo: string | null;
+  prueba: 'tiro' | 'salto' | 'sprint' | 'yoyo' | null;
+  racha: number | null;
+}
+
+/** Su saldo y los últimos 30 movimientos, más nuevos primero. */
+export interface MisPuntos {
+  saldo: number;
+  movimientos: MovimientoDePuntos[];
+}
+
+/** El saldo de un chico del plantel, para el profe: sólo el número, nunca el detalle (los movimientos son del chico). */
+export interface SaldoDeJugadorDelPlantel {
+  jugadorId: string;
+  saldo: number;
+}
+
 /** Un día de asistencia del jugador. `vino: null` es «no se tomó» o «pausa por lesión»: no suma ni corta la racha. */
 export interface DiaDeAsistenciaPropia {
   fecha: string;
@@ -702,6 +728,8 @@ export interface Repositorio extends RepositorioCoord {
   misReconocimientos(): Promise<ReconocimientoPropio[] | null>;
   /** Cierra las semanas que falten (lo hace la base) y devuelve su carta y la anterior. Null si no es un jugador con cuenta. */
   actualizarMiCarta(): Promise<MiCarta | null>;
+  /** Su saldo de puntos y los últimos 30 movimientos, sin autor. Null si no es un jugador con cuenta. */
+  misPuntos(): Promise<MisPuntos | null>;
   obtenerRecursos(clubId: string): Promise<RecursoDelClub[]>;
   /** Null si quien llama no es entrenador del plantel. */
   obtenerResumenRecursos(plantelId: string): Promise<ResumenDeRecursos | null>;
@@ -796,6 +824,8 @@ export interface Repositorio extends RepositorioCoord {
   obtenerJugadoresDelPlantel(clubId: string, plantelId: string): Promise<JugadorDelPlantel[]>;
   /** La carta actual de los chicos del plantel que ya abrieron su Vitrina, sin experiencia. Null si quien llama no es entrenador del plantel. */
   cartaDeMisJugadores(plantelId: string): Promise<CartaDeJugadorDelPlantel[] | null>;
+  /** El saldo de puntos de cada chico del plantel, sin movimientos. Null si quien llama no es entrenador del plantel (el coordinador puro no ve datos individuales). */
+  puntosDelPlantel(plantelId: string): Promise<SaldoDeJugadorDelPlantel[] | null>;
   obtenerMedicionesCorporalesDelClub(clubId: string): Promise<MedicionCorporal[]>;
   obtenerSolicitudesDelPlantel(plantelId: string): Promise<unknown[]>;
   // Importar planillas y la pantalla Datos. Cada importación guarda todo o nada.

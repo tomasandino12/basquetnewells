@@ -223,3 +223,26 @@ export async function actualizarMiCarta() {
   if (!data?.actual) return null;
   return { actual: cartaDesdeFila(data.actual), anterior: data.anterior ? cartaDesdeFila(data.anterior) : null };
 }
+
+// Un movimiento tal como lo da mis_puntos (0073): sin autor, sin plantel y sin qué lesión fue. `tipo` es el del
+// reconocimiento, `prueba` la de la marca personal y `racha` a cuántos seguidos llegó: lo que no aplica, null.
+const movimientoDesdeFila = (m) => ({
+  fecha: m.fecha,
+  motivo: m.motivo,
+  puntos: Number(m.puntos),
+  tipo: m.tipo ?? null,
+  prueba: m.prueba ?? null,
+  racha: m.racha == null ? null : Number(m.racha),
+});
+
+/**
+ * Su saldo de puntos y los últimos 30 movimientos, más nuevos primero (0073). Sólo lectura: la libreta la escribe
+ * la base al cerrar la práctica. Null si quien llama no es un jugador con cuenta vigente (se conserva: no se
+ * vuelve un saldo de 0).
+ */
+export async function misPuntos() {
+  const { data, error } = await obtenerCliente().rpc('mis_puntos');
+  if (error) throw error;
+  if (!data) return null;
+  return { saldo: Number(data.saldo), movimientos: (data.movimientos ?? []).map(movimientoDesdeFila) };
+}

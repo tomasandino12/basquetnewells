@@ -167,6 +167,21 @@ export function useMiCarta() {
   });
 }
 
+/**
+ * Su saldo de puntos y los últimos 30 movimientos (`mis_puntos`, 0073). Los escribe la base al cerrar la práctica
+ * (nadie se suma puntos desde el celular) y llegan sin autor. Con staleTime 0 para que, si el profe cerró la
+ * práctica mientras la Vitrina estaba abierta, el saldo no quede viejo al volver. Null si quien llama no es un
+ * jugador con cuenta. Un error llega como error de la consulta: la pantalla lo cuenta con `Consulta`.
+ */
+export function useMisPuntos() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'puntos'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).misPuntos(),
+  });
+}
+
 // Misiones del partido (las evalúa el profe).
 
 export function useDatosDeMisiones(clubId: string | undefined, plantelId: string | undefined, previaId: string) {

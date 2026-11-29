@@ -2,10 +2,11 @@ import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
+import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
-import { useMiAsistencia, useMiCarta, useMiFicha, useMisReconocimientos } from '../../datos/consultasJugador';
-import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, ReconocimientoPropio } from '../../datos/repositorio';
+import { useMiAsistencia, useMiCarta, useMiFicha, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
@@ -85,6 +86,7 @@ export function JugadorVitrina() {
           </Consulta>
         </section>
 
+        <Puntos />
         <ComoSube carta={actual} mostradas={mostradas} />
         <Racha />
         <DelProfe />
@@ -115,6 +117,41 @@ function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
         ? `${actual} · ${proximo.faltan === 1 ? 'te falta 1' : `te faltan ${proximo.faltan}`} de OVR para ${proximo.nombre}`
         : `${actual} · llegaste al escalón más alto`}
     </p>
+  );
+}
+
+/**
+ * Sus puntos: el saldo grande y «Cómo los ganaste», con los últimos movimientos. Los suma la base cuando el profe
+ * cierra la práctica; acá sólo se leen. Sin autor y, en la vuelta de lesión, sin decir qué lesión fue. Falla sola:
+ * si no cargan se avisa en este bloque y el resto de la pantalla se ve.
+ */
+function Puntos() {
+  const puntos = useMisPuntos();
+  return (
+    <section aria-labelledby="vitrina-puntos" className="flex flex-col gap-3">
+      <h2 id="vitrina-puntos" className={TITULO_DE_BLOQUE}>Tus puntos</h2>
+      <Consulta consulta={puntos} errorGenerico="No se pudieron cargar tus puntos" filas={2}>
+        {(datos: MisPuntos | null) => {
+          if (datos === null) return null;
+          if (datos.saldo === 0 && datos.movimientos.length === 0) {
+            return <p className="text-sm text-gris">Todavía no ganaste puntos: venir a entrenar ya suma.</p>;
+          }
+          return (
+            <>
+              <p className="font-titulo text-6xl leading-none font-bold tabular-nums">{`${datos.saldo} ${datos.saldo === 1 ? 'pt' : 'pts'}`}</p>
+              <h3 className="font-mono text-xs tracking-wide text-gris uppercase">Cómo los ganaste</h3>
+              <ul aria-label="Cómo los ganaste" className="flex flex-col gap-2">
+                {datos.movimientos.map((m, i) => (
+                  <li key={`${m.fecha}-${m.motivo}-${i}`} className="rounded-tarjeta border border-linea bg-sup px-4 py-3 font-mono text-sm tabular-nums">
+                    {textoDeMovimiento(m)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
+        }}
+      </Consulta>
+    </section>
   );
 }
 

@@ -90,6 +90,9 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     // Todo en 40, la carta de quien todavía no tiene ninguna semana cerrada.
     actualizarMiCarta: async () => ({ actual: cartaInventada(), anterior: null }),
     cartaDeMisJugadores: async () => [],
+    // Sin puntos todavía: saldo en 0 y la libreta vacía.
+    misPuntos: async () => ({ saldo: 0, movimientos: [] }),
+    puntosDelPlantel: async () => [],
     obtenerRecursos: async () => [],
     obtenerResumenRecursos: async () => null,
     practicasDelPlantel: async () => null,

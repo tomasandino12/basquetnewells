@@ -220,3 +220,15 @@ export async function cartaDeMisJugadores(plantelId) {
   if (!data) return null;
   return data.map((c) => ({ jugadorId: c.jugadorId, ...cartaDesdeFila({ ...c, xp: null }) }));
 }
+
+/**
+ * El saldo de puntos de cada chico del plantel (0073): `[{ jugadorId, saldo }]`, 0 si todavía no ganó nada. Sólo
+ * el saldo: los movimientos son del chico y no hay forma de pedirlos. Null si quien llama no es entrenador del
+ * plantel (el coordinador puro no ve datos individuales de menores, 0018): se conserva, no se vuelve [].
+ */
+export async function puntosDelPlantel(plantelId) {
+  const { data, error } = await obtenerCliente().rpc('puntos_del_plantel', { p_plantel_id: plantelId });
+  if (error) throw error;
+  if (!data) return null;
+  return data.map((f) => ({ jugadorId: f.jugadorId, saldo: Number(f.saldo) }));
+}

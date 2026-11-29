@@ -57,3 +57,17 @@ export function useEnviosDelJugador(clubId: string, jugadorId: string) {
     queryFn: async () => (await cargar()).obtenerEnviosDeJugador(clubId, jugadorId),
   });
 }
+
+/**
+ * El saldo de puntos de cada chico del plantel (`puntos_del_plantel`, 0073): sólo el número, nunca el detalle de
+ * cómo lo ganó. Una consulta por plantel, compartida por las fichas de sus chicos. Null si quien llama no es
+ * entrenador del plantel (el coordinador puro no ve datos individuales de menores). Empieza con «plantel» para
+ * que se pida de nuevo al cerrar una práctica, que es cuando los saldos cambian.
+ */
+export function useSaldosDelPlantel(plantelId: string) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['plantel', 'ficha', 'puntos', plantelId],
+    queryFn: async () => (await cargar()).puntosDelPlantel(plantelId),
+  });
+}
