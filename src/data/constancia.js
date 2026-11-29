@@ -59,6 +59,16 @@ function aIso(fecha) {
   return fecha.toISOString().slice(0, 10);
 }
 
+/** `iso` corrido `dias` días (negativos hacia atrás), siempre en UTC. */
+export function sumarDias(iso, dias) {
+  return aIso(new Date(aUtc(iso).getTime() + dias * 86_400_000));
+}
+
+/** El lunes de la semana de `iso`. */
+export function lunesDeLaSemana(iso) {
+  return diasDeLaSemana(iso)[0];
+}
+
 /** Los siete días de la semana de `hoy`, de lunes ('AAAA-MM-DD' cada uno). */
 function diasDeLaSemana(hoy) {
   const base = aUtc(hoy);
