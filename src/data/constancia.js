@@ -41,8 +41,11 @@ export function mejorRacha(presencias) {
 // cálculos de calendario se hacen en UTC a mano: `new Date('2026-04-06')` es UTC y en Argentina
 // se corre al día anterior.
 
-/** Los mismos `tipo` que el check de `practica_jugador` (tests/contratoConstancia.test.js los compara). */
-export const TIPOS_DE_PRACTICA = ['recurso', 'fisico'];
+/**
+ * Los mismos `tipo` que el check de `practica_jugador` (0068, ampliado en 0070 con `jugada`, el
+ * repaso de una jugada). tests/contratoConstancia.test.js los compara.
+ */
+export const TIPOS_DE_PRACTICA = ['recurso', 'fisico', 'jugada'];
 
 /** Cantidad de entrenamientos de la vista corta de asistencia. */
 export const ENTRENAMIENTOS_RECIENTES = 10;

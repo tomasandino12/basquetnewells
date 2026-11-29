@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030 y 0068) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068 y 0070) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -12,23 +12,35 @@
  */
 
 /**
- * Lo que lee el jugador: seis funciones y nada más. Ninguna tabla. Las cuatro
- * primeras son de 0030; `mis_practicas` y `mi_asistencia`, de 0068.
+ * Lo que lee el jugador: funciones y nada más. Ninguna tabla. Las cuatro
+ * primeras son de 0030; `mis_practicas` y `mi_asistencia`, de 0068;
+ * `mis_preguntas_de_jugadas` (sin la correcta) y `mis_repasos`, de 0070.
  */
-export const LECTURA_DEL_JUGADOR = ['mi_ficha', 'mis_recursos', 'mi_plan', 'mi_progreso', 'mis_practicas', 'mi_asistencia'];
+export const LECTURA_DEL_JUGADOR = [
+  'mi_ficha',
+  'mis_recursos',
+  'mi_plan',
+  'mi_progreso',
+  'mis_practicas',
+  'mi_asistencia',
+  'mis_preguntas_de_jugadas',
+  'mis_repasos',
+];
 
 /**
- * Lo único que escribe el jugador (0068): marcar que hoy practicó un recurso. La
- * fecha la pone el servidor. Como `registrar_apertura` (0034), que va aparte.
+ * Lo único que escribe el jugador: marcar que hoy practicó un recurso (0068) y
+ * que repasó una jugada, con su respuesta si tiene pregunta (0070). La fecha la
+ * pone el servidor. Como `registrar_apertura` (0034), que va aparte.
  */
-export const ESCRITURA_DEL_JUGADOR = ['marcar_practica'];
+export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso'];
 
 /** Las que usa quien todavía no tiene club, para pedir acceso. */
 export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugador', 'mi_solicitud_jugador'];
 
 /**
- * Las del entrenador del plantel: ver, aprobar, rechazar y revocar, y (0068)
- * cuántos del plantel practicaron cada recurso, nunca quiénes.
+ * Las del entrenador del plantel: ver, aprobar, rechazar y revocar, y cuántos
+ * del plantel practicaron cada recurso (0068) o repasaron cada jugada (0070),
+ * nunca quiénes.
  */
 export const DEL_CUERPO_TECNICO = [
   'solicitudes_del_plantel',
@@ -36,11 +48,19 @@ export const DEL_CUERPO_TECNICO = [
   'rechazar_solicitud_jugador',
   'revocar_cuenta_jugador',
   'practicas_del_plantel',
+  'repasos_del_plantel',
 ];
+
+/**
+ * Funciones de un `check` (0070): no leen ninguna tabla, pero quien inserta
+ * tiene que poder ejecutarlas. Van aparte porque no dan acceso a nada.
+ */
+export const DE_LOS_CHECKS = ['pregunta_opciones_validas'];
 
 export const FUNCIONES_OTORGADAS = [
   ...LECTURA_DEL_JUGADOR,
   ...ESCRITURA_DEL_JUGADOR,
   ...ALTA_DEL_JUGADOR,
   ...DEL_CUERPO_TECNICO,
+  ...DE_LOS_CHECKS,
 ];

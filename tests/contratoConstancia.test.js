@@ -30,12 +30,36 @@ test('practica_jugador: cerrada a todos', () => {
   assert.match(sinComentarios, /revoke all on practica_jugador from public, anon, authenticated/i);
 });
 
-test('tipos de práctica: SQL y JS iguales', () => {
-  const ancla = 'tipo text not null check (tipo in (';
-  const desde = sinComentarios.indexOf(ancla);
+// 0070 rehace el check de tipo (suma `jugada`): la lista que vale es la suya.
+const sql0070 = readFileSync('supabase/migrations/0070_repaso_jugadas.sql', 'utf8').replace(/\r\n/g, '\n');
+const sinComentarios0070 = sql0070.replace(/--.*$/gm, '');
+
+function tiposDelCheck(texto, ancla) {
+  const desde = texto.indexOf(ancla);
   assert.ok(desde >= 0, `no encontré "${ancla}": ¿cambió la migración?`);
-  const tipos = [...sinComentarios.slice(desde, sinComentarios.indexOf(')', desde)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+  return [...texto.slice(desde, texto.indexOf(')', desde)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+}
+
+test('tipos de práctica: el check de 0070 y JS iguales', () => {
+  const tipos = tiposDelCheck(sinComentarios0070, 'add constraint practica_jugador_tipo_check check (tipo in (');
   assert.deepEqual([...tipos].sort(), [...TIPOS_DE_PRACTICA].sort());
+  assert.match(sinComentarios0070, /drop constraint practica_jugador_tipo_check,/);
+});
+
+test('0070 sólo suma tipos: los de 0068 siguen', () => {
+  const de0068 = tiposDelCheck(sinComentarios, 'tipo text not null check (tipo in (');
+  for (const t of de0068) assert.ok(TIPOS_DE_PRACTICA.includes(t), `se perdió el tipo ${t}`);
+});
+
+test('0070: un repaso no tiene recurso y lo demás no tiene jugada ni acierto', () => {
+  assert.match(sinComentarios0070, /check \(tipo <> 'jugada' or recurso_id is null\)/);
+  assert.match(sinComentarios0070, /check \(tipo = 'jugada' or \(jugada_id is null and acerto is null\)\)/);
+});
+
+test('mis_practicas y practicas_del_plantel no se tocan en 0070 (siguen sólo con recursos)', () => {
+  assert.doesNotMatch(sinComentarios0070, /function (mis_practicas|practicas_del_plantel|marcar_practica)\(/);
+  assert.match(cuerpoDe('mis_practicas'), /p\.tipo = 'recurso'/);
+  assert.match(cuerpoDe('practicas_del_plantel'), /pj\.tipo = 'recurso'/);
 });
 
 test('funciones del jugador pasan por mi_jugador', () => {

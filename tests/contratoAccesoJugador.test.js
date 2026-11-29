@@ -6,7 +6,8 @@ import { ESCRITURA_DEL_JUGADOR, FUNCIONES_OTORGADAS, LECTURA_DEL_JUGADOR } from 
 /**
  * La frontera de datos del jugador (spec 2026-09-20, sección 3): no lee ninguna
  * tabla de dominio, sólo ejecuta funciones. Este test lee las migraciones 0029,
- * 0030 y 0068 (constancia: prácticas y asistencia propia) y falla si alguien otorga algo que no está declarado en
+ * 0030, 0068 (constancia: prácticas y asistencia propia) y 0070 (repaso de
+ * jugadas) y falla si alguien otorga algo que no está declarado en
  * src/data/accesoJugador.js (o declara algo que nadie otorga), o si la lectura
  * del jugador deja de pasar por mi_jugador().
  *
@@ -19,6 +20,7 @@ const sql0030 = leer('supabase/migrations/0030_lectura_jugador.sql');
 const sql0068 = leer('supabase/migrations/0068_constancia_jugador.sql');
 // 0069 recrea mis_recursos y reemplaza mi_asistencia: sus cuerpos valen desde ahí.
 const sql0069 = leer('supabase/migrations/0069_constancia_ajustes.sql');
+const sql0070 = leer('supabase/migrations/0070_repaso_jugadas.sql');
 
 /** Sin los comentarios de línea: un `grant` dentro de un comentario no otorga nada. */
 const sinComentarios = (sql) => sql.replace(/--.*$/gm, '');
@@ -45,16 +47,17 @@ function cuerpoDe(sql, nombre) {
 
 const ordenados = (xs) => [...xs].sort();
 
-/** Dónde buscar cada función de lectura: viven en 0030, 0068 y 0069 (en ese orden). */
-const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}`;
+/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069 y 0070 (en ese orden). */
+const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}`;
 
 const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0029),
   ...funcionesOtorgadas(sql0030),
   ...funcionesOtorgadas(sql0068),
+  ...funcionesOtorgadas(sql0070),
 ];
 
-test('los grant execute de 0029, 0030 y 0068 son exactamente los declarados', () => {
+test('los grant execute de 0029, 0030, 0068 y 0070 son exactamente los declarados', () => {
   assert.deepEqual(ordenados(todasLasOtorgadas()), ordenados(FUNCIONES_OTORGADAS));
 });
 
@@ -74,6 +77,14 @@ test('0068 no otorga ningún permiso sobre tablas ni crea policies', () => {
   const sql = sinComentarios(sql0068);
   assert.doesNotMatch(sql, /grant\s+(select|insert|update|delete|all|truncate)\b/i);
   assert.doesNotMatch(sql, /create\s+policy/i);
+});
+
+test('0070 sólo otorga permisos sobre pregunta_jugada (la del profe), nunca sobre practica_jugador', () => {
+  const sql = sinComentarios(sql0070);
+  const tablas = [...sql.matchAll(/grant\s+(?:select|insert|update|delete|all|truncate)\b[^;]*?\bon\s+(\w+)/gi)].map((m) => m[1]);
+  assert.ok(tablas.length > 0);
+  assert.deepEqual([...new Set(tablas)], ['pregunta_jugada']);
+  assert.doesNotMatch(sql, /on\s+practica_jugador\s+to/i);
 });
 
 test('0030 no otorga ningún permiso sobre tablas ni crea policies', () => {

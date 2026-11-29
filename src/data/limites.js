@@ -44,9 +44,12 @@ export const LIMITE = {
   // Línea de ayuda de un formulario del portal: para qué es y qué tener a mano.
   // Va entera en la tarjeta que ve cualquiera, así que no es texto libre largo.
   textoFormulario: 500,
+  // Pregunta de una jugada (0070): se lee en el celular, de un vistazo.
+  enunciadoPregunta: 150,
+  opcionPregunta: 80,
 };
 
-/** 'tabla.columna' → largo máximo. Es el espejo exacto de 0028 y de los checks en línea de las tablas nuevas (0035, 0052, 0054, 0055, 0057, 0058, 0059). */
+/** 'tabla.columna' → largo máximo. Es el espejo exacto de 0028 y de los checks en línea de las tablas nuevas (0035, 0052, 0054, 0055, 0057, 0058, 0059, 0070). Las opciones de una pregunta (`text[]`) no entran: su tope lo cuida tests/contratoPreguntaJugada.test.js. */
 export const LIMITES_POR_COLUMNA = {
   'jugador.nombre_clave': LIMITE.nombrePersona,
   'jugador.nombre_limpio': LIMITE.nombrePersona,
@@ -100,4 +103,5 @@ export const LIMITES_POR_COLUMNA = {
   'formulario_portal.titulo': LIMITE.titulo,
   'formulario_portal.texto': LIMITE.textoFormulario,
   'formulario_portal.enlace': LIMITE.enlace,
+  'pregunta_jugada.enunciado': LIMITE.enunciadoPregunta,
 };

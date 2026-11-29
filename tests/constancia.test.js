@@ -28,8 +28,8 @@ test('mejorRacha: la más larga de la lista', () => {
 });
 
 // 2026-11-22 es domingo: su semana va del lunes 16 al domingo 22.
-test('TIPOS_DE_PRACTICA: los dos que acepta la base', () => {
-  assert.deepEqual(TIPOS_DE_PRACTICA, ['recurso', 'fisico']);
+test('TIPOS_DE_PRACTICA: los tres que acepta la base', () => {
+  assert.deepEqual(TIPOS_DE_PRACTICA, ['recurso', 'fisico', 'jugada']);
 });
 
 test('semanaDePracticas: arranca el lunes y marca futuros', () => {
