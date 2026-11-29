@@ -10,6 +10,7 @@ import { formatearTiempoSprint, DISTANCIAS_SPRINT, sesionesDeSprint, ultimaYAnte
 import { metrosDe, nivelYIda, sesionesDeYoyo, ultimaYAnterioresYoyo } from '@datos/yoyo.js';
 import { Chip } from '../../components/ui/chip';
 import { Consulta } from '../../components/ui/consulta';
+import { GraficoComparado } from '../../components/ui/grafico-comparado';
 import { Vacio } from '../../components/ui/estados';
 import { useMiFicha, useMiProgreso } from '../../datos/consultasJugador';
 import type { MiPlan, MiProgreso } from '../../datos/repositorio';
@@ -145,6 +146,13 @@ function ResumenDeFuente({ nombre, serie }: { nombre: string; serie: Punto[] }) 
   );
 }
 
+/** Lo que lee el lector de pantalla en lugar del dibujo: cada fuente con sus fechas y porcentajes. */
+function descripcionDeSerie(titulo: string, serie: Serie) {
+  const fuente = (nombre: string, puntos: Punto[]) =>
+    puntos.length ? `${nombre}: ${puntos.map((p) => `${fechaCorta(p.fecha)} ${p.valor.pct}%`).join(', ')}.` : '';
+  return [titulo + '.', fuente('Práctica', serie.practica), fuente('Partido', serie.partido)].filter(Boolean).join(' ');
+}
+
 function SerieDeTiro({ titulo, serie, vacio }: { titulo: string; serie: Serie; vacio: string }) {
   if (!serie.practica.length && !serie.partido.length) {
     return <Seccion titulo={titulo}><Vacia>{vacio}</Vacia></Seccion>;
@@ -153,61 +161,27 @@ function SerieDeTiro({ titulo, serie, vacio }: { titulo: string; serie: Serie; v
   return (
     <Seccion titulo={titulo}>
       <ManoCaliente racha={rachaDeTiro(serie.practica)} que={titulo.toLowerCase()} />
-      <Grafico fechas={fechas} practica={a.map((v) => v?.pct ?? null)} partido={b.map((v) => v?.pct ?? null)} etiqueta={`${titulo}: porcentaje por fecha, práctica y partido`} />
+      <div className="rounded-tarjeta border border-linea bg-sup p-3">
+        {/* El mismo gráfico que ven los profes, dibujado al ancho real (el texto no crece en la compu) y de 0 a 100. */}
+        <GraficoComparado
+          porcentaje
+          escalaCompleta
+          unirHuecos
+          etiquetaDeBotones={`Qué se ve en ${titulo.toLowerCase()}`}
+          fechas={fechas}
+          descripcion={descripcionDeSerie(titulo, serie)}
+          series={[
+            { id: 'practica', nombre: 'Práctica', color: 'var(--tinta)', valores: a.map((v) => v?.pct ?? null), huecos: a.map((v) => v?.muestraChica ?? false) },
+            { id: 'partido', nombre: 'Partido', color: 'var(--club-texto)', punteada: true, valores: b.map((v) => v?.pct ?? null), huecos: b.map((v) => v?.muestraChica ?? false) },
+          ]}
+        />
+        <p className="mt-1 text-xs text-gris">Los puntos huecos tienen pocos tiros: miralos con cuidado.</p>
+      </div>
       <ul className="flex flex-col gap-1">
         <ResumenDeFuente nombre="Práctica" serie={serie.practica} />
         <ResumenDeFuente nombre="Partido" serie={serie.partido} />
       </ul>
     </Seccion>
-  );
-}
-
-const ANCHO = 320;
-const ALTO = 140;
-const PAD = { i: 30, d: 10, a: 10, b: 22 };
-
-/** Dos líneas (práctica en tinta, partido punteada en el rojo del club) de 0 a 100 %. Una fecha sin dato corta la línea, no cae a 0. */
-function Grafico({ fechas, practica, partido, etiqueta }: { fechas: string[]; practica: (number | null)[]; partido: (number | null)[]; etiqueta: string }) {
-  const x = (i: number) => PAD.i + (fechas.length === 1 ? (ANCHO - PAD.i - PAD.d) / 2 : (i * (ANCHO - PAD.i - PAD.d)) / (fechas.length - 1));
-  const y = (v: number) => PAD.a + ((100 - v) / 100) * (ALTO - PAD.a - PAD.b);
-  const trazos = (vals: (number | null)[]) => {
-    const tramos: string[] = [];
-    let actual: string[] = [];
-    vals.forEach((v, i) => {
-      if (v == null) {
-        if (actual.length) tramos.push(actual.join(' '));
-        actual = [];
-      } else actual.push(`${actual.length ? 'L' : 'M'} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`);
-    });
-    if (actual.length) tramos.push(actual.join(' '));
-    return tramos;
-  };
-  const serie = (vals: (number | null)[], color: string, punteado?: string) => (
-    <>
-      {trazos(vals).map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={2} strokeDasharray={punteado} strokeLinejoin="round" />)}
-      {vals.map((v, i) => (v == null ? null : <circle key={i} cx={x(i)} cy={y(v)} r={3} fill={color} />))}
-    </>
-  );
-  return (
-    <div className="rounded-tarjeta border border-linea bg-sup p-2">
-      <svg role="img" aria-label={etiqueta} viewBox={`0 0 ${ANCHO} ${ALTO}`} className="block h-auto w-full">
-        {[0, 50, 100].map((v) => (
-          <g key={v}>
-            <line x1={PAD.i} x2={ANCHO - PAD.d} y1={y(v)} y2={y(v)} stroke="var(--linea)" strokeWidth={1} />
-            <text x={PAD.i - 4} y={y(v) + 3} textAnchor="end" fontSize={9} fill="var(--gris)">{v}%</text>
-          </g>
-        ))}
-        {fechas.map((f, i) => (
-          <text key={f} x={x(i)} y={ALTO - 6} textAnchor="middle" fontSize={9} fill="var(--gris)">{fechaCorta(f)}</text>
-        ))}
-        {serie(practica, 'var(--tinta)')}
-        {serie(partido, 'var(--club-texto)', '5 4')}
-      </svg>
-      <p className="flex gap-4 px-2 pt-1 text-xs text-gris">
-        <span>— Práctica</span>
-        <span>- - Partido</span>
-      </p>
-    </div>
   );
 }
 

@@ -136,6 +136,8 @@ describe('vista del jugador', () => {
     const pesos = screen.getByRole('region', { name: 'Tus pesos' });
     expect(within(pesos).getByText(/Sentadilla/)).toBeTruthy();
     expect(within(pesos).getByText(/\+5 kg/)).toBeTruthy();
+    // El gráfico de libres se describe en texto para el lector de pantalla, con su fuente y su porcentaje.
+    expect(screen.getByRole('img', { name: /^Tiro libre\. Partido: .*50%\.$/ })).toBeTruthy();
   });
 
   it('Recursos: anota la apertura al abrir el material y no avisa quién ni cuántos', async () => {

@@ -21,6 +21,13 @@ interface Props {
   /** Las que arrancan prendidas (por defecto, todas). */
   inicial?: string[];
   etiquetaDeBotones?: string;
+  /** El eje de porcentaje queda en 0–100 aunque los datos estén juntos: al chico no se le agranda una variación chica. */
+  escalaCompleta?: boolean;
+  /**
+   * Une los puntos de una línea por encima de las fechas que son de OTRA línea. Sirve cuando las fechas
+   * mezclan dos fuentes (práctica y partido): que un día haya partido no es un hueco de la práctica.
+   */
+  unirHuecos?: boolean;
 }
 
 const ALTO = 220;
@@ -51,8 +58,8 @@ function useAncho<T extends Element>(inicial: number) {
   return [ref, ancho] as const;
 }
 
-function escala(valores: number[], porcentaje: boolean) {
-  if (valores.length === 0) return { bajo: 0, alto: 100, marcas: [0, 50, 100] };
+function escala(valores: number[], porcentaje: boolean, completa = false) {
+  if (valores.length === 0 || (porcentaje && completa)) return { bajo: 0, alto: 100, marcas: [0, 50, 100] };
   const min = Math.min(...valores);
   const max = Math.max(...valores);
   if (porcentaje) {
@@ -76,6 +83,7 @@ function escala(valores: number[], porcentaje: boolean) {
  */
 export function GraficoComparado({
   fechas, series, descripcion, formato, porcentaje = false, inicial, etiquetaDeBotones = 'Líneas del gráfico',
+  escalaCompleta = false, unirHuecos = false,
 }: Props) {
   const id = useId();
   const [caja, ancho] = useAncho<HTMLDivElement>(320);
@@ -86,7 +94,7 @@ export function GraficoComparado({
 
   const visibles = series.filter((s) => prendidas.includes(s.id));
   const todos = visibles.flatMap((s) => s.valores.filter((v): v is number => v !== null));
-  const { bajo, alto, marcas } = escala(todos, porcentaje);
+  const { bajo, alto, marcas } = escala(todos, porcentaje, escalaCompleta);
   const x = (i: number) => (n <= 1 ? (IZQ + ancho - DER) / 2 : IZQ + (i * (ancho - IZQ - DER)) / (n - 1));
   const y = (v: number) => ARRIBA + ((alto - v) / (alto - bajo || 1)) * (ALTO - ARRIBA - ABAJO);
   const piso = ALTO - ABAJO;
@@ -151,6 +159,7 @@ export function GraficoComparado({
             let actual: { x: number; y: number }[] = [];
             s.valores.forEach((v, i) => {
               if (v === null) {
+                if (unirHuecos) return;
                 if (actual.length) tramos.push(actual);
                 actual = [];
               } else actual.push({ x: x(i), y: y(v) });

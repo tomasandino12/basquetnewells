@@ -39,6 +39,8 @@ function Pestana({ destino }: { destino: Destino }) {
       className={({ isActive }) =>
         cn(
           'relative flex min-h-[3.75rem] flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] outline-offset-[-3px] transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-lima',
+          // Compu: fila con ícono y texto, como el menú lateral de los profes.
+          'lg:min-h-11 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-[0.5rem] lg:px-4 lg:text-[0.9375rem]',
           isActive ? 'font-semibold text-lima' : 'text-sobre-negro opacity-80 [@media(hover:hover)]:hover:opacity-100',
         )
       }
@@ -49,7 +51,8 @@ function Pestana({ destino }: { destino: Destino }) {
             aria-hidden
             className={cn(
               'absolute top-0 h-0.5 w-8 rounded-full bg-lima transition-transform duration-[var(--dur-2)] ease-[var(--ease-salida)]',
-              isActive ? 'scale-x-100' : 'scale-x-0',
+              'lg:inset-y-2 lg:left-0 lg:h-auto lg:w-0.5',
+              isActive ? 'scale-100' : 'scale-0',
             )}
           />
           <Icono aria-hidden className="size-5" strokeWidth={isActive ? 2.4 : 1.8} />
@@ -62,7 +65,8 @@ function Pestana({ destino }: { destino: Destino }) {
 
 /**
  * El marco de la vista del jugador. Todas sus pantallas comparten el mismo ancho (este contenedor): ninguna
- * fija el suyo. Lo que ve sólo lo decide la base (mi_ficha, mi_plan…); acá se decide qué mostrar.
+ * fija el suyo. El menú es uno solo: abajo en el celular (al alcance del pulgar) y al costado en la compu,
+ * donde una barra de abajo a lo ancho de la pantalla quedaba lejos y vacía. Lo que ve sólo lo decide la base (mi_ficha, mi_plan…); acá se decide qué mostrar.
  */
 export function MarcoJugador() {
   const { pathname } = useLocation();
@@ -88,7 +92,7 @@ export function MarcoJugador() {
         </div>
       </header>
 
-      <div key={pathname} className="entra pb-24">
+      <div key={pathname} className="entra pb-24 lg:pb-0 lg:pl-56">
         <RequiereJugador>
           <Pagina>
             <Outlet />
@@ -97,10 +101,13 @@ export function MarcoJugador() {
         </RequiereJugador>
       </div>
 
-      <nav aria-label="Menú del jugador" className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-club bg-cereza pb-[env(safe-area-inset-bottom)] print:hidden">
-        <ul className={`mx-auto flex w-full ${TOPE_DE_PAGINA}`}>
+      <nav
+        aria-label="Menú del jugador"
+        className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-club bg-cereza pb-[env(safe-area-inset-bottom)] print:hidden lg:top-12 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r-2 lg:bg-negro lg:pb-0"
+      >
+        <ul className={`mx-auto flex w-full ${TOPE_DE_PAGINA} lg:flex-col lg:gap-1 lg:px-3 lg:py-5`}>
           {DESTINOS_DEL_JUGADOR.map((d) => (
-            <li key={d.a} className="flex flex-1">
+            <li key={d.a} className="flex flex-1 lg:flex-none">
               <Pestana destino={d} />
             </li>
           ))}
