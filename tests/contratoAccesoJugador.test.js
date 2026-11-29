@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEL_CUERPO_TECNICO, ESCRITURA_DEL_JUGADOR, FUNCIONES_OTORGADAS, LECTURA_DEL_JUGADOR } from '../src/data/accesoJugador.js';
+import {
+  DE_LAS_POLICIES, DEL_CUERPO_TECNICO, ESCRITURA_DEL_JUGADOR, FUNCIONES_OTORGADAS, LECTURA_DEL_JUGADOR,
+} from '../src/data/accesoJugador.js';
 
 /**
  * La frontera de datos del jugador (spec 2026-09-20, sección 3): no lee ninguna
@@ -24,6 +26,7 @@ const sql0070 = leer('supabase/migrations/0070_repaso_jugadas.sql');
 const sql0071 = leer('supabase/migrations/0071_reconocimientos.sql');
 const sql0072 = leer('supabase/migrations/0072_carta_semana.sql');
 const sql0073 = leer('supabase/migrations/0073_puntos_y_cierre.sql');
+const sql0074 = leer('supabase/migrations/0074_foto_de_carta.sql');
 
 /** Sin los comentarios de línea: un `grant` dentro de un comentario no otorga nada. */
 const sinComentarios = (sql) => sql.replace(/--.*$/gm, '');
@@ -50,8 +53,8 @@ function cuerpoDe(sql, nombre) {
 
 const ordenados = (xs) => [...xs].sort();
 
-/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071, 0072 y 0073 (en ese orden). */
-const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}\n${sql0073}`;
+/** Dónde buscar cada función de lectura: viven en 0030, 0068, 0069, 0070, 0071, 0072, 0073 y 0074 (en ese orden). */
+const sqlDeLectura = `${sql0030}\n${sql0068}\n${sql0069}\n${sql0070}\n${sql0071}\n${sql0072}\n${sql0073}\n${sql0074}`;
 
 const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0029),
@@ -61,9 +64,10 @@ const todasLasOtorgadas = () => [
   ...funcionesOtorgadas(sql0071),
   ...funcionesOtorgadas(sql0072),
   ...funcionesOtorgadas(sql0073),
+  ...funcionesOtorgadas(sql0074),
 ];
 
-test('los grant execute de 0029, 0030, 0068, 0070, 0071, 0072 y 0073 son exactamente los declarados', () => {
+test('los grant execute de 0029, 0030, 0068, 0070, 0071, 0072, 0073 y 0074 son exactamente los declarados', () => {
   assert.deepEqual(ordenados(todasLasOtorgadas()), ordenados(FUNCIONES_OTORGADAS));
 });
 
@@ -121,6 +125,43 @@ test('0073 no otorga a authenticated nada sobre la libreta ni uso_ia, y sólo la
   assert.deepEqual(funcionesOtorgadas(sql0073).sort(), ['cerrar_practica', 'mis_puntos', 'puntos_del_plantel']);
   assert.ok(LECTURA_DEL_JUGADOR.includes('mis_puntos'));
   assert.ok(DEL_CUERPO_TECNICO.includes('cerrar_practica') && DEL_CUERPO_TECNICO.includes('puntos_del_plantel'));
+});
+
+test('0074 no otorga nada sobre tablas y sólo otorga subir, sacar y los dos helpers de las policies', () => {
+  const sql = sinComentarios(sql0074);
+  assert.doesNotMatch(sql, /grant\s+(select|insert|update|delete|all|truncate)\b/i);
+  assert.deepEqual(funcionesOtorgadas(sql0074).sort(), [
+    'foto_de_carta_puede_subir', 'foto_de_carta_puede_ver', 'sacar_foto_de_carta', 'subir_mi_foto',
+  ]);
+  assert.ok(ESCRITURA_DEL_JUGADOR.includes('subir_mi_foto'));
+  assert.ok(DEL_CUERPO_TECNICO.includes('sacar_foto_de_carta'));
+  assert.deepEqual([...DE_LAS_POLICIES].sort(), ['foto_de_carta_puede_subir', 'foto_de_carta_puede_ver']);
+  // Las policies nuevas son sólo de storage.objects, de authenticated y del bucket de fotos.
+  const policies = [...sql.matchAll(/create\s+policy\s+(\w+)\s+on\s+([\w.]+)([^;]*);/gi)];
+  assert.equal(policies.length, 3);
+  for (const [, nombre, tabla, cuerpo] of policies) {
+    assert.equal(tabla, 'storage.objects', nombre);
+    assert.match(cuerpo, /\bto authenticated\b/, nombre);
+    assert.match(cuerpo, /bucket_id = 'fotos-de-carta'/, nombre);
+  }
+  assert.doesNotMatch(sql, /for\s+(delete|all)\b/i);
+});
+
+test('sacar_foto_de_carta chequea que quien llama escriba en un plantel del chico antes de tocar nada', () => {
+  const cuerpo = cuerpoDe(sql0074, 'sacar_foto_de_carta');
+  assert.match(cuerpo, /security definer/);
+  assert.match(cuerpo, /public\.puede_escribir_plantel\(pe\.plantel_id\)[\s\S]*?raise exception 'SIN_PERMISO'/);
+  assert.ok(cuerpo.indexOf("raise exception 'SIN_PERMISO'") < cuerpo.indexOf('update public.foto_de_carta'));
+});
+
+test('los helpers de las policies corren como dueño, con search_path vacío, y sólo devuelven un booleano', () => {
+  for (const nombre of DE_LAS_POLICIES) {
+    const cuerpo = cuerpoDe(sql0074, nombre);
+    assert.match(cuerpo, /returns boolean/, nombre);
+    assert.match(cuerpo, /security definer/, nombre);
+    assert.match(cuerpo, /set search_path = ''/, nombre);
+    assert.match(cuerpo, /pe\.hasta is null/, `${nombre}: sin pertenencia vigente nadie la ve ni la sube`);
+  }
 });
 
 test('cerrar_practica y puntos_del_plantel chequean el plantel antes de hacer nada', () => {

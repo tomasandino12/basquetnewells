@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030, 0068, 0070, 0071, 0072 y 0073) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068, 0070, 0071, 0072, 0073 y 0074) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -41,8 +41,12 @@ export const LECTURA_DEL_JUGADOR = [
  * carta en una tabla cerrada), pero no recibe nada del cliente: el chico, las
  * semanas y la fecha salen de la base, y la cuenta es la de la base. Nadie puede
  * ponerse una stat desde el navegador.
+ *
+ * `subir_mi_foto` (0074) abre la ventana para subir la foto de su carta a su
+ * propia ruta del bucket privado: no recibe nada del cliente y el plazo de 180
+ * días lo cuenta la base.
  */
-export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso', 'actualizar_mi_carta'];
+export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso', 'actualizar_mi_carta', 'subir_mi_foto'];
 
 /** Las que usa quien todavía no tiene club, para pedir acceso. */
 export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugador', 'mi_solicitud_jugador'];
@@ -54,6 +58,7 @@ export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugad
  * que entrará también la nota rápida con IA. Y leer la carta actual de los chicos
  * del plantel que ya abrieron su Vitrina (0072), sin la experiencia. Cerrar la práctica (con los
  * reconocimientos, y la base acredita los puntos) y leer el saldo de cada chico del plantel (0073).
+ * Sacar la foto de la carta de un chico del plantel si no corresponde (0074).
  */
 export const DEL_CUERPO_TECNICO = [
   'solicitudes_del_plantel',
@@ -66,6 +71,7 @@ export const DEL_CUERPO_TECNICO = [
   'carta_de_mis_jugadores',
   'cerrar_practica',
   'puntos_del_plantel',
+  'sacar_foto_de_carta',
 ];
 
 /**
@@ -74,10 +80,19 @@ export const DEL_CUERPO_TECNICO = [
  */
 export const DE_LOS_CHECKS = ['pregunta_opciones_validas'];
 
+/**
+ * Las que llaman las policies de storage.objects del bucket fotos-de-carta (0074):
+ * la policy corre con el rol de quien pide el archivo, así que authenticated
+ * tiene que poder ejecutarlas. Sólo dicen sí o no sobre una ruta, para quien
+ * llama: no devuelven ninguna fila.
+ */
+export const DE_LAS_POLICIES = ['foto_de_carta_puede_ver', 'foto_de_carta_puede_subir'];
+
 export const FUNCIONES_OTORGADAS = [
   ...LECTURA_DEL_JUGADOR,
   ...ESCRITURA_DEL_JUGADOR,
   ...ALTA_DEL_JUGADOR,
   ...DEL_CUERPO_TECNICO,
   ...DE_LOS_CHECKS,
+  ...DE_LAS_POLICIES,
 ];

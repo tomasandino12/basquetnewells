@@ -22,8 +22,10 @@ Si ese día ya había un backup, no se pisa: el nuevo sale como `AAAA-MM-DD-2_�
 
 La estructura de `auth` y `storage` no se guarda porque la crea Supabase. Lo que
 sí importa son los datos de `auth` (usuarios, identidades, sesiones): sin ellos,
-`miembro_club` y `asignacion_plantel` apuntarían a usuarios que no existen. La app
-no usa Storage, así que no hay archivos aparte para respaldar.
+`miembro_club` y `asignacion_plantel` apuntarían a usuarios que no existen. Desde
+0074 la app guarda en Storage la foto de la carta de cada jugador: el backup trae
+la fila de cada archivo pero **no los archivos**, a propósito (los motivos y la
+limpieza semanal que va después del backup: `docs/guias/FOTOS-DE-CARTA.md`).
 
 > **Estos archivos son sensibles.** Tienen nombres de menores y además los hashes
 > de las contraseñas y las sesiones abiertas. No los mandes por mail ni por WhatsApp,

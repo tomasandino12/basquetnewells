@@ -26,7 +26,8 @@ mkdirSync(CARPETA, { recursive: true });
 const rutas = nombresBackup(new Date(), readdirSync(CARPETA));
 
 // --use-copy y los -x de las tablas de vectores de storage salen tal cual de la
-// guía oficial de backup con la CLI (la app no usa Storage).
+// guía oficial de backup con la CLI (la app no usa vectores; los archivos de
+// Storage no se respaldan a propósito: docs/guias/FOTOS-DE-CARTA.md).
 const dumps = [
   ['roles', ['--role-only']],
   ['esquema', []],
