@@ -50,7 +50,7 @@ test('los repos sólo dependen del cliente, de lógica pura y de otros repos', (
   const rotos = [];
   for (const p of REPOS) {
     for (const destino of importsDe(sinComentarios(leer(p)))) {
-      const permitido = destino === '../cliente.js' || /^\.\.\/[a-zA-Z]+\.js$/.test(destino) || /^\.\/[a-z]+\.js$/.test(destino);
+      const permitido = destino === '../cliente.js' || /^\.\.\/[a-zA-Z]+\.js$/.test(destino) || /^\.\/[a-zA-Z]+\.js$/.test(destino);
       if (!permitido || /ui\//.test(destino) || destino === '../repositorio.js') {
         rotos.push(`${rel(p)} importa '${destino}'`);
       }

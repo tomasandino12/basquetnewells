@@ -466,6 +466,41 @@ export interface ReconocimientoPropio {
   mensaje: string | null;
 }
 
+/** Las seis stats de la carta, cada una un entero de 40 a 99 (todos arrancan en 40: la base no guarda «no se sabe»). */
+export type StatsDeCarta = Record<'CON' | 'TEC' | 'TIR' | 'TAC' | 'FIS' | 'ACT', number>;
+
+/** La calidad de la carta según su OVR; Edición Club y Leyenda no tienen división (`division` null). */
+export type CalidadDeCarta = 'bronce' | 'plata' | 'oro' | 'club' | 'leyenda';
+
+/** Una edición especial de una semana (el marco y la etiqueta de la carta), por logros. Las stats son las mismas. */
+export type EdicionDeCarta = 'destacado' | 'en_llamas' | 'volvio' | 'record';
+
+/**
+ * La carta de una semana cerrada, como la calcula la base (0072). `lunes` es null en la carta inicial de quien
+ * todavía no tiene ninguna semana cerrada. `xp` es lo que sobra hacia el próximo +1 de cada stat (0 a lo que cuesta
+ * ese punto): sólo la ve el propio jugador, al profe le llega null.
+ */
+export interface CartaDelJugador {
+  lunes: string | null;
+  stats: StatsDeCarta;
+  xp: StatsDeCarta | null;
+  edicion: EdicionDeCarta | null;
+  ovr: number;
+  calidad: CalidadDeCarta;
+  division: 1 | 2 | 3 | null;
+}
+
+/** Su carta y la de la semana anterior (null con una sola guardada): con la anterior se anima lo que subió. */
+export interface MiCarta {
+  actual: CartaDelJugador;
+  anterior: CartaDelJugador | null;
+}
+
+/** La carta actual de un chico del plantel, para el profe: sin experiencia. */
+export interface CartaDeJugadorDelPlantel extends CartaDelJugador {
+  jugadorId: string;
+}
+
 /** Un día de asistencia del jugador. `vino: null` es «no se tomó» o «pausa por lesión»: no suma ni corta la racha. */
 export interface DiaDeAsistenciaPropia {
   fecha: string;
@@ -644,6 +679,8 @@ export interface Repositorio extends RepositorioCoord {
   misMisiones(): Promise<MisionEvaluadaPropia[] | null>;
   /** Sus reconocimientos de los últimos 12 meses. Null si no es un jugador con cuenta. */
   misReconocimientos(): Promise<ReconocimientoPropio[] | null>;
+  /** Cierra las semanas que falten (lo hace la base) y devuelve su carta y la anterior. Null si no es un jugador con cuenta. */
+  actualizarMiCarta(): Promise<MiCarta | null>;
   obtenerRecursos(clubId: string): Promise<RecursoDelClub[]>;
   /** Null si quien llama no es entrenador del plantel. */
   obtenerResumenRecursos(plantelId: string): Promise<ResumenDeRecursos | null>;
@@ -736,6 +773,8 @@ export interface Repositorio extends RepositorioCoord {
   obtenerMisRoles(clubId: string): Promise<Roles>;
   obtenerMisPlantelesAsignados(clubId: string): Promise<Set<string>>;
   obtenerJugadoresDelPlantel(clubId: string, plantelId: string): Promise<JugadorDelPlantel[]>;
+  /** La carta actual de los chicos del plantel que ya abrieron su Vitrina, sin experiencia. Null si quien llama no es entrenador del plantel. */
+  cartaDeMisJugadores(plantelId: string): Promise<CartaDeJugadorDelPlantel[] | null>;
   obtenerMedicionesCorporalesDelClub(clubId: string): Promise<MedicionCorporal[]>;
   obtenerSolicitudesDelPlantel(plantelId: string): Promise<unknown[]>;
   // Importar planillas y la pantalla Datos. Cada importación guarda todo o nada.

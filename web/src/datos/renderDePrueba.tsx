@@ -1,9 +1,21 @@
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { Proveedores, crearConsultas } from './contexto';
-import type { Repositorio, Sesion } from './repositorio';
+import type { CartaDelJugador, Repositorio, Sesion } from './repositorio';
 
 export const sesionInventada: Sesion = { user: { id: 'u-1', email: 'profe@ejemplo.test' } };
+
+/** Una carta inventada: la de quien arranca (todo en 40, Bronce I, sin edición). Cada prueba pisa lo que necesita. */
+export const cartaInventada = (cambios: Partial<CartaDelJugador> = {}): CartaDelJugador => ({
+  lunes: null,
+  stats: { CON: 40, TEC: 40, TIR: 40, TAC: 40, FIS: 40, ACT: 40 },
+  xp: { CON: 0, TEC: 0, TIR: 0, TAC: 0, FIS: 0, ACT: 0 },
+  edicion: null,
+  ovr: 40,
+  calidad: 'bronce',
+  division: 1,
+  ...cambios,
+});
 
 /** Un repositorio de mentira: sesión abierta, un club y un par de planteles inventados. Cada prueba pisa lo que necesita. */
 export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositorio {
@@ -72,6 +84,9 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     misRepasos: async () => [],
     misMisiones: async () => [],
     misReconocimientos: async () => [],
+    // Todo en 40, la carta de quien todavía no tiene ninguna semana cerrada.
+    actualizarMiCarta: async () => ({ actual: cartaInventada(), anterior: null }),
+    cartaDeMisJugadores: async () => [],
     obtenerRecursos: async () => [],
     obtenerResumenRecursos: async () => null,
     practicasDelPlantel: async () => null,

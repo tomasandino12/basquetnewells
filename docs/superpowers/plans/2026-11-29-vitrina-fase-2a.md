@@ -8,7 +8,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 |---|---|---|---|
 | 1 | `carta.js`: esfuerzo semanal, experiencia, calidad y división | Sonnet | hecha |
 | 2 | Migración 0072: `carta_semana` y `actualizar_mi_carta` | Opus | hecha |
-| 3 | Repos y consultas de la carta | Sonnet | pendiente |
+| 3 | Repos y consultas de la carta | Sonnet | hecha |
 | 4 | Vitrina: escenario, barras, +1 animado y ediciones | Sonnet | pendiente |
 | 5 | Migración 0073: puntos y cierre de práctica | Opus | pendiente |
 | 6 | `anonimizar.js` | Sonnet | pendiente |

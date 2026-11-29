@@ -3,6 +3,7 @@
 import { obtenerCliente, TAMANIO_PAGINA } from '../cliente.js';
 import { hoyLocal } from '../antropometria.js';
 import { historiaDesdeJson } from '../historiaJugador.js';
+import { cartaDesdeFila } from './miCuenta.js';
 
 /**
  * Todos los jugadores del club, para el dedup del import y el del alta manual.
@@ -206,4 +207,16 @@ export async function obtenerHistoriaDelJugador(jugadorId) {
   const { data, error } = await supabase.rpc('historia_del_jugador', { p_jugador_id: jugadorId });
   if (error) throw error;
   return historiaDesdeJson(data);
+}
+
+/**
+ * La carta ACTUAL de los chicos del plantel que ya abrieron su Vitrina (0072): `[{ jugadorId, …carta }]`, sin la
+ * experiencia (`xp` null: es el detalle del chico). No procesa nada, lee lo guardado. Null si quien llama no es
+ * entrenador del plantel: el coordinador puro no ve datos individuales de menores (0018).
+ */
+export async function cartaDeMisJugadores(plantelId) {
+  const { data, error } = await obtenerCliente().rpc('carta_de_mis_jugadores', { p_plantel_id: plantelId });
+  if (error) throw error;
+  if (!data) return null;
+  return data.map((c) => ({ jugadorId: c.jugadorId, ...cartaDesdeFila({ ...c, xp: null }) }));
 }

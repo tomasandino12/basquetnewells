@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { sumarDias } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { desmarcarSesionCerrada } from '../../datos/errores';
-import { renderConDatos, repositorioInventado } from '../../datos/renderDePrueba';
+import { cartaInventada, renderConDatos, repositorioInventado } from '../../datos/renderDePrueba';
 import type { DiaDeAsistenciaPropia, FichaDeJugador, ReconocimientoPropio, Repositorio } from '../../datos/repositorio';
 import { rutas } from '../../rutas';
 
@@ -34,36 +34,29 @@ const sinConexion = async () => {
 };
 
 describe('Vitrina real del jugador', () => {
-  it('con datos parciales: la carta muestra lo que se sabe, «—» en lo que no, y el OVR queda «sin medir»', async () => {
-    // Sólo hay asistencia: CON sale; TEC, TIR, TAC, FIS y ACT no se saben, y con menos de 4 conocidas no hay OVR.
-    renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true, true, true]) }), ruta: '/jugador/vitrina' });
+  it('la carta sale de la base: muestra sus stats, su OVR y no se arma en el celular', async () => {
+    // Todo inventado: el OVR de la carta es el promedio de las seis, como lo calcula la base.
+    const actual = cartaInventada({
+      lunes: '2026-11-23',
+      stats: { CON: 60, TEC: 50, TIR: 44, TAC: 41, FIS: 47, ACT: 54 },
+      ovr: 49,
+    });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
-    expect(within(carta).getByRole('group', { name: 'OVR sin medir' })).toBeTruthy();
-    expect(within(carta).getByText('Sin medir')).toBeTruthy();
-    // 4 de 4 presentes → 99. Las otras cinco figuran sin medir, nunca como 0.
-    expect(within(carta).getByText('99')).toBeTruthy();
-    expect(within(carta).queryByText('0')).toBeNull();
-    expect(within(carta).getAllByText('sin medir')).toHaveLength(5);
+    expect(within(carta).getByRole('group', { name: 'OVR 49' })).toBeTruthy();
+    for (const valor of ['60', '50', '44', '41', '47', '54']) expect(within(carta).getByText(valor)).toBeTruthy();
+    expect(within(carta).queryByText('Sin medir')).toBeNull();
     // Iniciales y no foto.
     expect(within(carta).getByText('JD')).toBeTruthy();
     expect(carta.querySelector('img')).toBeNull();
   });
 
-  it('con cuatro stats conocidas la carta ya tiene OVR y rareza', async () => {
-    const r = repo({
-      miAsistencia: async () => asistencia([true, true, true, true]),
-      // TAC por un repaso sin pregunta y ACT por un reconocimiento: con CON son tres; TEC con un recurso practicable hace cuatro.
-      misJugadas: async () => [{ id: 'ju-1', nombre: 'Jugada de ejemplo', tipo: 'ataque', datos: { pasos: [] } as never }],
-      misRepasos: async () => [{ fecha: hoy, jugadaId: 'ju-1', acerto: null }],
-      misReconocimientos: async () => [{ fecha: hoy, tipo: 'esfuerzo', mensaje: null }],
-      obtenerMisRecursos: async () => [{ id: 're-1', titulo: 'Manejo de balón', tipo: 'ejercicio', frecuenciaSemanal: 2 } as never],
-      misPracticas: async () => [{ fecha: hoy, recursoId: 're-1' }],
-    });
-    renderConDatos(rutas, { repo: r, ruta: '/jugador/vitrina' });
+  it('quien recién arranca ve su carta en 40, nunca «sin medir» ni 0', async () => {
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
-    await waitFor(() => expect(within(carta).queryByRole('group', { name: 'OVR sin medir' })).toBeNull());
-    expect(within(carta).getByRole('group', { name: /^OVR \d+$/ })).toBeTruthy();
-    expect(within(carta).queryByText('Sin medir')).toBeNull();
+    expect(within(carta).getByRole('group', { name: 'OVR 40' })).toBeTruthy();
+    expect(within(carta).getAllByText('40')).toHaveLength(7);
+    expect(within(carta).queryByText('0')).toBeNull();
   });
 
   describe('racha', () => {
@@ -141,11 +134,12 @@ describe('Vitrina real del jugador', () => {
     expect(screen.queryByText(/tienda|sobre|sticker|compartir|ranking/i)).toBeNull();
   });
 
-  it('si una fuente de la carta falla, avisa y las otras stats salen igual', async () => {
-    renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true, true, true]), misRepasos: sinConexion }), ruta: '/jugador/vitrina' });
-    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
-    expect(within(carta).getByText('99')).toBeTruthy();
-    expect(await screen.findByText(/no se pudieron leer todos tus datos/i)).toBeTruthy();
+  it('si la carta no carga, avisa ahí y el resto de la pantalla se ve igual', async () => {
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: sinConexion, miAsistencia: async () => asistencia([true, true, true]) }), ruta: '/jugador/vitrina' });
+    expect(await screen.findByText('No se pudo cargar tu carta')).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeNull();
+    expect(await screen.findByText('ON FIRE')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Del profe' })).toBeTruthy();
   });
 
   it('la barra de abajo no cambia: sigue con sus cinco destinos y ninguno es la Vitrina', async () => {
@@ -156,29 +150,27 @@ describe('Vitrina real del jugador', () => {
 });
 
 describe('Inicio → «Tu carta»', () => {
-  it('muestra el OVR y la rareza, y lleva a la Vitrina', async () => {
+  it('muestra el OVR y la calidad que dio la base, y lleva a la Vitrina', async () => {
     const u = userEvent.setup();
-    const r = repo({
-      miAsistencia: async () => asistencia([true, true, true, true]),
-      misJugadas: async () => [{ id: 'ju-1', nombre: 'Jugada de ejemplo', tipo: 'ataque', datos: { pasos: [] } as never }],
-      misRepasos: async () => [{ fecha: hoy, jugadaId: 'ju-1', acerto: null }],
-      misReconocimientos: async () => [{ fecha: hoy, tipo: 'esfuerzo', mensaje: null }],
-      obtenerMisRecursos: async () => [{ id: 're-1', titulo: 'Manejo de balón', tipo: 'ejercicio', frecuenciaSemanal: 2 } as never],
-      misPracticas: async () => [{ fecha: hoy, recursoId: 're-1' }],
+    const actual = cartaInventada({
+      lunes: '2026-11-23',
+      stats: { CON: 58, TEC: 56, TIR: 55, TAC: 57, FIS: 55, ACT: 56 },
+      ovr: 56,
+      calidad: 'plata',
+      division: 1,
     });
-    const { router } = renderConDatos(rutas, { repo: r, ruta: '/jugador/inicio' });
+    const { router } = renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/inicio' });
     const tarjeta = await screen.findByRole('link', { name: /Tu carta/ });
-    await waitFor(() => expect(within(tarjeta).queryByText('Sin medir')).toBeNull());
-    expect(within(tarjeta).getByText(/^(Bronce|Plata|Oro|Edición Club|Leyenda)$/)).toBeTruthy();
-    expect(within(tarjeta).getByText(/^\d{2}$/)).toBeTruthy();
+    expect(await within(tarjeta).findByText('Plata')).toBeTruthy();
+    expect(within(tarjeta).getByText('56')).toBeTruthy();
     await u.click(tarjeta);
     await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
     expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
   });
 
-  it('sin datos suficientes, la tarjeta dice «Sin medir» y igual lleva a la Vitrina', async () => {
+  it('si la carta no se puede leer, la tarjeta dice «Sin medir» y igual lleva a la Vitrina', async () => {
     const u = userEvent.setup();
-    const { router } = renderConDatos(rutas, { repo: repo(), ruta: '/jugador/inicio' });
+    const { router } = renderConDatos(rutas, { repo: repo({ actualizarMiCarta: sinConexion }), ruta: '/jugador/inicio' });
     const tarjeta = await screen.findByRole('link', { name: /Tu carta/ });
     expect(await within(tarjeta).findByText('Sin medir')).toBeTruthy();
     await u.click(tarjeta);

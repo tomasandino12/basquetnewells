@@ -11,7 +11,6 @@ import type { MiPlan, PracticaMarcada, RecursoDelJugador } from '../../datos/rep
 import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana } from '../../interacciones/Constancia';
 import { Opciones } from '../../interacciones/piezas';
 import { cn } from '../../lib/cn';
-import { calcularOvr } from '../../vitrina/ovr';
 import { NOMBRE_DE_RAREZA, rarezaDeOvr } from '../../vitrina/rareza';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 
@@ -61,13 +60,13 @@ function Proxima({ plan }: { plan: MiPlan }) {
 }
 
 /**
- * La puerta a la Vitrina: el OVR y la rareza de la carta. La carta se calcula con los datos de varias pantallas
- * (useMiCarta), cada una falla sola; sin datos suficientes dice «Sin medir», nunca un número inventado.
+ * La puerta a la Vitrina: el OVR y la calidad de la carta. La carta la calcula la base (useMiCarta); si no se
+ * puede leer, dice «Sin medir» y no un número inventado.
  */
 function TuCarta() {
-  const { stats, cargando } = useMiCarta();
-  const ovr = calcularOvr(stats);
-  const rareza = ovr === null ? null : NOMBRE_DE_RAREZA[rarezaDeOvr(ovr)];
+  const { data, isPending: cargando } = useMiCarta();
+  const ovr = data?.actual.ovr ?? null;
+  const rareza = data ? NOMBRE_DE_RAREZA[rarezaDeOvr(data.actual.ovr)] : null;
   return (
     <Link
       to="/jugador/vitrina"

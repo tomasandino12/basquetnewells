@@ -1,11 +1,9 @@
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
-import { Aviso } from '../../components/ui/aviso';
 import { Consulta } from '../../components/ui/consulta';
-import { Cargando } from '../../components/ui/estados';
-import { useMiAsistencia, useMiCarta, useMiFicha, useMisReconocimientos, type StatsDeCarta } from '../../datos/consultasJugador';
-import type { DiaDeAsistenciaPropia, ReconocimientoPropio } from '../../datos/repositorio';
+import { useMiAsistencia, useMiCarta, useMiFicha, useMisReconocimientos } from '../../datos/consultasJugador';
+import type { DiaDeAsistenciaPropia, MiCarta, ReconocimientoPropio, StatsDeCarta } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, type Atributo } from '../../vitrina/ovr';
@@ -26,13 +24,12 @@ const COMO_SUBE: Record<Atributo, string> = {
 };
 
 /**
- * La Vitrina del jugador: su carta con las stats reales, la racha y lo que su profe le reconoció. Es personal:
- * no hay rankings ni cartas de compañeros ni forma de compartir. Cada fuente falla sola: si una no carga, su
- * stat queda en «—» y se avisa, pero el resto de la pantalla se ve. Lo que ve lo decide la base (mi_asistencia,
- * mis_reconocimientos…); acá sólo se muestra. Las stats las calcula `src/data/carta.js`.
+ * La Vitrina del jugador: su carta, la racha y lo que su profe le reconoció. Es personal: no hay rankings ni
+ * cartas de compañeros ni forma de compartir. Cada bloque falla solo: si la carta no carga se avisa ahí, pero el
+ * resto de la pantalla se ve. La carta la calcula la base (`actualizar_mi_carta`, 0072); acá sólo se muestra.
  */
 export function JugadorVitrina() {
-  const { stats, cargando, fallaron } = useMiCarta();
+  const carta = useMiCarta();
   const ficha = useMiFicha().data;
 
   return (
@@ -44,33 +41,28 @@ export function JugadorVitrina() {
 
       <div className="mt-5 flex flex-col gap-6">
         <section aria-label="Tu carta">
-          {cargando ? (
-            <Cargando filas={4} />
-          ) : (
-            <div className="flex flex-col gap-3">
-              <div className="mx-auto w-full max-w-[19rem]">
-                <CartaDeJugador
-                  jugador={{
-                    nombre: ficha?.nombre ?? 'Jugador',
-                    // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
-                    posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
-                    arquetipo: ficha?.clubNombre ?? '',
-                    atributos: stats,
-                  }}
-                />
-              </div>
-              {fallaron.length > 0 && (
-                <Aviso tono="info" titulo="No se pudieron leer todos tus datos">
-                  Alguna stat puede figurar «—» hasta que vuelva la conexión. Volvé a abrir la pantalla en un rato.
-                </Aviso>
-              )}
-            </div>
-          )}
+          <Consulta consulta={carta} errorGenerico="No se pudo cargar tu carta" filas={4}>
+            {(datos: MiCarta | null) =>
+              datos === null ? null : (
+                <div className="mx-auto w-full max-w-[19rem]">
+                  <CartaDeJugador
+                    jugador={{
+                      nombre: ficha?.nombre ?? 'Jugador',
+                      // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
+                      posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
+                      arquetipo: ficha?.clubNombre ?? '',
+                      atributos: datos.actual.stats,
+                    }}
+                  />
+                </div>
+              )
+            }
+          </Consulta>
         </section>
 
         <Racha />
         <DelProfe />
-        <ComoSube stats={stats} />
+        <ComoSube stats={carta.data?.actual.stats ?? null} />
       </div>
     </>
   );
@@ -127,7 +119,7 @@ function DelProfe() {
   );
 }
 
-function ComoSube({ stats }: { stats: StatsDeCarta }) {
+function ComoSube({ stats }: { stats: StatsDeCarta | null }) {
   return (
     <section aria-labelledby="vitrina-como-sube" className="flex flex-col gap-3">
       <h2 id="vitrina-como-sube" className={TITULO_DE_BLOQUE}>Cómo sube cada stat</h2>
@@ -137,7 +129,7 @@ function ComoSube({ stats }: { stats: StatsDeCarta }) {
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">{NOMBRE_DE_ATRIBUTO[a]}</span>
               <span className="font-mono text-sm font-semibold tabular-nums">
-                {stats[a] ?? (
+                {stats?.[a] ?? (
                   <>
                     <span aria-hidden>—</span>
                     <span className="sr-only">sin medir</span>

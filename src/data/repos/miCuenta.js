@@ -189,3 +189,37 @@ export async function obtenerMiProgreso() {
     escalones: (data?.escalones ?? []).map((e) => ({ ...e, kg: Number(e.kg) })),
   };
 }
+
+const STATS_DE_CARTA = ['CON', 'TEC', 'TIR', 'TAC', 'FIS', 'ACT'];
+
+/**
+ * Una carta tal como la deja la base (0072): las seis stats de 40 a 99, la edición especial de esa semana
+ * (o null), el OVR y la calidad con su división (null en Edición Club y Leyenda). `xp` es lo que sobra hacia el
+ * próximo punto de cada stat: sólo la ve el propio jugador, así que al profe llega `null` (nunca `{}`).
+ * `lunes` es null en la carta inicial de quien todavía no tiene ninguna semana cerrada. Se exporta porque la
+ * comparte `cartaDeMisJugadores` (repos/jugadores.js).
+ */
+export function cartaDesdeFila(c) {
+  const porStat = (objeto) => Object.fromEntries(STATS_DE_CARTA.map((s) => [s, Number(objeto[s])]));
+  return {
+    lunes: c.lunes ?? null,
+    stats: porStat(c.stats),
+    xp: c.xp ? porStat(c.xp) : null,
+    edicion: c.edicion ?? null,
+    ovr: Number(c.ovr),
+    calidad: c.calidad,
+    division: c.division ?? null,
+  };
+}
+
+/**
+ * Lo que llama la Vitrina al abrir (0072): la base cierra las semanas que falten y devuelve `{ actual, anterior }`
+ * (`anterior` es null con una sola semana guardada). La cuenta es de la base: nadie se pone una stat desde el
+ * navegador. Null si quien llama no es un jugador con cuenta vigente (se conserva, no se vuelve una carta).
+ */
+export async function actualizarMiCarta() {
+  const { data, error } = await obtenerCliente().rpc('actualizar_mi_carta');
+  if (error) throw error;
+  if (!data?.actual) return null;
+  return { actual: cartaDesdeFila(data.actual), anterior: data.anterior ? cartaDesdeFila(data.anterior) : null };
+}
