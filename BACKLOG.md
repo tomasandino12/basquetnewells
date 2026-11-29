@@ -149,17 +149,17 @@
 - **Menores:** datos nuevos = día y jugada repasada (y si acertó), y reconocimientos del profe (día, tipo, mensaje corto), en Supabase. El repaso lo ve el chico, y el profe sólo cuántos; los reconocimientos, el chico y los profes de su categoría; la coordinación, nada. Aviso de privacidad y `VERSION_LEGAL` en la misma tarea. Backup antes del `db push`.
 - **Después:** fases 2 y 3, anotadas como B-33 y B-34.
 - **Avance (29/11):** las 8 tasks del plan hechas en `pruebas`, sin push y **sin tocar la base**. Está hecho: migraciones 0070 (repaso de jugadas) y 0071 (reconocimientos y misiones del jugador) escritas pero **no aplicadas**; `carta.js` con las 6 stats; repos y hooks (`useMiCarta`); «La repasé» en Jugadas; pregunta opcional en el editor de jugada; Vitrina real en `/jugador/vitrina` con la tarjeta «Tu carta» en Inicio; aviso de privacidad al día con `VERSION_LEGAL` = 2026-11-29 (obliga a todos a aceptar de nuevo al desplegar). Verificado por comando: `test:q`, Vitest de `web/` (893), `check` y `build` en verde. **Falta:** aplicar las migraciones, correr las verificaciones SQL y probar las pantallas del jugador con un jugador de prueba: no se pudieron ver en el navegador integrado porque la vista del jugador pide sesión real y `web/` no tiene modo demo para ella.
-- **Pasos para Tomás, en este orden** (Claude no corrió ninguno):
-  1. `npm run backup` (`docs/guias/BACKUP.md`).
-  2. `npx supabase db push --remote --dry-run`: tiene que listar sólo 0070 y 0071.
-  3. `npx supabase db push --remote` (aplica 0070 y 0071).
+- **Pasos para Tomás, en este orden** (los pasos 1 a 3 los hizo Claude con el sí de Tomás el 29/11; `migration list --remote` confirma 0070 y 0071 aplicadas):
+  1. ~~`npm run backup`~~ hecho: `backups/2026-11-29_*`.
+  2. ~~`npx supabase db push --remote --dry-run`~~ hecho: listó sólo 0070 y 0071.
+  3. ~~`npx supabase db push --remote --yes`~~ hecho.
   4. En el SQL Editor de Supabase, correr `tests/verificarRepasos.sql` y después `tests/verificarReconocimientos.sql`: los dos tienen que terminar en OK.
   5. Recién ahí, probar con un jugador de prueba (con cuenta y asignado a un plantel) desde el celular:
      - Como profe: abrir una jugada tuya asignada al plantel, sumarle «Pregunta para los chicos» (enunciado, 2 a 4 opciones, marcar la correcta) y guardar.
      - Como jugador: entrar a Jugadas, tocar «La repasé» en esa jugada, responder y ver si acertó; la jugada queda «Repasada hoy». Probar también una jugada sin pregunta (un toque la marca).
      - Como jugador: en Inicio, tocar «Tu carta» y mirar `/jugador/vitrina`: las stats sin datos salen «—», nunca 0; la racha ON FIRE aparece desde 3 entrenamientos seguidos; «Del profe» dice algo amable si no hay reconocimientos.
      - Mirarlo en claro y oscuro. Cargar un reconocimiento a mano en el SQL Editor con `guardar_reconocimientos` (todavía no hay pantalla del profe) y ver que aparece en «Del profe» sin decir quién lo escribió.
-     - Como profe: ver que sólo aparecen cuántos repasaron cada jugada, nunca quiénes.
+     - (Sin pantalla todavía: el conteo de repasos para el profe es `repasos_del_plantel`, sólo RPC; su pantalla va en la fase 2.)
      - Como coordinador puro: confirmar que no ve repasos ni reconocimientos.
 - **Listo cuando:** las dos verificaciones SQL pasan, un jugador de prueba repasa una jugada con y sin pregunta y ve su carta, y los tests están en verde.
 
