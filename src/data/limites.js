@@ -49,6 +49,10 @@ export const LIMITE = {
   opcionPregunta: 80,
   // Línea del profe en un reconocimiento (0071): entra en la Vitrina del chico, como un tuit.
   mensajeReconocimiento: 140,
+  // Nota rápida de «Cerrar la práctica»: se anonimiza y viaja a la Edge Function, que la rechaza
+  // si pasa de acá. No se guarda en ninguna tabla, por eso no tiene check de SQL ni entrada en
+  // LIMITES_POR_COLUMNA (contratoLimites compara sólo columnas).
+  notaRapida: 600,
 };
 
 /** 'tabla.columna' → largo máximo. Es el espejo exacto de 0028 y de los checks en línea de las tablas nuevas (0035, 0052, 0054, 0055, 0057, 0058, 0059, 0070, 0071). Las opciones de una pregunta (`text[]`) no entran: su tope lo cuida tests/contratoPreguntaJugada.test.js. */

@@ -11,7 +11,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 3 | Repos y consultas de la carta | Sonnet | hecha |
 | 4 | Vitrina: escenario, barras, +1 animado y ediciones | Sonnet | hecha |
 | 5 | Migración 0073: puntos y cierre de práctica | Opus | hecha |
-| 6 | `anonimizar.js` | Sonnet | pendiente |
+| 6 | `anonimizar.js` | Sonnet | hecha |
 | 7 | Edge Function `nota-rapida` y aviso de privacidad | Opus | pendiente |
 | 8 | «Cerrar la práctica» del profe | Sonnet | pendiente |
 | 9 | Puntos en la Vitrina y en la ficha | Sonnet | pendiente |
