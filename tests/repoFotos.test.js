@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 test('miFotoDeCarta no manda nada (el chico sale de la base) y devuelve tieneFoto, subidaEn y proximoCambio', async () => {
-  responderRpc({ mi_foto_de_carta: { data: { tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28', ruta: 'c/j.webp' }, error: null } });
+  responderRpc({ mi_foto_de_carta: { data: { tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28', ruta: 'c/j' }, error: null } });
   const r = await miFotoDeCarta();
   assert.equal(llamadas[0].nombre, 'mi_foto_de_carta');
   assert.equal(llamadas[0].args, undefined);
@@ -75,7 +75,7 @@ test('miFotoDeCarta: quien no es jugador con cuenta recibe null y un error de la
 });
 
 test('fotosDelPlantel manda el plantel y devuelve sólo jugadorId y tieneFoto', async () => {
-  responderRpc({ fotos_del_plantel: { data: [{ jugadorId: 'j-1', tieneFoto: true, ruta: 'c/j-1.webp' }, { jugadorId: 'j-2', tieneFoto: false }], error: null } });
+  responderRpc({ fotos_del_plantel: { data: [{ jugadorId: 'j-1', tieneFoto: true, ruta: 'c/j-1' }, { jugadorId: 'j-2', tieneFoto: false }], error: null } });
   const r = await fotosDelPlantel('p-1');
   assert.deepEqual(llamadas[0], { nombre: 'fotos_del_plantel', args: { p_plantel_id: 'p-1' } });
   assert.deepEqual(r, [{ jugadorId: 'j-1', tieneFoto: true }, { jugadorId: 'j-2', tieneFoto: false }]);
@@ -89,7 +89,7 @@ test('fotosDelPlantel: el coordinador puro recibe null, no una lista vacía', as
 });
 
 test('subirMiFoto abre la subida en la base y después sube el archivo a SU ruta, como webp y con upsert', async () => {
-  responderRpc({ subir_mi_foto: { data: { ruta: 'c-1/j-1.webp', subidaEn: '2026-11-29T15:00:00Z', ventanaHasta: '2026-11-29T15:15:00Z', proximoCambio: '2027-05-28' }, error: null } });
+  responderRpc({ subir_mi_foto: { data: { ruta: 'c-1/j-1', subidaEn: '2026-11-29T15:00:00Z', ventanaHasta: '2026-11-29T15:15:00Z', proximoCambio: '2027-05-28' }, error: null } });
   ponerStorage();
   const archivo = webp();
   const r = await subirMiFoto(archivo);
@@ -97,16 +97,26 @@ test('subirMiFoto abre la subida en la base y después sube el archivo a SU ruta
   // No manda nada a la base: el chico, el club y la ruta salen de ella.
   assert.equal(llamadas[0].args, undefined);
   assert.equal(llamadas[1].bucket, 'fotos-de-carta');
-  assert.equal(llamadas[1].ruta, 'c-1/j-1.webp');
+  assert.equal(llamadas[1].ruta, 'c-1/j-1');
   assert.equal(llamadas[1].archivo, archivo);
   assert.deepEqual(llamadas[1].opciones, { contentType: 'image/webp', upsert: true });
   assert.deepEqual(r, { subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' });
 });
 
-test('subirMiFoto: un archivo que no es webp, está vacío o pasa el tope no llega ni a la base', async () => {
-  responderRpc({ subir_mi_foto: { data: { ruta: 'c/j.webp' }, error: null } });
+test('subirMiFoto sube PNG y JPEG (Safari no sabe webp) con su propio content-type', async () => {
+  for (const tipo of ['image/png', 'image/jpeg']) {
+    llamadas.length = 0;
+    responderRpc({ subir_mi_foto: { data: { ruta: 'c-1/j-1', subidaEn: 'x', proximoCambio: 'y' }, error: null } });
+    ponerStorage();
+    await subirMiFoto(new Blob([new Uint8Array(1000)], { type: tipo }));
+    assert.deepEqual(llamadas[1].opciones, { contentType: tipo, upsert: true });
+  }
+});
+
+test('subirMiFoto: un archivo de otro tipo, vacío o que pasa el tope no llega ni a la base', async () => {
+  responderRpc({ subir_mi_foto: { data: { ruta: 'c/j' }, error: null } });
   ponerStorage();
-  await assert.rejects(subirMiFoto(new Blob(['x'], { type: 'image/jpeg' })), /^Error: TIPO$/);
+  await assert.rejects(subirMiFoto(new Blob(['x'], { type: 'image/heic' })), /^Error: TIPO$/);
   await assert.rejects(subirMiFoto(new Blob([], { type: 'image/webp' })), /^Error: VACIA$/);
   await assert.rejects(subirMiFoto(webp(TOPE_BYTES + 1)), /^Error: PESADA$/);
   await assert.rejects(subirMiFoto(null), /^Error: TIPO$/);
@@ -128,15 +138,15 @@ test('subirMiFoto: SIN_CUENTA y FUERA_DEL_CLUB llegan como errores con su códig
 });
 
 test('subirMiFoto: si Storage rechaza el archivo, el error se propaga', async () => {
-  responderRpc({ subir_mi_foto: { data: { ruta: 'c/j.webp', subidaEn: 'x', proximoCambio: 'y' }, error: null } });
+  responderRpc({ subir_mi_foto: { data: { ruta: 'c/j', subidaEn: 'x', proximoCambio: 'y' }, error: null } });
   ponerStorage({ upload: { error: new Error('new row violates row-level security policy') } });
   await assert.rejects(subirMiFoto(webp()), /row-level security/);
 });
 
-test('urlDeFoto pide el enlace de 1 hora de la ruta <club>/<jugador>.webp del bucket privado', async () => {
+test('urlDeFoto pide el enlace de 1 hora de la ruta <club>/<jugador> del bucket privado', async () => {
   ponerStorage();
   assert.equal(await urlDeFoto('c-1', 'j-1'), 'https://storage.ejemplo.test/firmada');
-  assert.deepEqual(llamadas[0], { nombre: 'storage.createSignedUrl', bucket: 'fotos-de-carta', ruta: 'c-1/j-1.webp', segundos: 3600 });
+  assert.deepEqual(llamadas[0], { nombre: 'storage.createSignedUrl', bucket: 'fotos-de-carta', ruta: 'c-1/j-1', segundos: 3600 });
 });
 
 test('urlDeFoto: sin foto (o sin permiso) Storage dice «no existe» y se vuelve null; otro error se propaga', async () => {

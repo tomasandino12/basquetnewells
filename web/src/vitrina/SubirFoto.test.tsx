@@ -166,13 +166,32 @@ describe('Subir la foto de la carta', () => {
     expect(screen.getByRole('button', { name: 'Usar esta foto' })).toBeTruthy();
   });
 
-  it('un navegador que no codifica webp lo dice antes de bajar nada', async () => {
+  it('en un navegador sin webp (Safari) sube PNG con el fondo quitado, sin metadatos', async () => {
     falso.restaurar();
-    falso = instalarCanvasFalso({ tipo: 'image/png' });
-    abrir();
-    expect(await screen.findByText('Este navegador no puede preparar la foto')).toBeTruthy();
-    expect(screen.queryByLabelText('Elegir una foto')).toBeNull();
-    expect(recorte.recortadas).toBe(0);
+    falso = instalarCanvasFalso({ sinWebp: true });
+    const subirMiFoto = vi.fn<Repositorio['subirMiFoto']>(subidaOk);
+    abrir({ subirMiFoto });
+    await elegir(original());
+    await userEvent.click(await screen.findByRole('button', { name: 'Usar esta foto' }));
+    await screen.findByText('Listo, tu foto ya está en la carta');
+    const subido = subirMiFoto.mock.calls[0][0];
+    expect(subido.type).toBe('image/png');
+    expect(subido.size).toBeLessThanOrEqual(TOPE_BYTES);
+    const texto = await bytesDe(subido);
+    for (const marca of ['Exif', 'GPS', 'Make', 'Model']) expect(texto).not.toContain(marca);
+  });
+
+  it('en un navegador sin webp, si el recorte falló, sube JPEG (no hay transparencia que cuidar)', async () => {
+    falso.restaurar();
+    falso = instalarCanvasFalso({ sinWebp: true });
+    recorte.modo = 'falla';
+    const subirMiFoto = vi.fn<Repositorio['subirMiFoto']>(subidaOk);
+    abrir({ subirMiFoto });
+    await elegir(original());
+    await screen.findByText('No pudimos sacarle el fondo');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar esta foto' }));
+    await screen.findByText('Listo, tu foto ya está en la carta');
+    expect(subirMiFoto.mock.calls[0][0].type).toBe('image/jpeg');
   });
 
   it('una foto que no se puede abrir avisa y vuelve a pedir otra', async () => {

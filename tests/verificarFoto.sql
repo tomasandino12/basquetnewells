@@ -19,7 +19,7 @@
 -- propósito con un SQLSTATE reservado. Ninguna foto ni dato real de ningún
 -- menor entra ni sale de acá.
 --
--- QUÉ NO PRUEBA: el tope de 300 KB y el tipo image/webp los hace cumplir la API
+-- QUÉ NO PRUEBA: el tope de 300 KB y los tipos (webp, png, jpeg) los hace cumplir la API
 -- de Storage con la configuración del bucket (caso 1 la mira); el archivo de
 -- verdad, el enlace firmado y el upsert se prueban subiendo con una cuenta de
 -- prueba (task 15).
@@ -79,7 +79,7 @@ declare
   v_ruta_b text;
   v_ruta_d text;
   v_ruta_x text;
-  v_huerfana text := v_club::text || '/' || gen_random_uuid()::text || '.webp';
+  v_huerfana text := v_club::text || '/' || gen_random_uuid()::text;
 
   v_res jsonb;
   v_res2 jsonb;
@@ -90,7 +90,7 @@ declare
   txt text;
 
   nombres text[] := array[
-    '1. El bucket: privado, 300 KB, sólo image/webp; sólo las policies de ver, subir y reemplazar',
+    '1. El bucket: privado, 300 KB, sólo webp, png y jpeg; sólo las policies de ver, subir y reemplazar',
     '2. Errores con código: SIN_CUENTA, FUERA_DEL_CLUB y SIN_PERMISO; nada a medias',
     '3. El jugador sube la suya (ruta, próximo cambio, ventana, idempotente) y no la de otro',
     '4. Quién la ve: el chico y su profe; otro profe, coordinador, familia, otro chico, sin vínculo y anon no',
@@ -154,10 +154,10 @@ begin
       (v_kx, v_club, v_x, v_o), (v_kz, v_club, v_z, v_p);
     insert into vinculo_familia (user_id, club_id, jugador_id) values (v_f, v_club, v_a);
 
-    v_ruta_a := v_club::text || '/' || v_a::text || '.webp';
-    v_ruta_b := v_club::text || '/' || v_b::text || '.webp';
-    v_ruta_d := v_club::text || '/' || v_d::text || '.webp';
-    v_ruta_x := v_club::text || '/' || v_x::text || '.webp';
+    v_ruta_a := v_club::text || '/' || v_a::text;
+    v_ruta_b := v_club::text || '/' || v_b::text;
+    v_ruta_d := v_club::text || '/' || v_d::text;
+    v_ruta_x := v_club::text || '/' || v_x::text;
 
     -- Los estados "de antes" (B, D, E, G), con el sello apagado para poder
     -- poner fechas viejas, y sus "archivos" con su fecha.
@@ -172,8 +172,8 @@ begin
     insert into storage.objects (bucket_id, name, owner_id, created_at, updated_at) values
       ('fotos-de-carta', v_ruta_b, v_kb::text, now() - interval '20 days', now() - interval '20 days'),
       ('fotos-de-carta', v_ruta_d, v_kd::text, now() - interval '5 days',  now() - interval '5 days'),
-      ('fotos-de-carta', v_club::text || '/' || v_e::text || '.webp', null, now() - interval '29 days', now() - interval '29 days'),
-      ('fotos-de-carta', v_club::text || '/' || v_g::text || '.webp', null, now() - interval '2 days',  now() - interval '2 days'),
+      ('fotos-de-carta', v_club::text || '/' || v_e::text, null, now() - interval '29 days', now() - interval '29 days'),
+      ('fotos-de-carta', v_club::text || '/' || v_g::text, null, now() - interval '2 days',  now() - interval '2 days'),
       ('fotos-de-carta', v_huerfana, null, now() - interval '40 days', now() - interval '40 days');
 
 
@@ -186,7 +186,7 @@ begin
     else
       if r.public is distinct from false then txt := txt || 'el bucket es público; '; end if;
       if r.file_size_limit is distinct from 307200 then txt := txt || 'el tope es ' || coalesce(r.file_size_limit::text, 'null') || '; '; end if;
-      if r.allowed_mime_types is distinct from array['image/webp'] then
+      if r.allowed_mime_types is distinct from array['image/webp', 'image/png', 'image/jpeg'] then
         txt := txt || 'tipos ' || coalesce(r.allowed_mime_types::text, 'cualquiera') || '; ';
       end if;
     end if;
@@ -204,7 +204,7 @@ begin
       txt := txt || 'hay otras policies en storage.objects (revisar que no abran este bucket); ';
     end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[1] := case when txt = '' then 'Privado, 307200 bytes, sólo image/webp; policies ver (select), subir (insert) y reemplazar (update), sólo authenticated; sin delete.' else txt end;
+    detalles[1] := case when txt = '' then 'Privado, 307200 bytes, sólo image/webp, image/png e image/jpeg; policies ver (select), subir (insert) y reemplazar (update), sólo authenticated; sin delete.' else txt end;
 
 
     /* ---------- 2: errores con código ---------- */
@@ -274,8 +274,9 @@ begin
     exception when others then
       txt := txt || 'no pudo subir su archivo: ' || sqlerrm || '; ';
     end;
-    foreach v_detalle in array array[v_ruta_b, v_ruta_x, v_club::text || '/' || gen_random_uuid()::text || '.webp',
-                                     v_club::text || '/' || v_a::text || '.jpg', 'otra/' || v_a::text || '.webp'] loop
+    foreach v_detalle in array array[v_ruta_b, v_ruta_x, v_club::text || '/' || gen_random_uuid()::text,
+                                     v_club::text || '/' || v_a::text || '.jpg', v_club::text || '/' || v_a::text || '.webp',
+                                     'otra/' || v_a::text] loop
       begin
         insert into storage.objects (bucket_id, name, owner_id) values ('fotos-de-carta', v_detalle, v_ka::text);
         txt := txt || 'escribió en ' || v_detalle || '; ';
@@ -303,7 +304,7 @@ begin
       txt := txt || 'el archivo de A quedó tocado; ';
     end if;
     estados[3] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[3] := case when txt = '' then 'ruta <club>/<jugador>.webp, próximo cambio a 180 días, ventana de 15 minutos, idempotente; no escribe la de B ni la de X, ni otra ruta, extensión o carpeta; X no pisa la de A.' else txt end;
+    detalles[3] := case when txt = '' then 'ruta <club>/<jugador> sin extensión, próximo cambio a 180 días, ventana de 15 minutos, idempotente; no escribe la de B ni la de X, ni otra ruta, extensión o carpeta; X no pisa la de A.' else txt end;
 
 
     /* ---------- 4: quién la ve ---------- */
@@ -597,14 +598,14 @@ begin
     select string_agg(
              case when p.ruta = v_huerfana then 'huerfana'
                   when p.ruta = v_ruta_d then 'D'
-                  when p.ruta = v_club::text || '/' || v_e::text || '.webp' then 'E'
-                  when p.ruta = v_club::text || '/' || v_g::text || '.webp' then 'G'
+                  when p.ruta = v_club::text || '/' || v_e::text then 'E'
+                  when p.ruta = v_club::text || '/' || v_g::text then 'G'
                   when p.ruta = v_ruta_a then 'A'
                   when p.ruta = v_ruta_b then 'B'
                   else 'otra' end || ':' || p.motivo, ',') into v_detalle
     from fotos_de_carta_para_borrar() p
     where p.ruta in (v_huerfana, v_ruta_a, v_ruta_b, v_ruta_d,
-                     v_club::text || '/' || v_e::text || '.webp', v_club::text || '/' || v_g::text || '.webp');
+                     v_club::text || '/' || v_e::text, v_club::text || '/' || v_g::text);
     select string_agg(x, ',' order by x) into v_detalle
     from unnest(string_to_array(v_detalle, ',')) as x;
     -- A: sacada (caso 7); D: dejó el club; E: sacada; G: reemplazada; la huérfana sin ficha; B vigente, no.
@@ -732,11 +733,11 @@ begin
                where (select array_agg(k order by k) from jsonb_object_keys(e) k) is distinct from array['jugadorId', 'tieneFoto']) then
       txt := txt || 'devuelve algo más que jugadorId y tieneFoto; ';
     end if;
-    if position('.webp' in coalesce(v_res::text, '')) > 0 then txt := txt || 'devuelve la ruta; '; end if;
+    if position(v_club::text || '/' in coalesce(v_res::text, '')) > 0 then txt := txt || 'devuelve la ruta; '; end if;
     -- Lo mismo que el profe puede leer en storage.objects con las policies de 0074.
     for r in select (e->>'jugadorId')::uuid as j, (e->>'tieneFoto')::boolean as t from jsonb_array_elements(v_res) e loop
       select count(*) into n from storage.objects
-      where bucket_id = 'fotos-de-carta' and name = v_club::text || '/' || r.j::text || '.webp';
+      where bucket_id = 'fotos-de-carta' and name = v_club::text || '/' || r.j::text;
       if (n = 1) is distinct from r.t then
         txt := txt || 'para ' || r.j || ' dice ' || r.t || ' y el profe ve ' || n || ' archivos; ';
       end if;

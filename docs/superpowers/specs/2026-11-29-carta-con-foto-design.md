@@ -20,14 +20,14 @@ Hoy es un rectángulo oscuro con un círculo de iniciales. Pasa a:
 - **Quién**: la sube el jugador desde su Vitrina. El profe del plantel la ve y puede **sacarla** (si no corresponde); no la sube ni la cambia. El coordinador puro no la ve (como el resto de lo individual). Nunca aparece en el portal público.
 - **Cada cuánto**: la primera, cuando quiera. Después, **una vez cada 180 días** (la carta acompaña al chico mientras está en el club, sin volverse un juego diario). Si el profe la saca, puede subir otra en el momento. La base hace cumplir el plazo, no la interfaz.
 - **Dónde se guarda: Supabase Storage**, no Drive. Drive es la carpeta de la coordinación con DNIs y fichas: servir de ahí la foto de una carta obligaría a dar permisos sobre esa carpeta o a hacerla pública, y es lento para cargar en cada apertura de la Vitrina. Storage queda al lado de la base, con RLS por fila y enlaces firmados que vencen. Lo que llega por los formularios a Drive sigue igual y no entra a Semillero.
-  - Bucket privado `fotos-de-carta`, ruta `<club_id>/<jugador_id>.webp`, tope 300 KB, sólo `image/webp`.
+  - Bucket privado `fotos-de-carta`, ruta `<club_id>/<jugador_id>`, tope 300 KB, `image/webp` (y desde 0076 también PNG y JPEG, para Safari: ver `docs/decisiones/recorte-de-foto.md`).
   - Tabla `foto_de_carta` (una fila por jugador: ruta, `subida_en`, quién la sacó y cuándo). Sin escritura directa: `subir_mi_foto()` y `sacar_foto_de_carta(p_jugador_id)`, security definer, con el plazo y los roles adentro. Las policies de `storage.objects` leen esa tabla.
   - Lectura: enlace firmado de 1 hora; el celular lo cachea mientras dure.
 - **En el celular, antes de subir**:
   1. Elegir foto (galería o cámara).
   2. **Quitar el fondo en el teléfono** (la foto no pasa por ningún servicio externo). La herramienta sale de la task 12.
   3. Encuadrar: zoom y arrastre, con la carta de fondo como vista previa.
-  4. Re-codificar con canvas a webp de 600 px de alto: así se van los metadatos (EXIF, ubicación GPS).
+  4. Re-codificar con canvas a webp de 600 px de alto (PNG o JPEG donde no hay webp): así se van los metadatos (EXIF, ubicación GPS).
   5. Confirmar: «La vas a poder cambiar de nuevo el 28/05».
   - Si el recorte falla o tarda, la foto sigue sin recortar (encuadrada con un fundido hacia abajo). Nunca se pierde lo elegido.
 - **Recorte (task 12, se decide antes de escribir código)**: probar las opciones en el navegador con fotos de adultos de stock con licencia (nunca fotos de chicos reales): licencia compatible con el repo público, modelo servido desde nuestro dominio, peso del modelo, tiempo en un celular de gama media, calidad del borde en pelo y manos. Candidatas: segmentador de MediaPipe (Apache 2.0), `@imgly/background-removal` (AGPL: ojo), `@unbg/browser-sdk` (MIT, el modelo con otra licencia), `rembg-webgpu`. Sale `docs/decisiones/recorte-de-foto.md` y el pedido del paquete a Tomás (nombre, versión, para qué; regla de `web/.npmrc`: dos semanas publicado, sin scripts de instalación). **Sin el sí de Tomás no se instala nada**: la task 14 espera.

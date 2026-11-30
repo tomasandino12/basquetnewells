@@ -13,8 +13,14 @@ export const DIAS_ENTRE_CAMBIOS = 180;
 export const TOPE_KB = 300;
 export const TOPE_BYTES = TOPE_KB * 1024;
 
-/** El único tipo que acepta el bucket: la foto se re-codifica en el celular, y así se van los metadatos. */
+/** El tipo preferido: la foto se re-codifica en el celular (así se van los metadatos) y webp es el que menos pesa. */
 export const TIPO_DE_FOTO = 'image/webp';
+
+/**
+ * Los tipos que acepta el bucket (0076). Safari no codifica webp desde un canvas: ahí se usa PNG si la foto tiene
+ * el fondo quitado (JPEG no tiene transparencia) y JPEG si no. Los tres salen de un canvas, sin metadatos.
+ */
+export const TIPOS_DE_FOTO = Object.freeze([TIPO_DE_FOTO, 'image/png', 'image/jpeg']);
 
 /** El bucket privado de Supabase Storage. */
 export const BUCKET_DE_FOTOS = 'fotos-de-carta';
@@ -44,9 +50,12 @@ function comoFecha(valor) {
   return Number.isNaN(fecha.getTime()) ? null : fecha;
 }
 
-/** La ruta del archivo en el bucket: la misma que la columna generada `foto_de_carta.ruta`. */
+/**
+ * La ruta del archivo en el bucket: la misma que la columna generada `foto_de_carta.ruta`. Sin extensión (0076): el
+ * formato lo dice el content-type del archivo, así cambiar de celular no deja otro archivo con otro nombre.
+ */
 export function rutaDeFoto(clubId, jugadorId) {
-  return `${clubId}/${jugadorId}.webp`;
+  return `${clubId}/${jugadorId}`;
 }
 
 /**
@@ -103,12 +112,12 @@ export function diaDelProximoCambioSiSubeAhora(ahora) {
 }
 
 /**
- * Si un archivo (ya re-codificado en el celular) puede subirse: sólo TIPO_DE_FOTO, no vacío y hasta TOPE_BYTES.
+ * Si un archivo (ya re-codificado en el celular) puede subirse: uno de TIPOS_DE_FOTO, no vacío y hasta TOPE_BYTES.
  * Devuelve null si está bien o el motivo (`TIPO`, `VACIA`, `PESADA`). Es el mismo control que hace el bucket, para
  * avisar antes de gastar una subida.
  */
 export function motivoDeRechazoDelArchivo(archivo) {
-  if (!archivo || archivo.type !== TIPO_DE_FOTO) return 'TIPO';
+  if (!archivo || !TIPOS_DE_FOTO.includes(archivo.type)) return 'TIPO';
   if (!(archivo.size > 0)) return 'VACIA';
   if (archivo.size > TOPE_BYTES) return 'PESADA';
   return null;

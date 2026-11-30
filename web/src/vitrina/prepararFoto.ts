@@ -1,4 +1,5 @@
-// Preparar la foto en el celular, antes de subirla: abrirla, dibujar el encuadre y re-codificarla a webp. Pasar la
+// Preparar la foto en el celular, antes de subirla: abrirla, dibujar el encuadre y re-codificarla (webp; PNG o JPEG
+// donde el navegador no sabe webp, como Safari). Pasar la
 // foto por un canvas y volver a codificarla es lo que borra los metadatos de la original (EXIF, ubicación GPS,
 // fecha, modelo del celular): el archivo que sale es una imagen nueva que sólo tiene los puntos del encuadre.
 import { TOPE_BYTES, TIPO_DE_FOTO } from '@datos/fotoDeCarta.js';
@@ -10,9 +11,12 @@ export const LADO_MAXIMO = 1024;
 export const ALTOS_DE_FOTO = [600, 480, 360] as const;
 export const CALIDADES = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4] as const;
 
-/** La foto no se pudo abrir, o el celular no sabe codificar webp. El código va en `message`. */
+/** Los formatos con que puede salir la foto (TIPOS_DE_FOTO de @datos/fotoDeCarta.js, los que acepta el bucket). */
+export type TipoDeFoto = 'image/webp' | 'image/png' | 'image/jpeg';
+
+/** La foto no se pudo abrir, o el celular no codificó el formato pedido. El código va en `message`. */
 export class FotoNoPreparada extends Error {
-  constructor(readonly motivo: 'ILEGIBLE' | 'SIN_WEBP' | 'PESADA' | 'SIN_CANVAS') {
+  constructor(readonly motivo: 'ILEGIBLE' | 'SIN_FORMATO' | 'PESADA' | 'SIN_CANVAS') {
     super(motivo);
   }
 }
@@ -30,8 +34,8 @@ function aBlob(canvas: HTMLCanvasElement, tipo: string, calidad: number): Promis
 let sabeWebp: Promise<boolean> | null = null;
 
 /**
- * Si este navegador codifica webp en un canvas. Si no, `toBlob` devuelve otro formato en silencio y el bucket (sólo
- * webp) rechazaría la foto: se avisa antes de gastar tiempo y datos.
+ * Si este navegador codifica webp en un canvas. Safari no: `toBlob` devuelve PNG en silencio. Se pregunta una vez y
+ * `tipoParaSubir` elige otro formato.
  */
 export function puedeCodificarWebp(): Promise<boolean> {
   sabeWebp ??= (async () => {
@@ -41,6 +45,15 @@ export function puedeCodificarWebp(): Promise<boolean> {
     return (await aBlob(prueba, TIPO_DE_FOTO, 0.8))?.type === TIPO_DE_FOTO;
   })().catch(() => false);
   return sabeWebp;
+}
+
+/**
+ * El formato con que se codifica la foto: webp si el navegador sabe; si no, PNG cuando la foto tiene el fondo quitado
+ * (JPEG no tiene transparencia y el fondo saldría negro) y JPEG cuando no (pesa mucho menos que PNG con una foto).
+ */
+export async function tipoParaSubir(conTransparencia: boolean): Promise<TipoDeFoto> {
+  if (await puedeCodificarWebp()) return 'image/webp';
+  return conTransparencia ? 'image/png' : 'image/jpeg';
 }
 
 /** Sólo para las pruebas: olvida si el navegador sabía codificar webp. */
@@ -86,30 +99,33 @@ export function dibujarEncuadre(destino: HTMLCanvasElement, foto: HTMLCanvasElem
 }
 
 /** Una vista chica del encuadre, para mostrarla en la carta mientras el chico lo mueve. Es descartable. */
-export async function vistaDelEncuadre(foto: HTMLCanvasElement, encuadre: Encuadre, alto = 360): Promise<Blob> {
+export async function vistaDelEncuadre(foto: HTMLCanvasElement, encuadre: Encuadre, alto = 360, tipo: TipoDeFoto = 'image/png'): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.height = alto;
   canvas.width = Math.round(alto * ASPECTO_DE_LA_FOTO);
   dibujarEncuadre(canvas, foto, encuadre);
-  const blob = await aBlob(canvas, TIPO_DE_FOTO, 0.8);
-  if (!blob) throw new FotoNoPreparada('SIN_WEBP');
+  // PNG por defecto: lo sabe todo navegador, guarda la transparencia, y esta vista no se sube.
+  const blob = await aBlob(canvas, tipo, 0.8);
+  if (!blob) throw new FotoNoPreparada('SIN_FORMATO');
   return blob;
 }
 
 /**
- * La foto final: el encuadre dibujado en un canvas de 600 puntos de alto y codificado a webp, probando calidades
- * más bajas (y después alturas menores) hasta que entre en TOPE_BYTES. Lo que sale no lleva ningún dato de la
- * original. Lanza `FotoNoPreparada` si el celular no codifica webp o no hay forma de que entre en el tope.
+ * La foto final: el encuadre dibujado en un canvas de 600 puntos de alto y codificado en `tipo` (webp por defecto),
+ * probando calidades más bajas (y después alturas menores) hasta que entre en TOPE_BYTES. PNG no tiene calidad: sólo
+ * baja la altura. Lo que sale no lleva ningún dato de la original. Lanza `FotoNoPreparada` si el celular no codifica
+ * ese formato o no hay forma de que entre en el tope.
  */
-export async function codificarFoto(foto: HTMLCanvasElement, encuadre: Encuadre): Promise<Blob> {
+export async function codificarFoto(foto: HTMLCanvasElement, encuadre: Encuadre, tipo: TipoDeFoto = TIPO_DE_FOTO): Promise<Blob> {
+  const calidades = tipo === 'image/png' ? [1] : CALIDADES;
   for (const alto of ALTOS_DE_FOTO) {
     const canvas = document.createElement('canvas');
     canvas.height = alto;
     canvas.width = Math.round(alto * ASPECTO_DE_LA_FOTO);
     dibujarEncuadre(canvas, foto, encuadre);
-    for (const calidad of CALIDADES) {
-      const blob = await aBlob(canvas, TIPO_DE_FOTO, calidad);
-      if (!blob || blob.type !== TIPO_DE_FOTO) throw new FotoNoPreparada('SIN_WEBP');
+    for (const calidad of calidades) {
+      const blob = await aBlob(canvas, tipo, calidad);
+      if (!blob || blob.type !== tipo) throw new FotoNoPreparada('SIN_FORMATO');
       if (blob.size <= TOPE_BYTES) return blob;
     }
   }

@@ -7,7 +7,7 @@ menor: esta guía es para que no quede ningún archivo que ya no tenga que estar
 ## Dónde está cada cosa
 
 - **El archivo**: Supabase Storage, bucket **privado** `fotos-de-carta`, en
-  `<club_id>/<jugador_id>.webp` (webp, hasta 300 KB). No tiene URL pública: la
+  `<club_id>/<jugador_id>` (sin extensión desde 0076: webp, o PNG/JPEG si el celular no sabe webp; hasta 300 KB). No tiene URL pública: la
   app pide un enlace firmado que vence en 1 hora.
 - **La fila**: `foto_de_carta` (una por jugador): cuándo la subió y, si el profe
   la sacó, quién y cuándo.

@@ -1,11 +1,11 @@
 // La foto de la carta de la Vitrina (migraciones 0074 y 0075). Se importa a través de src/data/repositorio.js.
 //
-// El archivo vive en el bucket privado `fotos-de-carta` de Supabase Storage, en `<club>/<jugador>.webp`. Las reglas
+// El archivo vive en el bucket privado `fotos-de-carta` de Supabase Storage, en `<club>/<jugador>` (sin extensión: 0076). Las reglas
 // (el plazo de 180 días, quién sube, quién ve, quién saca) las hace cumplir la base: acá sólo se llama y se traduce.
-// La foto llega ya recortada, encuadrada y re-codificada a webp en el celular del chico (web/src/vitrina/SubirFoto):
+// La foto llega ya recortada, encuadrada y re-codificada a webp (o PNG/JPEG si el navegador no sabe webp) en el celular del chico (web/src/vitrina/SubirFoto):
 // este módulo nunca ve la original ni la manda a ningún servicio de terceros.
 import { obtenerCliente } from '../cliente.js';
-import { BUCKET_DE_FOTOS, ERRORES_DE_SUBIDA, TIPO_DE_FOTO, motivoDeRechazoDelArchivo, rutaDeFoto } from '../fotoDeCarta.js';
+import { BUCKET_DE_FOTOS, ERRORES_DE_SUBIDA, motivoDeRechazoDelArchivo, rutaDeFoto } from '../fotoDeCarta.js';
 
 /** Segundos que dura el enlace firmado con el que se muestra una foto (1 hora, como dice la política de privacidad). */
 export const SEGUNDOS_DEL_ENLACE = 60 * 60;
@@ -48,7 +48,7 @@ function errorDeSubida(error) {
 }
 
 /**
- * Sube la foto del propio jugador. `archivo` es el Blob que salió del canvas del celular (webp, hasta 300 KB): se
+ * Sube la foto del propio jugador. `archivo` es el Blob que salió del canvas del celular (webp, PNG o JPEG, hasta 300 KB): se
  * revisa antes de gastar nada. En dos pasos, como los pide la base: `subir_mi_foto()` chequea el plazo y abre un
  * lugar de 15 minutos; después el archivo va a su ruta (con upsert, por si hace falta reintentar).
  *
@@ -68,7 +68,7 @@ export async function subirMiFoto(archivo) {
 
   const { error: errorDeArchivo } = await cliente.storage
     .from(BUCKET_DE_FOTOS)
-    .upload(data.ruta, archivo, { contentType: TIPO_DE_FOTO, upsert: true });
+    .upload(data.ruta, archivo, { contentType: archivo.type, upsert: true });
   if (errorDeArchivo) throw errorDeArchivo;
 
   return { subidaEn: data.subidaEn, proximoCambio: data.proximoCambio };

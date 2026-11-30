@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TOPE_BYTES } from '@datos/fotoDeCarta.js';
 import { ASPECTO_DE_LA_FOTO, encuadreInicial } from './encuadre';
 import { instalarCanvasFalso, type CanvasFalso } from './canvasDePrueba';
-import { ALTOS_DE_FOTO, CALIDADES, LADO_MAXIMO, abrirFoto, codificarFoto, olvidarSoporteDeWebp, puedeCodificarWebp } from './prepararFoto';
+import { ALTOS_DE_FOTO, CALIDADES, LADO_MAXIMO, abrirFoto, codificarFoto, olvidarSoporteDeWebp, puedeCodificarWebp, tipoParaSubir } from './prepararFoto';
 
 let falso: CanvasFalso;
 afterEach(() => {
@@ -53,12 +53,38 @@ describe('preparar la foto en el celular', () => {
   });
 
   it('un navegador que no codifica webp devuelve otro formato en silencio: se detecta, antes y después', async () => {
-    falso = instalarCanvasFalso({ tipo: 'image/png' });
+    falso = instalarCanvasFalso({ sinWebp: true });
     expect(await puedeCodificarWebp()).toBe(false);
-    await expect(codificarFoto(fotoDe(768, 1024), encuadreInicial({ ancho: 768, alto: 1024 }, ASPECTO_DE_LA_FOTO))).rejects.toMatchObject({ message: 'SIN_WEBP' });
+    await expect(codificarFoto(fotoDe(768, 1024), encuadreInicial({ ancho: 768, alto: 1024 }, ASPECTO_DE_LA_FOTO))).rejects.toMatchObject({ message: 'SIN_FORMATO' });
     falso.restaurar();
     olvidarSoporteDeWebp();
     falso = instalarCanvasFalso();
     expect(await puedeCodificarWebp()).toBe(true);
+  });
+
+  it('sin webp (Safari) usa PNG si la foto tiene el fondo quitado y JPEG si no; con webp, siempre webp', async () => {
+    falso = instalarCanvasFalso({ sinWebp: true });
+    expect(await tipoParaSubir(true)).toBe('image/png');
+    expect(await tipoParaSubir(false)).toBe('image/jpeg');
+    falso.restaurar();
+    olvidarSoporteDeWebp();
+    falso = instalarCanvasFalso();
+    expect(await tipoParaSubir(true)).toBe('image/webp');
+    expect(await tipoParaSubir(false)).toBe('image/webp');
+  });
+
+  it('PNG no tiene calidad: sólo baja la altura hasta que entra en el tope', async () => {
+    // Pesa de más a 600 y entra a 480.
+    falso = instalarCanvasFalso({ sinWebp: true, peso: (_ancho, alto) => (alto > 480 ? TOPE_BYTES + 1 : TOPE_BYTES) });
+    const blob = await codificarFoto(fotoDe(768, 1024), encuadreInicial({ ancho: 768, alto: 1024 }, ASPECTO_DE_LA_FOTO), 'image/png');
+    expect(blob.type).toBe('image/png');
+    expect(falso.codificaciones.map((c) => [c.tipo, c.alto])).toEqual([['image/png', 600], ['image/png', 480]]);
+  });
+
+  it('JPEG prueba calidades como webp y sale como JPEG', async () => {
+    falso = instalarCanvasFalso({ sinWebp: true });
+    const blob = await codificarFoto(fotoDe(768, 1024), encuadreInicial({ ancho: 768, alto: 1024 }, ASPECTO_DE_LA_FOTO), 'image/jpeg');
+    expect(blob.type).toBe('image/jpeg');
+    expect(falso.codificaciones[0]).toMatchObject({ tipo: 'image/jpeg', calidad: CALIDADES[0], alto: 600 });
   });
 });

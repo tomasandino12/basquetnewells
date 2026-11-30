@@ -9,7 +9,7 @@ import { CartaDeJugador } from './CartaDeJugador';
 import type { JugadorDeCarta } from './datosDePrueba';
 import { ASPECTO_DE_LA_FOTO, ZOOM_MAX, ZOOM_MIN, arrastrar, conZoom, encuadreInicial, type Encuadre } from './encuadre';
 import { FOTO_EN_CARTA } from './lienzo';
-import { abrirFoto, codificarFoto, puedeCodificarWebp, vistaDelEncuadre } from './prepararFoto';
+import { abrirFoto, codificarFoto, tipoParaSubir, vistaDelEncuadre } from './prepararFoto';
 import { useUrlDeBlob } from './useUrlDeBlob';
 
 /** Pasado este tiempo sin terminar de recortar, la foto sigue sin recortar (el chico no se queda esperando). */
@@ -40,7 +40,7 @@ export function mensajeDeSubida(e: unknown): string {
     [/FOTO_EN_PLAZO/, fecha ? `Todavía no podés cambiar tu foto: la podés cambiar desde el ${fecha}.` : 'Todavía no podés cambiar tu foto: pasaron menos de 180 días desde el último cambio.'],
     [/FUERA_DEL_CLUB/, 'Ya no estás en ninguna categoría del club, así que no podés subir una foto.'],
     [/SIN_CUENTA/, 'Tu cuenta no es de jugador: no podés subir una foto.'],
-    [/SIN_WEBP/, 'Tu navegador no puede preparar la foto. Probá desde otro navegador o celular.'],
+    [/SIN_FORMATO/, 'Tu navegador no puede preparar la foto. Probá desde otro navegador o celular.'],
     [/PESADA/, 'La foto quedó demasiado pesada. Probá con otra.'],
     [/TIPO|VACIA|ILEGIBLE|SIN_CANVAS/, 'No pudimos preparar esa foto. Probá con otra.'],
   ]);
@@ -56,7 +56,6 @@ const esperar = (ms: number) => new Promise<null>((resolver) => setTimeout(() =>
 export default function SubirFoto({ jugadorId, jugador, edicion = null, alTerminar, ahora = () => new Date() }: Props) {
   const subir = useSubirMiFoto(jugadorId);
   const [fase, setFase] = useState<Fase>('elegir');
-  const [webpOk, setWebpOk] = useState<boolean | null>(null);
   const [progreso, setProgreso] = useState<number | null>(null);
   const [foto, setFoto] = useState<HTMLCanvasElement | null>(null);
   const [sinRecorte, setSinRecorte] = useState(false);
@@ -74,9 +73,6 @@ export default function SubirFoto({ jugadorId, jugador, edicion = null, alTermin
     return () => {
       montado.current = false;
     };
-  }, []);
-  useEffect(() => {
-    void puedeCodificarWebp().then((ok) => montado.current && setWebpOk(ok));
   }, []);
 
   const medidas = foto ? { ancho: foto.width, alto: foto.height } : null;
@@ -147,7 +143,8 @@ export default function SubirFoto({ jugadorId, jugador, edicion = null, alTermin
     setFase('subiendo');
     try {
       // Una imagen nueva, dibujada en un canvas: no lleva nada de la original (EXIF, ubicación, fecha).
-      const archivo = await codificarFoto(foto, encuadre);
+      // webp si el navegador sabe; si no (Safari), PNG con el fondo quitado y JPEG sin quitar.
+      const archivo = await codificarFoto(foto, encuadre, await tipoParaSubir(!sinRecorte));
       const resultado = await subir.mutateAsync(archivo);
       if (!montado.current) return;
       setProximoCambio(resultado.proximoCambio);
@@ -195,27 +192,20 @@ export default function SubirFoto({ jugadorId, jugador, edicion = null, alTermin
             <li>Se prepara en tu celular: la foto original no sale de ahí. Lo que se sube es una copia más chica, sin la fecha ni la ubicación de la cámara.</li>
             <li>Después de subirla, la podés cambiar una vez cada 180 días.</li>
           </ul>
-          {webpOk === false ? (
-            <Aviso tono="error" titulo="Este navegador no puede preparar la foto">
-              Probá desde otro navegador u otro celular, y avisale a tu profe si te sigue pasando.
-            </Aviso>
-          ) : (
-            <label className={`${claseBoton()} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tinta`}>
-              Elegir una foto
-              <input
-                type="file"
-                accept="image/*"
-                aria-label="Elegir una foto"
-                className="sr-only"
-                disabled={webpOk === null}
-                onChange={(e) => {
-                  const archivo = e.target.files?.[0];
-                  e.target.value = '';
-                  void alElegir(archivo);
-                }}
-              />
-            </label>
-          )}
+          <label className={`${claseBoton()} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tinta`}>
+            Elegir una foto
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Elegir una foto"
+              className="sr-only"
+              onChange={(e) => {
+                const archivo = e.target.files?.[0];
+                e.target.value = '';
+                void alElegir(archivo);
+              }}
+            />
+          </label>
           {error && <Aviso tono="error" titulo="No pudimos usar esa foto">{error}</Aviso>}
           <Boton variante="contorno" onClick={alTerminar}>Ahora no</Boton>
         </>

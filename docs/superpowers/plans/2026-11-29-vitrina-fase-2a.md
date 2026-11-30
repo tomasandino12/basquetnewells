@@ -22,6 +22,7 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 13b | Migración 0075: `mi_foto_de_carta` y `fotos_del_plantel` | Opus | hecha |
 | 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | hecha |
 | 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | hecha |
+| 16 | Migración 0076: PNG y JPEG para Safari, ruta sin extensión | Opus | hecha |
 
 ## Task 1 — `carta.js` progresiva
 - **Archivos:** `src/data/carta.js`, `tests/carta.test.js`; nuevo `tests/fixtures/sintetico/carta-semanas.json` (un jugador sintético con 12 semanas de datos y el resultado esperado semana a semana); `web/src/vitrina/rareza.ts` y `rareza.test.ts`.

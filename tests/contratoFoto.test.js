@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  BUCKET_DE_FOTOS, DIAS_ENTRE_CAMBIOS, ERRORES_DE_SACAR, ERRORES_DE_SUBIDA, MINUTOS_PARA_SUBIR, TIPO_DE_FOTO,
+  BUCKET_DE_FOTOS, DIAS_ENTRE_CAMBIOS, ERRORES_DE_SACAR, ERRORES_DE_SUBIDA, MINUTOS_PARA_SUBIR, TIPO_DE_FOTO, TIPOS_DE_FOTO,
   TOPE_BYTES, TOPE_KB, rutaDeFoto,
 } from '../src/data/fotoDeCarta.js';
 
@@ -17,6 +17,8 @@ import {
 
 const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
 const sql = leer('supabase/migrations/0074_foto_de_carta.sql').replace(/--[^\n]*/g, '');
+// 0076 cambia los tipos del bucket y la ruta (sin extensión): manda sobre lo que dice 0074.
+const sql76 = leer('supabase/migrations/0076_foto_de_carta_formatos.sql').replace(/--[^\n]*/g, '');
 const verificacion = leer('tests/verificarFoto.sql');
 
 /** El cuerpo de `create [or replace] function nombre(`, hasta el `$fn$;` que lo cierra. */
@@ -85,7 +87,7 @@ test('contratoFoto: "tiene foto" (0075) pide lo mismo que ver el archivo en 0074
   assert.match(cuerpo, new RegExp(`o\\.bucket_id = '${BUCKET_DE_FOTOS}'`));
 });
 
-test('contratoFoto: el bucket es privado, con el tope de TOPE_KB (300) y sólo TIPO_DE_FOTO', () => {
+test('contratoFoto: el bucket es privado, con el tope de TOPE_KB (300); 0074 lo abrió sólo a TIPO_DE_FOTO', () => {
   assert.equal(TOPE_KB, 300);
   const bucket = insertDelBucket();
   assert.equal(bucket.id, `'${BUCKET_DE_FOTOS}'`);
@@ -96,6 +98,19 @@ test('contratoFoto: el bucket es privado, con el tope de TOPE_KB (300) y sólo T
   assert.equal(Number(tope[1]), TOPE_KB);
   assert.equal(Number(tope[1]) * 1024, TOPE_BYTES);
   assert.equal(bucket.allowed_mime_types, `array['${TIPO_DE_FOTO}']`);
+});
+
+const listaSql = (tipos) => `array[${tipos.map((t) => `'${t}'`).join(', ')}]`;
+
+test('contratoFoto: 0076 deja el bucket en TIPOS_DE_FOTO (webp primero) sin tocar el tope ni la privacidad', () => {
+  assert.equal(TIPOS_DE_FOTO[0], TIPO_DE_FOTO);
+  assert.deepEqual([...TIPOS_DE_FOTO].sort(), ['image/jpeg', 'image/png', 'image/webp']);
+  const m = sql76.match(/update storage\.buckets\s+set allowed_mime_types = (array\[[^\]]+\])\s+where id = '([^']+)';/);
+  assert.ok(m, 'no encontré el update del bucket en 0076');
+  assert.equal(m[1], listaSql(TIPOS_DE_FOTO));
+  assert.equal(m[2], BUCKET_DE_FOTOS);
+  assert.doesNotMatch(sql76, /file_size_limit|public\s*=/);
+  assert.doesNotMatch(sql76, /create\s+policy|grant\s/i);
 });
 
 test('contratoFoto: todas las referencias al bucket son BUCKET_DE_FOTOS', () => {
@@ -109,9 +124,10 @@ test('contratoFoto: la ventana para subir es MINUTOS_PARA_SUBIR', () => {
   assert.match(cuerpoDe('sellar_foto_de_carta'), /make_interval\(mins => c_minutos_para_subir\)/);
 });
 
-test('contratoFoto: la ruta generada es la de rutaDeFoto', () => {
+test('contratoFoto: la ruta generada (sin extensión desde 0076) es la de rutaDeFoto', () => {
   assert.match(sql, /ruta text generated always as \(club_id::text \|\| '\/' \|\| jugador_id::text \|\| '\.webp'\) stored/);
-  assert.equal(rutaDeFoto('C', 'J'), 'C/J.webp');
+  assert.match(sql76, /alter column ruta set expression as \(club_id::text \|\| '\/' \|\| jugador_id::text\);/);
+  assert.equal(rutaDeFoto('C', 'J'), 'C/J');
 });
 
 test('contratoFoto: subir_mi_foto y sacar_foto_de_carta levantan los códigos de fotoDeCarta.js', () => {
@@ -149,5 +165,6 @@ test('contratoFoto: verificarFoto.sql espera el mismo tope, plazo y ventana', ()
   assert.match(verificacion, new RegExp(`file_size_limit is distinct from ${TOPE_BYTES}\\b`));
   assert.match(verificacion, new RegExp(`now\\(\\) \\+ interval '${DIAS_ENTRE_CAMBIOS} days'`));
   assert.match(verificacion, new RegExp(`now\\(\\) \\+ interval '${MINUTOS_PARA_SUBIR} minutes'`));
-  assert.match(verificacion, new RegExp(`array\\['${TIPO_DE_FOTO}'\\]`));
+  assert.ok(verificacion.includes(listaSql(TIPOS_DE_FOTO)), 'verificarFoto.sql no espera los tipos de TIPOS_DE_FOTO');
+  assert.doesNotMatch(verificacion, /\|\| '\.webp'\s*;/, 'verificarFoto.sql todavía arma rutas con .webp');
 });

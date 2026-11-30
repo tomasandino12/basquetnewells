@@ -47,8 +47,8 @@ test('fotoDeCarta: plazo: sin la hora actual no adivina', () => {
   assert.throws(() => puedeCambiar({ subidaEn: subida, sacada: false }, null), TypeError);
 });
 
-test('fotoDeCarta: la ruta es <club>/<jugador>.webp', () => {
-  assert.equal(rutaDeFoto('c1', 'j1'), 'c1/j1.webp');
+test('fotoDeCarta: la ruta es <club>/<jugador>, sin extensión', () => {
+  assert.equal(rutaDeFoto('c1', 'j1'), 'c1/j1');
 });
 
 test('fotoDeCarta: el día de Argentina de un instante (la base lo cuenta en esa zona)', () => {
@@ -73,12 +73,15 @@ test('fotoDeCarta: si sube hoy, la próxima vez es dentro de 180 días (en fecha
   assert.equal(diaYMes(diaDelProximoCambioSiSubeAhora('2026-11-29T15:00:00.000Z')), '28/05');
 });
 
-test('fotoDeCarta: el archivo tiene que ser webp, no vacío y de hasta 300 KB', () => {
+test('fotoDeCarta: el archivo tiene que ser webp, PNG o JPEG, no vacío y de hasta 300 KB', () => {
   const ok = { type: 'image/webp', size: TOPE_BYTES };
   assert.equal(motivoDeRechazoDelArchivo(ok), null);
   assert.equal(motivoDeRechazoDelArchivo({ ...ok, size: TOPE_BYTES + 1 }), 'PESADA');
   assert.equal(motivoDeRechazoDelArchivo({ ...ok, size: 0 }), 'VACIA');
-  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/jpeg' }), 'TIPO');
-  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/png' }), 'TIPO');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/jpeg' }), null);
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/png' }), null);
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/heic' }), 'TIPO');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/gif' }), 'TIPO');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: '' }), 'TIPO');
   assert.equal(motivoDeRechazoDelArchivo(null), 'TIPO');
 });

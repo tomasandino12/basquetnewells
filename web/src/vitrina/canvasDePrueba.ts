@@ -15,13 +15,15 @@ export interface CanvasFalso {
 interface Opciones {
   /** Cuánto pesa el archivo que sale para ese canvas y esa calidad. Por defecto, 40 KB. */
   peso?: (ancho: number, alto: number, calidad: number) => number;
-  /** El tipo que devuelve toBlob; un navegador sin webp devuelve image/png. */
+  /** El tipo que devuelve toBlob, sea cual sea el pedido. */
   tipo?: string;
+  /** Como Safari: si se pide webp devuelve image/png en silencio; PNG y JPEG salen como se piden. */
+  sinWebp?: boolean;
   /** El tamaño de la foto que «decodifica» el Image de mentira. */
   foto?: { ancho: number; alto: number };
 }
 
-export function instalarCanvasFalso({ peso = () => 40 * 1024, tipo, foto = { ancho: 1500, alto: 2000 } }: Opciones = {}): CanvasFalso {
+export function instalarCanvasFalso({ peso = () => 40 * 1024, tipo, sinWebp = false, foto = { ancho: 1500, alto: 2000 } }: Opciones = {}): CanvasFalso {
   const falso: CanvasFalso = { dibujos: [], codificaciones: [], direcciones: [], restaurar: () => {} };
   const contexto = {
     drawImage: (...args: unknown[]) => falso.dibujos.push(args),
@@ -36,7 +38,8 @@ export function instalarCanvasFalso({ peso = () => 40 * 1024, tipo, foto = { anc
   const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback, tipoPedido?: string, calidad?: number) {
     falso.codificaciones.push({ tipo: tipoPedido ?? 'image/png', calidad: calidad ?? 1, ancho: this.width, alto: this.height });
     const bytes = new Uint8Array(peso(this.width, this.height, calidad ?? 1)).fill(7);
-    cb(new Blob([bytes], { type: tipo ?? tipoPedido ?? 'image/png' }));
+    const pedido = tipoPedido ?? 'image/png';
+    cb(new Blob([bytes], { type: tipo ?? (sinWebp && pedido === 'image/webp' ? 'image/png' : pedido) }));
   } as never);
 
   const ImagenOriginal = globalThis.Image;
