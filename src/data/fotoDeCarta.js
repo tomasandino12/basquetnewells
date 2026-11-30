@@ -72,3 +72,44 @@ export function puedeCambiar(foto, ahora) {
   if (!momento) throw new TypeError('puedeCambiar necesita la hora actual');
   return momento.getTime() >= proximo.getTime();
 }
+
+const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * El día (AAAA-MM-DD) de un instante, en hora de Argentina: la misma forma y la misma zona con que la base cuenta
+ * el próximo cambio (`proximoCambio` de mi_foto_de_carta y el detail de FOTO_EN_PLAZO). Null si no es una fecha.
+ */
+export function diaEnArgentina(valor) {
+  const fecha = comoFecha(valor);
+  if (!fecha) return null;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha);
+}
+
+/**
+ * «28/05» a partir de un día AAAA-MM-DD, para avisar «La vas a poder cambiar de nuevo el 28/05». Null si no
+ * viene un día válido (la pantalla no inventa una fecha).
+ */
+export function diaYMes(dia) {
+  const m = typeof dia === 'string' ? FECHA_ISO.exec(dia) : null;
+  return m ? `${m[3]}/${m[2]}` : null;
+}
+
+/**
+ * El día desde el que se podrá volver a cambiar una foto que se sube en `ahora`, antes de subirla (la pantalla de
+ * confirmación lo anuncia). El de verdad lo da la base al subir; esto cuenta igual: `ahora` más DIAS_ENTRE_CAMBIOS.
+ */
+export function diaDelProximoCambioSiSubeAhora(ahora) {
+  return diaEnArgentina(proximoCambio(ahora));
+}
+
+/**
+ * Si un archivo (ya re-codificado en el celular) puede subirse: sólo TIPO_DE_FOTO, no vacío y hasta TOPE_BYTES.
+ * Devuelve null si está bien o el motivo (`TIPO`, `VACIA`, `PESADA`). Es el mismo control que hace el bucket, para
+ * avisar antes de gastar una subida.
+ */
+export function motivoDeRechazoDelArchivo(archivo) {
+  if (!archivo || archivo.type !== TIPO_DE_FOTO) return 'TIPO';
+  if (!(archivo.size > 0)) return 'VACIA';
+  if (archivo.size > TOPE_BYTES) return 'PESADA';
+  return null;
+}

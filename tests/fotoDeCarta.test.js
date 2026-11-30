@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DIAS_ENTRE_CAMBIOS, TOPE_BYTES, TOPE_KB, proximoCambio, puedeCambiar, rutaDeFoto,
+  DIAS_ENTRE_CAMBIOS, TOPE_BYTES, TOPE_KB, diaDelProximoCambioSiSubeAhora, diaEnArgentina, diaYMes, motivoDeRechazoDelArchivo,
+  proximoCambio, puedeCambiar, rutaDeFoto,
 } from '../src/data/fotoDeCarta.js';
 
 const subida = '2026-11-29T15:00:00.000Z';
@@ -48,4 +49,36 @@ test('fotoDeCarta: plazo: sin la hora actual no adivina', () => {
 
 test('fotoDeCarta: la ruta es <club>/<jugador>.webp', () => {
   assert.equal(rutaDeFoto('c1', 'j1'), 'c1/j1.webp');
+});
+
+test('fotoDeCarta: el día de Argentina de un instante (la base lo cuenta en esa zona)', () => {
+  // 02:30 UTC del 29/11 todavía es el 28 a la noche en Buenos Aires (UTC−3).
+  assert.equal(diaEnArgentina('2026-11-29T02:30:00.000Z'), '2026-11-28');
+  assert.equal(diaEnArgentina(new Date('2026-11-29T15:00:00.000Z')), '2026-11-29');
+  assert.equal(diaEnArgentina(null), null);
+  assert.equal(diaEnArgentina('no es una fecha'), null);
+});
+
+test('fotoDeCarta: «28/05» desde AAAA-MM-DD, y null si no es un día', () => {
+  assert.equal(diaYMes('2027-05-28'), '28/05');
+  assert.equal(diaYMes('2027-5-28'), null);
+  assert.equal(diaYMes(null), null);
+  assert.equal(diaYMes(undefined), null);
+});
+
+test('fotoDeCarta: si sube hoy, la próxima vez es dentro de 180 días (en fecha argentina)', () => {
+  assert.equal(diaDelProximoCambioSiSubeAhora('2026-11-29T15:00:00.000Z'), '2027-05-28');
+  // A las 01:00 UTC es todavía el día anterior en Argentina: el aviso cuenta con el día de acá.
+  assert.equal(diaDelProximoCambioSiSubeAhora('2026-11-29T01:00:00.000Z'), '2027-05-27');
+  assert.equal(diaYMes(diaDelProximoCambioSiSubeAhora('2026-11-29T15:00:00.000Z')), '28/05');
+});
+
+test('fotoDeCarta: el archivo tiene que ser webp, no vacío y de hasta 300 KB', () => {
+  const ok = { type: 'image/webp', size: TOPE_BYTES };
+  assert.equal(motivoDeRechazoDelArchivo(ok), null);
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, size: TOPE_BYTES + 1 }), 'PESADA');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, size: 0 }), 'VACIA');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/jpeg' }), 'TIPO');
+  assert.equal(motivoDeRechazoDelArchivo({ ...ok, type: 'image/png' }), 'TIPO');
+  assert.equal(motivoDeRechazoDelArchivo(null), 'TIPO');
 });

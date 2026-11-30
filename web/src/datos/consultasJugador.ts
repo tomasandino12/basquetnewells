@@ -251,3 +251,52 @@ export function useEvaluarMisiones() {
     onSettled: () => consultas.invalidateQueries({ queryKey: ['misiones'] }),
   });
 }
+
+/**
+ * Si tiene foto en su carta y desde qué día la puede cambiar (`mi_foto_de_carta`, 0075). Es lo que decide si la
+ * Vitrina ofrece «Subir mi foto», «Cambiar mi foto» o avisa la fecha. Null si quien llama no es un jugador con cuenta.
+ * Un error llega como error de la consulta: la pantalla lo cuenta y el resto de la Vitrina se ve igual.
+ */
+export function useMiFotoDeCarta() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'foto'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).miFotoDeCarta(),
+  });
+}
+
+/**
+ * La imagen de la foto de un chico como Blob, o null si no hay. La clave la elige quien llama (la del propio jugador
+ * lleva la fecha de la subida, así una foto nueva no se confunde con la vieja). Se queda en memoria y se suelta al
+ * salir de la cuenta; el navegador no guarda copia (se baja con `cache: 'no-store'`). Un error no se reintenta solo.
+ */
+export function useImagenDeFoto(clave: readonly unknown[], clubId: string | undefined, jugadorId: string | undefined, habilitada: boolean, staleTimeMs = 50 * 60_000) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: clave,
+    enabled: habilitada && clubId !== undefined && jugadorId !== undefined,
+    staleTime: staleTimeMs,
+    retry: false,
+    queryFn: async () => (await cargar()).bajarFoto(clubId!, jugadorId!),
+  });
+}
+
+/**
+ * Sube la foto ya preparada. Con lo que sube la base (la fecha del cambio), la imagen queda guardada en memoria bajo
+ * la clave nueva: se ve enseguida, sin volver a bajarla. Los errores llegan con su código en `message`.
+ */
+export function useSubirMiFoto(jugadorId: string | undefined) {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (archivo: Blob) => (await cargar()).subirMiFoto(archivo),
+    onSuccess: (resultado, archivo) => {
+      consultas.setQueryData(claveDeMiFoto(jugadorId, resultado.subidaEn), archivo);
+    },
+    onSettled: () => consultas.invalidateQueries({ queryKey: ['jugador', 'foto'], exact: true }),
+  });
+}
+
+/** La clave de la imagen de la propia foto: con la fecha de la subida, para no confundir una foto con la anterior. */
+export const claveDeMiFoto = (jugadorId: string | undefined, subidaEn: string | null | undefined) => ['jugador', 'foto', 'imagen', jugadorId, subidaEn] as const;

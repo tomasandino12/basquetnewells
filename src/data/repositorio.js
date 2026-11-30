@@ -24,3 +24,4 @@ export * from './repos/emergencias.js';
 export * from './repos/portal.js';
 export * from './repos/asistencia.js';
 export * from './repos/ia.js';
+export * from './repos/fotos.js';

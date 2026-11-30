@@ -93,6 +93,12 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     // Sin puntos todavía: saldo en 0 y la libreta vacía.
     misPuntos: async () => ({ saldo: 0, movimientos: [] }),
     puntosDelPlantel: async () => [],
+    // Sin foto todavía, ni de él ni de nadie del plantel.
+    miFotoDeCarta: async () => ({ tieneFoto: false, subidaEn: null, proximoCambio: null }),
+    subirMiFoto: async () => ({ subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }),
+    bajarFoto: async () => null,
+    fotosDelPlantel: async () => [],
+    sacarFotoDeJugador: async () => true,
     obtenerRecursos: async () => [],
     obtenerResumenRecursos: async () => null,
     practicasDelPlantel: async () => null,

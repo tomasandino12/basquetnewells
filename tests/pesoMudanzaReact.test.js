@@ -41,18 +41,26 @@ import { gzipSync } from 'node:zlib';
  * rutas.tsx), con la carta que comparte con el prototipo: tampoco cuenta, y la prueba de abajo vigila que
  * la entrada no los importe de entrada. La tarjeta «Tu carta» de Inicio sólo suma el cálculo del OVR.
  *
+ * 29/11 (foto de la carta): subir la foto sumó ~2 kB al cargador común (las consultas y el repositorio de la foto);
+ * el tope pasó de 470 a 475. El armado de la foto (SubirFoto), el recorte (el paquete de MediaPipe, ~45 kB comprimido, y
+ * su cargador del wasm, ~80 kB) y el .wasm (14,7 MB) son trozos aparte que se abren con la pantalla de subir foto (import
+ * dinámico): el celular no los baja al abrir la app ni al abrir la Vitrina, así que no cuentan. El modelo (16 MB) ni
+ * siquiera es JavaScript: está en /recorte y sólo se pide al elegir una foto. Otra prueba, abajo, vigila todo eso.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
 
-const PRESUPUESTO_KB = 470;
+const PRESUPUESTO_KB = 475;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
 // El prototipo, la Vitrina real y la carta y el escenario que comparten (el trozo común toma el nombre de uno de ellos): todo se abre con su ruta.
 const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta)-/;
+// Subir la foto: la pantalla, el recorte (MediaPipe) y el cargador de su wasm. Se bajan recién al tocar «Subir mi foto» y elegir una foto.
+const FOTO = /^(SubirFoto|recorte|vision_wasm_internal|fotoDeCarta)-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
@@ -79,4 +87,28 @@ test('la Vitrina real del jugador no se baja al abrir la app: sólo al entrar a 
   assert.equal(trozos.length, 1, 'la Vitrina real es un trozo aparte');
   const entrada = readdirSync(DIST).filter((a) => /^index-.*\.js$/.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
   assert.ok(!/from\s*["']\.\/(JugadorVitrina|CartaDeJugador|EscenarioDeCarta)-/.test(entrada), 'la entrada no importa la Vitrina real ni su carta de entrada');
+});
+
+test('el recorte de la foto (MediaPipe, su wasm y el modelo) sólo se baja al elegir una foto, nunca al abrir la app ni la Vitrina', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
+  const archivos = readdirSync(DIST);
+  const leer = (patron) => archivos.filter((a) => patron.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
+  assert.equal(archivos.filter((a) => /^SubirFoto-.*\.js$/.test(a)).length, 1, 'subir foto es un trozo aparte');
+  assert.equal(archivos.filter((a) => /^recorte-.*\.js$/.test(a)).length, 1, 'el recorte es un trozo aparte');
+  const html = readFileSync('web/dist/index.html', 'utf8');
+  assert.ok(!/recorte|vision_wasm|SubirFoto|tflite/i.test(html), 'index.html no precarga nada de la foto');
+  const entrada = leer(/^index-.*\.js$/);
+  assert.ok(!/ImageSegmenter|vision_wasm_internal|selfie_multiclass/.test(entrada), 'la entrada no trae MediaPipe ni nombra su wasm o el modelo');
+  assert.ok(!/from\s*["']\.\/(SubirFoto|recorte|vision_wasm_internal)-/.test(entrada), 'la entrada no importa la foto de entrada');
+  // (el armado deja el import dinámico entre comillas simples, dobles o invertidas)
+  // La Vitrina sólo nombra a SubirFoto en un import dinámico; SubirFoto, sólo al recorte.
+  const vitrina = leer(/^JugadorVitrina-.*\.js$/);
+  assert.ok(!/from\s*["']\.\/(SubirFoto|recorte)-/.test(vitrina), 'la Vitrina no importa SubirFoto ni el recorte de entrada');
+  assert.ok(/import\(["'`]\.\/SubirFoto-/.test(vitrina), 'la Vitrina abre SubirFoto con un import dinámico');
+  const subir = leer(/^SubirFoto-.*\.js$/);
+  assert.ok(!/from\s*["']\.\/recorte-/.test(subir), 'SubirFoto no importa el recorte de entrada');
+  assert.ok(/import\(["'`]\.\/recorte-/.test(subir), 'SubirFoto baja el recorte recién al elegir una foto');
+  // El paquete sólo está en el trozo del recorte; el .wasm y el modelo se publican con la app y se piden a nuestro dominio.
+  assert.ok(/ImageSegmenter/.test(leer(/^recorte-.*\.js$/)));
+  assert.ok(existsSync('web/dist/recorte/selfie_multiclass_256x256.tflite'), 'el modelo se publica junto a la app');
+  assert.ok(archivos.some((a) => /^vision_wasm_internal-.*\.wasm$/.test(a)), 'el .wasm se publica junto a la app');
 });

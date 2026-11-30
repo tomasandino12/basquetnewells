@@ -20,8 +20,8 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 | 12 | Prueba del recorte de fondo y pedido del paquete | Opus | hecha, espera el sí de Tomás |
 | 13 | Migración 0074: `foto_de_carta` y bucket privado | Opus | hecha |
 | 13b | Migración 0075: `mi_foto_de_carta` y `fotos_del_plantel` | Opus | hecha |
-| 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | pendiente |
-| 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | parcial: papeles hechos (PRD, privacidad, backlog), falta cierre tras la 14 |
+| 14 | Subir la foto: recorte, encuadre y ficha del profe (espera el paquete) | Sonnet | hecha |
+| 15 | Papeles de la foto: PRD, privacidad y cierre | Sonnet | hecha |
 
 ## Task 1 — `carta.js` progresiva
 - **Archivos:** `src/data/carta.js`, `tests/carta.test.js`; nuevo `tests/fixtures/sintetico/carta-semanas.json` (un jugador sintético con 12 semanas de datos y el resultado esperado semana a semana); `web/src/vitrina/rareza.ts` y `rareza.test.ts`.
@@ -102,4 +102,4 @@ Spec: `docs/superpowers/specs/2026-11-29-vitrina-fase-2a-design.md` (leerla ente
 ## Task 15 — Papeles de la foto
 - **Archivos:** `PRD.md`, `public/legal/privacidad.html`, `src/data/legal.js`, `BACKLOG.md`, este plan.
 - **Pasos para Tomás:** backup; `db push` de 0074; `verificarFoto.sql`; subir una foto con una cuenta de prueba y verla en la ficha del profe.
-- **Versión legal:** `VERSION_LEGAL` queda en `2026-11-30` (la subió la task 7 por la nota rápida con Gemini) mientras esa versión no haya llegado a `main`. Esta task sólo la sube otra vez si para entonces la `2026-11-30` ya se publicó.
+- **Versión legal:** la `2026-11-30` (task 7, nota rápida con Gemini) ya estaba en `main`, así que el commit de la 14 la subió a `2026-12-01` (ver la task 14).

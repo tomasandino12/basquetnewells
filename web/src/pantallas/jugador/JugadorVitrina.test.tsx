@@ -7,6 +7,8 @@ import { desmarcarSesionCerrada } from '../../datos/errores';
 import { cartaInventada, renderConDatos, repositorioInventado } from '../../datos/renderDePrueba';
 import type { DiaDeAsistenciaPropia, FichaDeJugador, ReconocimientoPropio, Repositorio } from '../../datos/repositorio';
 import { rutas } from '../../rutas';
+import { instalarCanvasFalso } from '../../vitrina/canvasDePrueba';
+import { olvidarSoporteDeWebp } from '../../vitrina/prepararFoto';
 import { MS_POR_SUBIDA } from '../../vitrina/SubidaDeStat';
 import { claveDeUltimaCarta } from '../../vitrina/ultimaCartaVista';
 
@@ -372,5 +374,78 @@ describe('Inicio → «Tu carta»', () => {
     expect(await within(tarjeta).findByText('Sin medir')).toBeTruthy();
     await u.click(tarjeta);
     await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
+  });
+});
+
+describe('foto de la carta', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    olvidarSoporteDeWebp();
+  });
+
+  const abrirConFoto = (piso: Partial<Repositorio>) => renderConDatos(rutas, { repo: repo(piso), ruta: '/jugador/vitrina' });
+  const bloque = async () => within(await screen.findByRole('region', { name: 'Tu foto' }));
+  const conUrlsDeBlob = () => {
+    const crear = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:foto-de-ejemplo');
+    return crear;
+  };
+
+  it('sin foto: ofrece subirla y la carta muestra las iniciales', async () => {
+    abrirConFoto({});
+    const foto = await bloque();
+    expect(await foto.findByText('Todavía no subiste una foto: tu carta muestra tus iniciales.')).toBeTruthy();
+    expect(foto.getByRole('button', { name: 'Subir mi foto' })).toBeTruthy();
+    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    expect(carta.querySelector('[data-foto]')).toBeNull();
+  });
+
+  it('con foto: la baja de la base y la muestra en la carta, sin pedir nada si no tiene', async () => {
+    conUrlsDeBlob();
+    const bajarFoto = vi.fn<Repositorio['bajarFoto']>(async () => new Blob(['x'], { type: 'image/webp' }));
+    abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }), bajarFoto });
+    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    await waitFor(() => expect(carta.querySelector('img[data-foto]')?.getAttribute('src')).toBe('blob:foto-de-ejemplo'));
+    expect(bajarFoto).toHaveBeenCalledWith('c-1', 'j-1');
+    cleanup();
+    const sinFoto = vi.fn<Repositorio['bajarFoto']>(async () => null);
+    abrirConFoto({ bajarFoto: sinFoto });
+    await bloque();
+    expect(sinFoto).not.toHaveBeenCalled();
+  });
+
+  it('avisa la fecha del próximo cambio y, hasta entonces, no ofrece cambiarla', async () => {
+    conUrlsDeBlob();
+    abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }), bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }) });
+    const foto = await bloque();
+    expect(await foto.findByText('Tu foto ya está en la carta. La vas a poder cambiar desde el 28/05.')).toBeTruthy();
+    expect(foto.queryByRole('button')).toBeNull();
+  });
+
+  it('pasado el plazo, o si el profe la sacó, la puede cambiar en el momento', async () => {
+    conUrlsDeBlob();
+    abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-01-01T15:00:00Z', proximoCambio: null }), bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }) });
+    expect(await (await bloque()).findByRole('button', { name: 'Cambiar mi foto' })).toBeTruthy();
+  });
+
+  it('el pie dice quién la ve, y no hay forma de compartirla', async () => {
+    abrirConFoto({});
+    const foto = await bloque();
+    expect(await foto.findByText('Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.')).toBeTruthy();
+  });
+
+  it('subir abre la hoja con el armado de la foto', async () => {
+    const canvas = instalarCanvasFalso();
+    abrirConFoto({});
+    await userEvent.click(await (await bloque()).findByRole('button', { name: 'Subir mi foto' }));
+    expect(await screen.findByRole('heading', { name: 'Tu foto para la carta' })).toBeTruthy();
+    expect(screen.getByText(/Nada de fotos de otra persona, de un grupo ni de un documento/)).toBeTruthy();
+    canvas.restaurar();
+  });
+
+  it('si el estado de la foto no carga, avisa ahí y el resto se ve igual', async () => {
+    abrirConFoto({ miFotoDeCarta: sinConexion });
+    expect(await screen.findByText('No se pudo cargar el estado de tu foto')).toBeTruthy();
+    expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Del profe' })).toBeTruthy();
   });
 });

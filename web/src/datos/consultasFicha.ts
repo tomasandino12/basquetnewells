@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { historialDePartidosDelJugador } from '@datos/estadisticas.js';
 import { misionesConPrevia } from '@datos/misiones.js';
 import { useCargarRepositorio } from './contexto';
@@ -69,5 +69,30 @@ export function useSaldosDelPlantel(plantelId: string) {
   return useQuery({
     queryKey: ['plantel', 'ficha', 'puntos', plantelId],
     queryFn: async () => (await cargar()).puntosDelPlantel(plantelId),
+  });
+}
+
+/**
+ * Qué chicos del plantel tienen foto en su carta (`fotos_del_plantel`, 0075): sólo el sí o el no. Una consulta por
+ * plantel, compartida por las fichas. Null si quien llama no es entrenador del plantel (coordinación pura no ve nada
+ * individual de menores). Empieza con «plantel» para que se pida de nuevo con el resto de la ficha.
+ */
+export function useFotosDelPlantel(plantelId: string) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['plantel', 'ficha', 'fotos', plantelId],
+    queryFn: async () => (await cargar()).fotosDelPlantel(plantelId),
+  });
+}
+
+/** El profe saca la foto de un chico de su plantel; al terminar, la ficha vuelve a preguntar quién tiene foto. */
+export function useSacarFotoDeJugador(plantelId: string) {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (jugadorId: string) => (await cargar()).sacarFotoDeJugador(jugadorId),
+    // La imagen que ya estaba en memoria se suelta: sacada, no tiene que quedar a la vista.
+    onSuccess: () => consultas.removeQueries({ queryKey: ['plantel', 'ficha', 'foto'] }),
+    onSettled: () => consultas.invalidateQueries({ queryKey: ['plantel', 'ficha', 'fotos', plantelId] }),
   });
 }

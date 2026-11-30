@@ -548,6 +548,19 @@ export interface SaldoDeJugadorDelPlantel {
   saldo: number;
 }
 
+/** Si el jugador tiene foto en su carta y desde qué día la puede cambiar (`proximoCambio`, AAAA-MM-DD en hora de Argentina; null si ya puede). Sin la ruta del archivo. */
+export interface MiFotoDeCarta {
+  tieneFoto: boolean;
+  subidaEn: string | null;
+  proximoCambio: string | null;
+}
+
+/** Si un chico del plantel tiene foto en su carta: sólo el sí o el no, la imagen se pide aparte. */
+export interface FotoDeJugadorDelPlantel {
+  jugadorId: string;
+  tieneFoto: boolean;
+}
+
 /** Un día de asistencia del jugador. `vino: null` es «no se tomó» o «pausa por lesión»: no suma ni corta la racha. */
 export interface DiaDeAsistenciaPropia {
   fecha: string;
@@ -730,6 +743,15 @@ export interface Repositorio extends RepositorioCoord {
   actualizarMiCarta(): Promise<MiCarta | null>;
   /** Su saldo de puntos y los últimos 30 movimientos, sin autor. Null si no es un jugador con cuenta. */
   misPuntos(): Promise<MisPuntos | null>;
+  /** Si tiene foto y desde cuándo la puede cambiar, sin abrir una subida. Null si no es un jugador con cuenta. */
+  miFotoDeCarta(): Promise<MiFotoDeCarta | null>;
+  /**
+   * Sube la foto ya preparada en el celular (webp, hasta 300 KB). Los errores traen su código en `message`: TIPO, VACIA, PESADA,
+   * SIN_CUENTA, FUERA_DEL_CLUB y FOTO_EN_PLAZO (con `proximoCambio`, AAAA-MM-DD, en el error).
+   */
+  subirMiFoto(archivo: Blob): Promise<{ subidaEn: string; proximoCambio: string }>;
+  /** La foto de un chico, lista para mostrar (el enlace firmado de 1 hora se pide y se baja adentro). Null si no hay o no se puede ver. */
+  bajarFoto(clubId: string, jugadorId: string): Promise<Blob | null>;
   obtenerRecursos(clubId: string): Promise<RecursoDelClub[]>;
   /** Null si quien llama no es entrenador del plantel. */
   obtenerResumenRecursos(plantelId: string): Promise<ResumenDeRecursos | null>;
@@ -826,6 +848,10 @@ export interface Repositorio extends RepositorioCoord {
   cartaDeMisJugadores(plantelId: string): Promise<CartaDeJugadorDelPlantel[] | null>;
   /** El saldo de puntos de cada chico del plantel, sin movimientos. Null si quien llama no es entrenador del plantel (el coordinador puro no ve datos individuales). */
   puntosDelPlantel(plantelId: string): Promise<SaldoDeJugadorDelPlantel[] | null>;
+  /** Qué chicos del plantel tienen foto de carta. Null si quien llama no es entrenador del plantel (coordinación pura no ve nada individual). */
+  fotosDelPlantel(plantelId: string): Promise<FotoDeJugadorDelPlantel[] | null>;
+  /** El profe saca la foto de un chico de su plantel (el chico puede subir otra en el momento). Devuelve si había una vigente. Lanza SIN_PERMISO si no es su chico. */
+  sacarFotoDeJugador(jugadorId: string): Promise<boolean>;
   obtenerMedicionesCorporalesDelClub(clubId: string): Promise<MedicionCorporal[]>;
   obtenerSolicitudesDelPlantel(plantelId: string): Promise<unknown[]>;
   // Importar planillas y la pantalla Datos. Cada importación guarda todo o nada.

@@ -87,9 +87,20 @@ test('script-src no abre la puerta a inline, eval ni CDNs', () => {
   const s = directiva('script-src');
   assert.ok(s, 'falta script-src');
   for (const prohibido of ["'unsafe-inline'", "'unsafe-eval'", 'https:', '*']) assert.ok(!s.includes(prohibido), prohibido);
-  assert.deepEqual(s.filter((v) => !v.startsWith("'sha256-")), ["'self'"]);
+  // La de /app suma 'wasm-unsafe-eval' y nada más: el recorte de fondo de la foto de la carta (MediaPipe) corre en
+  // WebAssembly dentro del celular, y sin esa palabra el navegador no deja compilarlo (medido: «CompileError ... because
+  // 'unsafe-eval' or 'wasm-unsafe-eval' is not allowed»). Sólo permite WebAssembly, no eval() ni new Function().
+  assert.deepEqual(s.filter((v) => !v.startsWith("'sha256-")), ["'self'", "'wasm-unsafe-eval'"]);
   // La del portal suma el gtag.js de Google Analytics y nada más.
   assert.deepEqual(directiva('script-src', RUTA_PORTAL).filter((v) => !v.startsWith("'sha256-")), ["'self'", HOST_GTAG]);
+});
+
+test("'wasm-unsafe-eval' está sólo en /app: ni el portal ni la app de siempre ni el service worker lo tienen", () => {
+  for (const ruta of [RUTA_PORTAL, '/public/index.html', '/public/sw.js', '/privacidad']) {
+    assert.ok(!directiva('script-src', ruta).includes("'wasm-unsafe-eval'"), ruta);
+  }
+  // Y /app sigue sin abrir img-src ni connect-src a otros servidores por la foto: se muestra desde un blob: en memoria.
+  assert.deepEqual(directiva('img-src'), ["'self'", 'blob:', 'https://i.ytimg.com']);
 });
 
 test('el import map apunta a archivos que existen en public/vendor', () => {
@@ -228,7 +239,8 @@ test('la CSP del portal y del resto del sitio habilita los hosts de Analytics', 
 // otra, se desfasan sin que nada falle en local (la CSP la pone Vercel).
 test('la CSP amplia es igual a la estricta salvo por los hosts de Analytics', () => {
   const sinAnalytics = HOSTS_ANALYTICS.reduce((p, h) => p.split(` ${h}`).join(''), csp(RUTA_PORTAL));
-  assert.equal(sinAnalytics, csp(RUTA_APP));
+  // La de /app tiene además 'wasm-unsafe-eval' (recorte de la foto en el celular): es lo único que la separa.
+  assert.equal(sinAnalytics, csp(RUTA_APP).replace(" 'wasm-unsafe-eval'", ''));
 });
 
 test('analitica.js reporta WhatsApp, inscripción, colaborar e Instagram con link_url y section', () => {

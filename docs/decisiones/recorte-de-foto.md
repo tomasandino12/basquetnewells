@@ -6,7 +6,7 @@ Task 12 del plan `docs/superpowers/plans/2026-11-29-vitrina-fase-2a.md`, spec `d
 
 **MediaPipe Tasks Vision (`@mediapipe/tasks-vision` 1.2.3) con el modelo `selfie_multiclass_256x256`**, en CPU (WASM), con una curva de umbral sobre la máscara. Es la única candidata que cumple todo a la vez: licencia Apache 2.0 en el código **y** en el modelo, todo servido desde nuestro dominio, unos 2 s por foto con la CPU frenada 4× y el pelo y las manos enteros en las cuatro fotos de prueba.
 
-Queda pendiente el **sí de Tomás** (pedido al final). Sin ese sí, la task 14 no arranca.
+El **sí de Tomás** llegó el 29/11 en el chat de la sesión; lo instalado en la task 14 está al final («Lo que quedó instalado»).
 
 ## Cómo se probó
 
@@ -58,7 +58,7 @@ Queda pendiente el **sí de Tomás** (pedido al final). Sin ese sí, la task 14 
 - **Fotos de chicos**: la tarjeta del modelo mide por género y tono de piel, pero no dice nada de edad. Con fotos de adultos no se puede asegurar cómo anda con chicos de 10 a 17 años. Se va a ver con las primeras fotos reales, siempre en el celular de cada jugador.
 - **Descarga real**: el peso se midió y la red no se frenó; los 15 s son una cuenta, no una medición.
 - **WebGPU y la delegación a GPU de MediaPipe**: no se probaron. Pueden bajar el tiempo, pero no hacen falta.
-- **Aviso de privacidad de MediaPipe**: el `package.json` remite a un aviso de privacidad cuya página no lo muestra. En la prueba la librería no hizo ningún pedido fuera de nuestro servidor.
+- **Aviso de privacidad de MediaPipe**: el `package.json` remite a un aviso de privacidad cuya página no lo muestra. En esta prueba la librería no hizo ningún pedido fuera de nuestro servidor, pero la task 14 encontró por qué: ver «Lo que quedó instalado», más abajo (el registro de uso del paquete).
 
 ## Pedido a Tomás
 
@@ -73,3 +73,22 @@ Para la task 14 hace falta instalar **un** paquete en `web/` (dependencia de pro
 - **Para qué lo usa la app**: sacarle el fondo a la foto que sube el jugador para su carta, **dentro del teléfono**, antes de encuadrarla y subirla. La foto no pasa por ningún servicio externo.
 - **Dónde se serviría**: el modelo en `web/public/recorte/` y el `.wasm` empaquetado por Vite, los dos desde nuestro dominio (Vercel). Nada desde CDN de Google ni de Hugging Face.
 - **Además hay que decidir**: si el `.tflite` de 15,6 MB se commitea al repo (el público también lo recibe con `publicar`; la licencia Apache lo permite si va con su aviso de licencia) o se baja en el build. Recomendación: commitearlo, porque bajarlo en el build es otro paso que puede fallar.
+
+## Lo que quedó instalado (task 14, 29/11/2026)
+
+Con el sí de Tomás (dado en el chat de la sesión del 29/11):
+
+- **Paquete**: `@mediapipe/tasks-vision` **1.2.3**, versión exacta en `web/package.json` (sin `^`), instalado con `web/.npmrc` (sin scripts de instalación). El lockfile cambió sólo por este paquete (7 líneas).
+- **Modelo**: `web/public/recorte/selfie_multiclass_256x256.tflite`, **16.371.837 bytes** (15,6 MiB), **SHA-256 `c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0`**. Bajado de `https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/c7b7e9e0f1e73c10a12114379077b5257e60c25c/selfie_multiclass_256x256.tflite` (revisión `c7b7e9e0f1e73c10a12114379077b5257e60c25c` del 19/11/2026; la tarjeta de la revisión anota el mismo tamaño y el mismo hash). Al lado van el `LICENSE` (texto de Apache 2.0, de apache.org) y un `AVISO.txt` con el origen. `tests/contratoRecorte.test.js` compara tamaño y hash.
+- **El .wasm y su cargador** salen del propio paquete con `?url` de Vite (el .wasm pesa 14,7 MB; ~4,2 MB comprimido) y se publican junto a la app, en `/nueva/assets/`.
+- **Todo desde nuestro dominio**: probado con un armado de Vite servido con la política de contenido de `/app` (`connect-src 'self' …`): los únicos pedidos fueron el modelo y el .wasm, de `localhost`.
+
+### Dos cosas que la prueba de la task 12 no vio
+
+1. **El paquete trae un registro de uso.** Al cerrar el segmentador (y cada 60 segundos mientras está abierto) manda un POST con métricas (tipo de tarea, versión, sistema operativo y tiempos; no la imagen) a `https://odml.pa.googleapis.com/v1/log`. No tiene opción para apagarlo. En la task 12 no apareció porque la prueba no cerró el segmentador ni esperó. Se verificó con un navegador: sin ninguna defensa, al `close()` el paquete hace ese `fetch` (la política de contenido de la app lo frena y deja una violación de `connect-src`). Defensa en dos capas: `web/src/vitrina/sinTelemetria.ts` envuelve `fetch` y rechaza ese host antes de que salga (la app no lo ve ni como violación), y la política `connect-src` de `/app` tampoco lo deja pasar. `tests/contratoRecorte.test.js` falla si una versión nueva del paquete nombra otro servidor.
+2. **La política de contenido de `/app` bloqueaba el .wasm.** Sin `'wasm-unsafe-eval'` en `script-src`, el navegador no deja compilar WebAssembly («CompileError … 'unsafe-eval' or 'wasm-unsafe-eval' is not an allowed source»); medido en Chromium 158. Se agregó `'wasm-unsafe-eval'` **sólo** a la política de `/app` (no al portal, ni a la app de siempre, ni al service worker): permite WebAssembly, no `eval()` ni `new Function()`. `img-src` no se tocó: la foto se baja con el enlace firmado, se muestra desde un `blob:` en memoria y no se guarda en el caché del navegador.
+
+### Lo que sigue sin verificarse
+
+- Celular real (Android de gama media y iPhone): sin cambios respecto de arriba. En esta prueba, con una figura dibujada y no una persona, el modelo cargó en 0,4 s y segmentó en 0,5 s en la PC, y contestó «no hay persona» (el camino de «sigue sin recortar»).
+- **Safari y WebP**: la foto se re-codifica con `canvas.toBlob('image/webp')` y el bucket sólo acepta `image/webp`. Safari históricamente no codifica WebP en un canvas (devuelve PNG en silencio). La pantalla lo detecta antes de bajar nada y avisa; si pasa en los iPhone de los chicos, hace falta decidir entre aceptar PNG en el bucket (con otro tope de tamaño) o sumar un codificador de WebP en WebAssembly. No se pudo probar en un iPhone.

@@ -12,11 +12,13 @@ import { ChipBoton } from '../components/ui/chip';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui/pestanas';
 import { TiroCurva } from '../components/ui/tiro-curva';
 import { useDarAlta, useMarcarAsistencia, useRegistrarLesion, useSacarDelPlantel } from '../datos/consultas';
-import { useSaldosDelPlantel } from '../datos/consultasFicha';
-import { mensajeDeError } from '../datos/errores';
+import { useFotosDelPlantel, useSacarFotoDeJugador, useSaldosDelPlantel } from '../datos/consultasFicha';
+import { useImagenDeFoto } from '../datos/consultasJugador';
+import { mensajeDeError, mensajeDeGuardado } from '../datos/errores';
 import type { EstadoAsistencia, Lesion, MotivoFalta } from '../datos/repositorio';
 import { cn } from '../lib/cn';
 import { ESTADO_DE_BOTON, type FilaPlantel } from '../plantel/filas';
+import { useUrlDeBlob } from '../vitrina/useUrlDeBlob';
 import { TiraDeAsistencia } from './TiraDeAsistencia';
 import { EditarNacimiento } from './EditarNacimiento';
 import { UltimasMediciones } from './FichaTemporadas';
@@ -82,6 +84,56 @@ function SaldoDePuntos({ plantelId, jugadorId }: { plantelId: string; jugadorId:
       <dl>
         <Dato etiqueta="Saldo en su Vitrina" valor={`${saldo} ${saldo === 1 ? 'pt' : 'pts'}`} />
       </dl>
+    </section>
+  );
+}
+
+/**
+ * La foto de la carta del chico, para el profe de su plantel: la ve y, si no corresponde (no es del propio chico, es
+ * de un grupo o de un documento), la saca. No la sube ni la cambia. Es un dato individual de un menor: si quien mira es
+ * coordinación pura (la base le contesta null), si la consulta falla o si el chico no subió nada, no se dibuja la foto
+ * y la ficha sigue entera. La imagen se pide sólo si el chico tiene foto.
+ */
+function FotoDeLaCarta({ clubId, plantelId, jugadorId, nombre }: { clubId: string; plantelId: string; jugadorId: string; nombre: string }) {
+  const fotos = useFotosDelPlantel(plantelId);
+  const tiene = fotos.data?.find((x) => x.jugadorId === jugadorId)?.tieneFoto === true;
+  const imagen = useImagenDeFoto(['plantel', 'ficha', 'foto', jugadorId], clubId, jugadorId, tiene, 5 * 60_000);
+  const url = useUrlDeBlob(tiene ? imagen.data : null);
+  const sacar = useSacarFotoDeJugador(plantelId);
+  const [confirmando, setConfirmando] = useState(false);
+  if (fotos.data == null) return null;
+  return (
+    <section aria-label="Foto de la carta" className="flex flex-col gap-3">
+      <h3 className={TITULO}>Foto de la carta</h3>
+      {!tiene ? (
+        <p className="text-sm text-gris">Todavía no subió una foto para su carta.</p>
+      ) : (
+        <>
+          {url ? (
+            <img src={url} alt={`Foto de la carta de ${nombre}`} className="h-48 w-auto max-w-full self-start rounded-tarjeta border border-linea bg-sup-2 object-contain" />
+          ) : (
+            <p className="text-sm text-gris">{imagen.isError ? 'No se pudo cargar la foto.' : 'Cargando la foto…'}</p>
+          )}
+          {confirmando ? (
+            <div role="group" aria-label="Confirmar" className="flex flex-col gap-2">
+              <p className="text-sm">¿Sacar la foto de {nombre}? Deja de verse y puede subir otra en el momento.</p>
+              <div className="flex gap-2">
+                <Boton variante="contorno" tamano="chico" disabled={sacar.isPending} onClick={() => sacar.mutate(jugadorId, { onSuccess: () => setConfirmando(false) })}>
+                  Sí, sacarla
+                </Boton>
+                <Boton variante="contorno" tamano="chico" onClick={() => setConfirmando(false)}>Cancelar</Boton>
+              </div>
+            </div>
+          ) : (
+            <Boton variante="contorno" tamano="chico" className="self-start" onClick={() => setConfirmando(true)}>Sacar la foto</Boton>
+          )}
+          {sacar.isError && (
+            <Aviso tono="error" titulo="No se pudo sacar la foto">
+              {mensajeDeGuardado(sacar.error, 'Probá de nuevo en un momento.', [[/SIN_PERMISO/, 'Sólo el profe de su plantel puede sacarla.']])}
+            </Aviso>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -330,6 +382,7 @@ export function FichaDelJugador({ fila: f, clubId, plantelId, hoy, alSacar }: Pr
         <div className="flex flex-col gap-8">
           <Asistencia f={f} />
           <SaldoDePuntos plantelId={plantelId} jugadorId={f.id} />
+          <FotoDeLaCarta clubId={clubId} plantelId={plantelId} jugadorId={f.id} nombre={nombre} />
           <Lesiones f={f} clubId={clubId} hoy={hoy} ocupado={ocupado} />
         </div>
         <div className="flex flex-col gap-6">

@@ -5,7 +5,7 @@ import { fechaLocal } from '@datos/escalones.js';
 import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
-import { useMiAsistencia, useMiCarta, useMiFicha, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
@@ -13,6 +13,8 @@ import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
+import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
+import { FotoDeTuCarta } from './FotoDeTuCarta';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
@@ -46,6 +48,17 @@ export function JugadorVitrina() {
   const fichaLista = !fichaConsulta.isPending;
   const { mostradas, subiendo, cambios } = useSubidasDeLaCarta({ jugadorId: ficha?.jugadorId ?? null, listo: fichaLista, actual, reducido });
   const consultaCarta = fichaLista ? carta : { ...carta, isPending: true };
+  // La foto de la carta: se baja sólo si la base dice que tiene, y se muestra desde la memoria (blob:).
+  const miFoto = useMiFotoDeCarta();
+  const imagenDeFoto = useImagenDeFoto(claveDeMiFoto(ficha?.jugadorId, miFoto.data?.subidaEn), ficha?.clubId, ficha?.jugadorId, miFoto.data?.tieneFoto === true);
+  const fotoUrl = useUrlDeBlob(imagenDeFoto.data);
+  const jugadorDeCarta = {
+    nombre: ficha?.nombre ?? 'Jugador',
+    // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
+    posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
+    arquetipo: ficha?.clubNombre ?? '',
+    atributos: mostradas ?? ({ CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null } as Atributos),
+  };
 
   return (
     <>
@@ -65,13 +78,8 @@ export function JugadorVitrina() {
                     <EscenarioDeCarta
                       carta={
                         <CartaDeJugador
-                          jugador={{
-                            nombre: ficha?.nombre ?? 'Jugador',
-                            // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
-                            posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
-                            arquetipo: ficha?.clubNombre ?? '',
-                            atributos: mostradas,
-                          }}
+                          jugador={{ ...jugadorDeCarta, atributos: mostradas }}
+                          foto={fotoUrl}
                           edicion={datos.actual.edicion}
                           subiendo={subiendo}
                           className="h-full"
@@ -86,6 +94,7 @@ export function JugadorVitrina() {
           </Consulta>
         </section>
 
+        <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
         <Puntos />
         <ComoSube carta={actual} mostradas={mostradas} />
         <Racha />

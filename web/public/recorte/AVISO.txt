@@ -1,0 +1,11 @@
+selfie_multiclass_256x256.tflite
+
+Modelo de segmentacion de personas de MediaPipe (Google LLC), usado para sacarle el fondo a la foto de la carta
+dentro del celular de cada jugador.
+
+- Licencia: Apache License 2.0 (texto completo en el archivo LICENSE de esta carpeta).
+- Origen: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass
+  (revision c7b7e9e0f1e73c10a12114379077b5257e60c25c).
+- Tamano: 16.371.837 bytes. SHA-256: c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+- Se sirve desde este mismo dominio: la app nunca lo pide a Google ni a Hugging Face.
+- Sin modificaciones respecto del original.

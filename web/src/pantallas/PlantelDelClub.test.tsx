@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { hoyLocal } from '@datos/antropometria.js';
@@ -458,6 +458,89 @@ describe('Ficha del jugador: puntos de la Vitrina', () => {
     abrirFicha(repo({ puntosDelPlantel: async () => { throw new Error('falló la consulta'); } }));
     const otra = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
     expect(otra.queryByRole('region', { name: 'Puntos de la Vitrina' })).toBeNull();
+    expect(otra.getByRole('region', { name: 'Asistencia' })).toBeTruthy();
+  });
+});
+
+describe('Ficha del jugador: foto de la carta', () => {
+  const conFoto = (piso: Partial<Repositorio> = {}) =>
+    repo({
+      fotosDelPlantel: async () => [{ jugadorId: 'j-1', tieneFoto: true }, { jugadorId: 'j-2', tieneFoto: false }],
+      bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }),
+      ...piso,
+    });
+  const regionDeFoto = async () => within(await within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' })).findByRole('region', { name: 'Foto de la carta' }));
+  beforeEach(() => {
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:foto-de-ejemplo');
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('el profe ve y saca la foto', async () => {
+    simular(true);
+    const sacarFotoDeJugador = vi.fn<Repositorio['sacarFotoDeJugador']>(async () => true);
+    const fotosDelPlantel = vi.fn<Repositorio['fotosDelPlantel']>(async () => [{ jugadorId: 'j-1', tieneFoto: true }]);
+    const bajarFoto = vi.fn<Repositorio['bajarFoto']>(async () => new Blob(['x'], { type: 'image/webp' }));
+    abrirFicha(conFoto({ sacarFotoDeJugador, fotosDelPlantel, bajarFoto }));
+    const bloque = await regionDeFoto();
+    // La ve: es la de Bruno, bajada con su club y su id.
+    const imagen = await bloque.findByRole('img', { name: 'Foto de la carta de Bruno Acosta' });
+    expect(imagen.getAttribute('src')).toBe('blob:foto-de-ejemplo');
+    expect(bajarFoto).toHaveBeenCalledWith('c-1', 'j-1');
+    expect(fotosDelPlantel).toHaveBeenCalledWith('p-1');
+    // La saca, después de confirmar.
+    await userEvent.click(bloque.getByRole('button', { name: 'Sacar la foto' }));
+    expect(sacarFotoDeJugador).not.toHaveBeenCalled();
+    expect(bloque.getByText('¿Sacar la foto de Bruno Acosta? Deja de verse y puede subir otra en el momento.')).toBeTruthy();
+    fotosDelPlantel.mockImplementation(async () => [{ jugadorId: 'j-1', tieneFoto: false }]);
+    await userEvent.click(bloque.getByRole('button', { name: 'Sí, sacarla' }));
+    await waitFor(() => expect(sacarFotoDeJugador).toHaveBeenCalledWith('j-1'));
+    // Desde ese momento no se ve más, y la ficha lo cuenta.
+    expect(await bloque.findByText('Todavía no subió una foto para su carta.')).toBeTruthy();
+    expect(bloque.queryByRole('img')).toBeNull();
+    expect(bloque.queryByRole('button', { name: 'Sacar la foto' })).toBeNull();
+  });
+
+  it('no pide la imagen de un chico que no subió ninguna, y no ofrece sacar nada', async () => {
+    simular(true);
+    const bajarFoto = vi.fn<Repositorio['bajarFoto']>(async () => null);
+    abrirFicha(conFoto({ fotosDelPlantel: async () => [{ jugadorId: 'j-1', tieneFoto: false }], bajarFoto }));
+    const bloque = await regionDeFoto();
+    expect(await bloque.findByText('Todavía no subió una foto para su carta.')).toBeTruthy();
+    expect(bloque.queryByRole('button', { name: 'Sacar la foto' })).toBeNull();
+    expect(bajarFoto).not.toHaveBeenCalled();
+  });
+
+  it('cancelar la confirmación no saca nada', async () => {
+    simular(true);
+    const sacarFotoDeJugador = vi.fn<Repositorio['sacarFotoDeJugador']>(async () => true);
+    abrirFicha(conFoto({ sacarFotoDeJugador }));
+    const bloque = await regionDeFoto();
+    await userEvent.click(await bloque.findByRole('button', { name: 'Sacar la foto' }));
+    await userEvent.click(bloque.getByRole('button', { name: 'Cancelar' }));
+    expect(sacarFotoDeJugador).not.toHaveBeenCalled();
+    expect(bloque.getByRole('button', { name: 'Sacar la foto' })).toBeTruthy();
+  });
+
+  it('si la base no deja sacarla, la ficha lo dice', async () => {
+    simular(true);
+    abrirFicha(conFoto({ sacarFotoDeJugador: async () => { throw new Error('SIN_PERMISO'); } }));
+    const bloque = await regionDeFoto();
+    await userEvent.click(await bloque.findByRole('button', { name: 'Sacar la foto' }));
+    await userEvent.click(bloque.getByRole('button', { name: 'Sí, sacarla' }));
+    expect(await bloque.findByText('Sólo el profe de su plantel puede sacarla.')).toBeTruthy();
+  });
+
+  it('coordinación pura (la base contesta null) o con la consulta caída: la ficha no muestra la foto y se ve igual', async () => {
+    simular(true);
+    const bajarFoto = vi.fn<Repositorio['bajarFoto']>(async () => new Blob(['x']));
+    abrirFicha(conFoto({ fotosDelPlantel: async () => null, bajarFoto }));
+    const ficha = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    await waitFor(() => expect(ficha.queryByRole('region', { name: 'Foto de la carta' })).toBeNull());
+    expect(bajarFoto).not.toHaveBeenCalled();
+    cleanup();
+    abrirFicha(conFoto({ fotosDelPlantel: async () => { throw new Error('falló la consulta'); } }));
+    const otra = within(await screen.findByRole('article', { name: 'Ficha de Bruno Acosta' }));
+    expect(otra.queryByRole('region', { name: 'Foto de la carta' })).toBeNull();
     expect(otra.getByRole('region', { name: 'Asistencia' })).toBeTruthy();
   });
 });

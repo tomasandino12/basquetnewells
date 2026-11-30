@@ -1,3 +1,6 @@
 # El cartel con el QR se compara byte a byte en tests/cartelQr.test.js: git no tiene que tocarle los finales de línea.
 docs/cartel-qr/*.pdf binary
 docs/cartel-qr/*.png binary
+
+# El modelo de recorte de la foto es un binario: git no le toca nada (web/public/recorte/AVISO.txt).
+web/public/recorte/*.tflite binary
