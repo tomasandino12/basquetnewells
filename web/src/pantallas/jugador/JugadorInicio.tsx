@@ -9,9 +9,9 @@ import { mensajeDeGuardado } from '../../datos/errores';
 import { useMarcarPractica, useMiAsistencia, useMiCarta, useMisPracticas, useMisRecursos, useMiPlan } from '../../datos/consultasJugador';
 import type { MiPlan, PracticaMarcada, RecursoDelJugador } from '../../datos/repositorio';
 import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana } from '../../interacciones/Constancia';
-import { Opciones } from '../../interacciones/piezas';
 import { cn } from '../../lib/cn';
-import { NOMBRE_DE_RAREZA } from '../../vitrina/rareza';
+import { NOMBRE_DE_RAREZA, proximoEscalon } from '../../vitrina/rareza';
+import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 
 /**
@@ -59,27 +59,42 @@ function Proxima({ plan }: { plan: MiPlan }) {
   );
 }
 
+/** El escudo chico de la tarjeta: el contorno y el OVR en el color del tier (el mismo que alumbra la carta). */
+function MiniEscudo({ ovr, color, cargando }: { ovr: number | null; color: string; cargando: boolean }) {
+  return (
+    <span className="relative grid size-14 shrink-0 place-items-center">
+      <svg aria-hidden viewBox="0 0 48 56" className="absolute inset-0 size-full">
+        <path d="M24 2 44 9v19c0 13-8.5 22-20 26C12.5 50 4 41 4 28V9z" fill={color} fillOpacity=".16" stroke={color} strokeWidth="3" strokeLinejoin="round" />
+      </svg>
+      <span className="relative font-mono text-xl leading-none font-semibold tabular-nums">
+        {cargando ? <span aria-hidden>…</span> : (ovr ?? <span aria-hidden>—</span>)}
+      </span>
+    </span>
+  );
+}
+
 /**
- * La puerta a la Vitrina: el OVR y la calidad de la carta. La carta la calcula la base (useMiCarta); si no se
- * puede leer, dice «Sin medir» y no un número inventado.
+ * La puerta a «Tu Carrera» (la Vitrina): el OVR en un escudo del color del tier, la calidad y cuánto falta para el próximo escalón.
+ * La carta la calcula la base (useMiCarta); si no se puede leer, dice «Sin medir» y no un número inventado.
  */
 function TuCarta() {
   const { data, isPending: cargando } = useMiCarta();
   const ovr = data?.actual.ovr ?? null;
   const rareza = data ? NOMBRE_DE_RAREZA[data.actual.calidad] : null;
+  const proximo = ovr === null ? null : (proximoEscalon(ovr) as { faltan: number; nombre: string } | null);
+  const color = data ? reflectoresDeEscalon(data.actual.calidad, data.actual.division).color : 'var(--gris)';
   return (
     <Link
       to="/jugador/vitrina"
-      className="flex min-h-16 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-tinta"
+      className="flex min-h-20 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-club"
     >
-      <span className="grid size-12 shrink-0 place-items-center rounded-campo border border-borde-control font-mono text-xl leading-none font-semibold tabular-nums">
-        {cargando ? <span aria-hidden>…</span> : (ovr ?? <span aria-hidden>—</span>)}
-      </span>
+      <MiniEscudo ovr={ovr} color={color} cargando={cargando} />
       <span className="min-w-0 flex-1">
-        <span className="block font-titulo text-2xl leading-none font-semibold">Tu carta</span>
-        <span className="block text-sm text-gris">{cargando ? 'Cargando…' : (rareza ?? 'Sin medir')}</span>
+        <span className="block font-titulo text-2xl leading-none font-semibold">Tu Carrera</span>
+        <span className="block text-sm font-semibold">{cargando ? 'Cargando…' : (rareza ?? 'Sin medir')}</span>
+        {proximo && <span className="block text-sm text-gris">{`Faltan ${proximo.faltan} OVR para ${proximo.nombre}`}</span>}
       </span>
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-gris" />
+      <ChevronRight aria-hidden className="size-6 shrink-0 text-club-texto" />
     </Link>
   );
 }
@@ -91,10 +106,10 @@ function TuSemana() {
   // El día de la semana de hoy, en palabras. La fecha es 'AAAA-MM-DD' argentina: se lee en UTC para que no se corra.
   const dia = new Date(`${hoy}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'long', timeZone: 'UTC' });
   return (
-    <section aria-labelledby="inicio-semana" className="flex flex-col gap-5 rounded-tarjeta border border-sobre-negro/15 bg-negro p-4 text-sobre-negro">
+    <section aria-labelledby="inicio-semana" className="flex flex-col gap-5 rounded-tarjeta border border-linea bg-sup p-4 shadow-sm">
       <div className="flex items-baseline justify-between">
         <h2 id="inicio-semana" className="font-titulo text-2xl leading-none font-bold tracking-wide uppercase">Tu semana</h2>
-        <p className="font-mono text-xs tracking-wide text-sobre-negro/60 uppercase">hoy · {dia}</p>
+        <p className="font-mono text-xs tracking-wide text-gris uppercase">hoy · {dia}</p>
       </div>
       <Consulta consulta={recursos} errorGenerico="No se pudieron cargar tus recursos" filas={2}>
         {(lista) => (
@@ -136,7 +151,7 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
           <CheckDeRutina hecho={hechoHoy} alCambiar={alCheck} />
           {practicables.length > 1 && abierta && (
             <div role="group" aria-label="¿Qué practicaste?" className="flex flex-col gap-2">
-              <p className="text-sm text-sobre-negro/70">Elegí cuál practicaste hoy. Podés marcar más de uno.</p>
+              <p className="text-sm text-gris">Elegí cuál practicaste hoy. Podés marcar más de uno.</p>
               <ul className="flex flex-col gap-2">
                 {practicables.map((r) => {
                   const hecho = deHoy.has(r.id);
@@ -147,13 +162,13 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
                         aria-pressed={hecho}
                         onClick={() => practicar(r.id, !hecho)}
                         className={cn(
-                          'flex min-h-11 w-full flex-col items-start justify-center rounded-campo border px-3 py-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-lima',
-                          hecho ? 'border-lima bg-lima text-sobre-lima' : 'border-sobre-negro/25',
+                          'flex min-h-11 w-full flex-col items-start justify-center rounded-campo border px-3 py-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-club',
+                          hecho ? 'border-club bg-club text-white' : 'border-borde-control/50',
                         )}
                       >
                         <span className="font-semibold break-words">{r.titulo}</span>
                         {r.frecuenciaSemanal != null && (
-                          <span className={cn('text-sm', hecho ? 'text-sobre-lima' : 'text-sobre-negro/70')}>
+                          <span className={cn('text-sm', hecho ? 'text-white/90' : 'text-gris')}>
                             {vecesEnLaSemana(marcas, r.id, hoy) as number} de {r.frecuenciaSemanal} esta semana
                           </span>
                         )}
@@ -166,7 +181,7 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
           )}
         </>
       ) : (
-        <p className="text-sm text-sobre-negro/70">El check de tu rutina llega cuando tu profe te mande uno.</p>
+        <p className="text-sm text-gris">El check de tu rutina llega cuando tu profe te mande uno.</p>
       )}
       {marcar.isError && (
         <p role="alert" className="text-sm font-semibold">
@@ -179,6 +194,7 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
 }
 
 type Vista = 'ultimos' | 'mes' | 'anio';
+const PERIODOS: { id: Vista; nombre: string }[] = [{ id: 'ultimos', nombre: 'Últimos 10' }, { id: 'mes', nombre: 'Mes' }, { id: 'anio', nombre: 'Año' }];
 
 function TuAsistencia() {
   const asistencia = useMiAsistencia();
@@ -194,12 +210,22 @@ function TuAsistencia() {
             <p className="text-sm text-gris">Todavía no hay entrenamientos con asistencia tomada. Cuando tu profe la tome, la ves acá.</p>
           ) : (
             <>
-              <Opciones
-                etiqueta="Período de la asistencia"
-                valor={vista}
-                alCambiar={setVista}
-                opciones={[{ id: 'ultimos', nombre: 'Últimos 10' }, { id: 'mes', nombre: 'Mes' }, { id: 'anio', nombre: 'Año' }]}
-              />
+              <div role="group" aria-label="Período de la asistencia" className="mb-2 grid grid-cols-3 gap-1 rounded-full bg-sup-2 p-1">
+                {PERIODOS.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={o.id === vista}
+                    onClick={() => setVista(o.id)}
+                    className={cn(
+                      'min-h-10 rounded-full px-2 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta',
+                      o.id === vista ? 'bg-club text-white' : 'text-gris [@media(hover:hover)]:hover:text-tinta',
+                    )}
+                  >
+                    {o.nombre}
+                  </button>
+                ))}
+              </div>
               <Periodo dias={dias} vista={vista} hoy={hoy} />
             </>
           )

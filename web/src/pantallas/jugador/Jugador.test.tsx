@@ -253,9 +253,9 @@ describe('Inicio del jugador', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
-  it('Inicio: el texto dice que el profe ve cuántos, nunca quién', async () => {
+  it('Inicio: el check dice que el profe ve cuántos, nunca quién', async () => {
     renderConDatos(rutas, { repo: jugador({ obtenerMisRecursos: async () => [tiro] }), ruta: '/jugador/inicio' });
-    expect(await screen.findByText('Registro personal para tu progreso · tu profe ve cuántos lo practicaron, nunca quién')).toBeTruthy();
+    expect(await screen.findByText('Tu profe ve cuántos, nunca quién')).toBeTruthy();
   });
 
   it('Inicio: la lista dice «2 de 3 esta semana» si el recurso tiene frecuencia', async () => {

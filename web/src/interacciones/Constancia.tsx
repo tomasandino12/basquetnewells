@@ -58,33 +58,48 @@ export function CheckDeRutina({ hecho, alCambiar }: { hecho: boolean; alCambiar:
       aria-labelledby="ix-rutina-t"
       aria-describedby="ix-rutina-d"
       onClick={() => alCambiar(!hecho)}
-      className="flex min-h-14 w-full items-center gap-4 rounded-campo text-left outline-offset-4 focus-visible:outline-2 focus-visible:outline-lima"
+      className={cn(
+        'flex min-h-16 w-full items-center gap-4 rounded-tarjeta border-2 px-4 py-2 text-left outline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-club',
+        hecho ? 'border-club bg-club text-white' : 'border-club/60 bg-club-cl text-tinta',
+      )}
     >
-      <span data-pulso={pulso ? 'si' : undefined} data-hecho={hecho ? 'si' : undefined} className="ix-check relative grid size-14 shrink-0 place-items-center rounded-full border-2 border-sobre-negro/40">
-        <span className="relleno-check absolute inset-0 rounded-full bg-lima" />
-        <Check aria-hidden className="tilde-check relative size-7 text-sobre-lima" strokeWidth={3} />
+      <span data-pulso={pulso ? 'si' : undefined} data-hecho={hecho ? 'si' : undefined} className={cn('ix-check relative grid size-12 shrink-0 place-items-center rounded-full border-2', hecho ? 'border-white' : 'border-club')}>
+        <span className="relleno-check absolute inset-0 rounded-full bg-white" />
+        <Check aria-hidden className="tilde-check relative size-7 text-club" strokeWidth={3} />
         <span aria-hidden className="ix-rayas">
           {[-50, 0, 50].map((g) => <i key={g} style={{ '--giro': `${g}deg` } as CSSProperties} />)}
         </span>
       </span>
       <span className="min-w-0">
         <span id="ix-rutina-t" className="block text-lg font-semibold">Hice mi rutina de hoy</span>
-        <span id="ix-rutina-d" className="block text-sm text-sobre-negro/70">Registro personal para tu progreso · tu profe ve cuántos lo practicaron, nunca quién</span>
+        <span id="ix-rutina-d" className={cn('block text-sm', hecho ? 'text-white/85' : 'text-gris')}>Tu profe ve cuántos, nunca quién</span>
       </span>
     </button>
   );
 }
 
-/** Lunes a domingo: un bloque en lima por cada día con al menos una práctica. `nuevo` es el índice del que acaba de llenarse. */
+/** Los días seguidos con rutina que llegan hasta hoy (si hoy todavía no la hizo, cuenta desde ayer: no se corta hasta que pasa el día). */
+function rachaDeRutina(dias: DiaDeLaSemana[]): number {
+  const i = dias.findIndex((d) => d.esHoy);
+  let desde = i === -1 ? dias.length - 1 : dias[i].hecho ? i : i - 1;
+  let n = 0;
+  while (desde >= 0 && dias[desde].hecho) { n++; desde--; }
+  return n;
+}
+
+/** Lunes a domingo: una píldora por día que se enciende en rojo si hubo al menos una práctica. `nuevo` es el índice del que acaba de llenarse. */
 export function Semana({ dias, nuevo }: { dias: DiaDeLaSemana[]; nuevo: number | null }) {
   const total = dias.filter((d) => d.hecho).length;
+  const racha = rachaDeRutina(dias);
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between">
-        <p className="font-titulo text-base font-semibold tracking-[.14em] text-sobre-negro/70 uppercase">Constancia semanal</p>
-        <p className="text-sm text-sobre-negro/70">
-          <span className="cifra font-mono text-lg font-semibold text-sobre-negro">{total}</span> de 7 días
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-sm text-gris">
+          <span className="cifra font-mono text-lg font-semibold text-tinta">{total}</span> de 7 días
         </p>
+        {racha > 0 && (
+          <span aria-label={`Racha de rutina: ${racha}`} className="rounded-full border border-linea bg-sup-2 px-3 py-0.5 font-mono text-sm font-semibold tabular-nums">{`🔥 ${racha}`}</span>
+        )}
       </div>
       <ol className="grid grid-cols-7 gap-1.5" aria-label="Días de esta semana con rutina">
         {dias.map((dia, i) => (
@@ -93,14 +108,14 @@ export function Semana({ dias, nuevo }: { dias: DiaDeLaSemana[]; nuevo: number |
               data-hecho={dia.hecho ? 'si' : undefined}
               data-nuevo={nuevo === i ? 'si' : undefined}
               className={cn(
-                'ix-bloque relative h-11 w-full overflow-hidden rounded-[3px]',
-                dia.futuro ? 'border border-dashed border-sobre-negro/25' : 'bg-sobre-negro/10',
-                dia.esHoy && 'outline-2 outline-offset-2 outline-sobre-negro/50',
+                'ix-bloque relative h-9 w-full overflow-hidden rounded-full',
+                dia.futuro ? 'border border-dashed border-borde-control/50' : 'bg-sup-2',
+                dia.esHoy && 'outline-2 outline-offset-2 outline-tinta/40',
               )}
             >
-              <span className="relleno absolute inset-0 bg-lima" />
+              <span className="relleno absolute inset-0 bg-club" />
             </span>
-            <span className={cn('font-mono text-xs', dia.esHoy ? 'font-semibold text-sobre-negro' : 'text-sobre-negro/60')}>{DIAS_DE_LA_SEMANA[i]}</span>
+            <span className={cn('font-mono text-xs', dia.esHoy ? 'font-semibold text-tinta' : 'text-gris')}>{DIAS_DE_LA_SEMANA[i]}</span>
             <span className="sr-only">{dia.futuro ? 'todavía no llegó' : dia.hecho ? 'con rutina' : 'sin rutina'}</span>
           </li>
         ))}
@@ -167,6 +182,19 @@ function RachaDeTiro({ valores }: { valores: number[] }) {
   );
 }
 
+/** La barra gruesa de «viniste a X de Y» y, si hay, el badge de la mejor racha. Decorado: el dato también va en texto. */
+function BarraYMejorRacha({ vino, tomadas, mejor }: { vino: number; tomadas: number; mejor: number }) {
+  if (tomadas === 0) return null;
+  return (
+    <div className="flex items-center gap-3">
+      <div aria-hidden className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-sup-2">
+        <div className="h-full rounded-full bg-club" style={{ width: `${Math.round((vino / tomadas) * 100)}%` }} />
+      </div>
+      {mejor > 0 && <span className="shrink-0 rounded-full bg-club-cl px-3 py-1 font-mono text-xs font-semibold text-club-texto">{`🏆 Mejor racha: ${mejor}`}</span>}
+    </div>
+  );
+}
+
 /**
  * Asistencia en positivo: cada entrenamiento al que vino suma en lima (no sólo los de la racha) y una falta es un
  * hueco, no una marca gris. Con la racha cortada se le dice cuánto le falta para su mejor racha, no lo que perdió.
@@ -181,28 +209,28 @@ export function AsistenciaContinuada({ presencias }: { presencias: (boolean | nu
   const enRacha = [...presencias].reverse().map((p) => (p === true && quedan-- > 0)).reverse();
   const faltan = mejor - racha;
   return (
-    <div className="flex min-h-40 flex-col justify-between gap-3 rounded-tarjeta border border-sobre-negro/15 bg-negro p-4 text-sobre-negro">
+    <div className="flex min-h-40 flex-col justify-between gap-3 rounded-tarjeta border border-linea bg-sup p-4 text-tinta shadow-sm">
       {racha >= ASISTENCIA_MINIMA ? (
         <div key="si" className="ix-reconoce flex flex-col gap-3">
-          <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-lima uppercase">
+          <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-club-texto uppercase">
             <CalendarCheck aria-hidden className="size-4" strokeWidth={2.4} /> Asistencia continuada
           </p>
           <p className="font-titulo text-3xl leading-none font-bold uppercase">{racha} entrenamientos seguidos</p>
-          <p className="text-sm text-sobre-negro/70">{racha >= mejor ? 'Es tu mejor racha. Seguí así.' : `Tu mejor fue de ${mejor}: vas por buen camino.`}</p>
+          <p className="text-sm text-gris">{racha >= mejor ? 'Es tu mejor racha. Seguí así.' : `Tu mejor fue de ${mejor}: vas por buen camino.`}</p>
         </div>
       ) : (
         <div key="no" className="ix-aparece flex flex-col gap-2">
-          <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-lima uppercase">
+          <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-club-texto uppercase">
             <CalendarCheck aria-hidden className="size-4" strokeWidth={2.4} /> Tu asistencia
           </p>
           {tomadas === 0 ? (
-            <p className="text-sm text-sobre-negro/70">Todavía no hay asistencia tomada. Cuando tu profe la tome, la ves acá.</p>
+            <p className="text-sm text-gris">Todavía no hay asistencia tomada. Cuando tu profe la tome, la ves acá.</p>
           ) : (
             <>
               <p className="font-titulo text-3xl leading-none font-bold uppercase">
                 Viniste a {vino} de {tomadas}
               </p>
-              <p className="text-sm text-sobre-negro/70">
+              <p className="text-sm text-gris">
                 {racha === 0
                   ? 'El próximo entrenamiento arranca una racha nueva.'
                   : faltan > 0
@@ -213,13 +241,14 @@ export function AsistenciaContinuada({ presencias }: { presencias: (boolean | nu
           )}
         </div>
       )}
+      <BarraYMejorRacha vino={vino} tomadas={tomadas} mejor={mejor} />
       <ol aria-label="Últimos entrenamientos" className="flex items-center gap-1">
         {presencias.map((p, i) => (
           <li
             key={i}
             className={cn(
               'h-3 flex-1 rounded-[2px]',
-              p == null ? 'border border-dashed border-sobre-negro/25' : p ? (enRacha[i] ? 'bg-lima' : 'bg-lima/55') : 'border border-lima/35',
+              p == null ? 'border border-dashed border-borde-control/50' : p ? (enRacha[i] ? 'bg-club' : 'bg-club/55') : 'border border-club/40',
             )}
           >
             <span className="sr-only">{p == null ? 'sin tomar' : p ? 'vino' : 'faltó'}</span>
@@ -236,19 +265,20 @@ export function AsistenciaContinuada({ presencias }: { presencias: (boolean | nu
  */
 export function AsistenciaDelPeriodo({ presencias, vino, tomadas, mejor }: { presencias: (boolean | null)[]; vino: number; tomadas: number; mejor: number }) {
   return (
-    <div className="ix-aparece flex min-h-40 flex-col justify-between gap-3 rounded-tarjeta border border-sobre-negro/15 bg-negro p-4 text-sobre-negro">
+    <div className="ix-aparece flex min-h-40 flex-col justify-between gap-3 rounded-tarjeta border border-linea bg-sup p-4 text-tinta shadow-sm">
       <div className="flex flex-col gap-2">
-        <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-lima uppercase">
+        <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-club-texto uppercase">
           <CalendarCheck aria-hidden className="size-4" strokeWidth={2.4} /> Tu asistencia
         </p>
         {presencias.length === 0 || tomadas === 0 ? (
-          <p className="text-sm text-sobre-negro/70">No hay asistencia tomada en este período.</p>
+          <p className="text-sm text-gris">No hay asistencia tomada en este período.</p>
         ) : (
           <>
             <p className="font-titulo text-3xl leading-none font-bold uppercase">
               Viniste a {vino} de {tomadas}
             </p>
-            {mejor > 0 && <p className="text-sm text-sobre-negro/70">Mejor racha del período: {mejor}</p>}
+            {mejor > 0 && <p className="w-fit rounded-full bg-club-cl px-3 py-1 font-mono text-xs font-semibold text-club-texto">Mejor racha del período: {mejor}</p>}
+            <BarraYMejorRacha vino={vino} tomadas={tomadas} mejor={0} />
           </>
         )}
       </div>
@@ -257,7 +287,7 @@ export function AsistenciaDelPeriodo({ presencias, vino, tomadas, mejor }: { pre
           {presencias.map((p, i) => (
             <li
               key={i}
-              className={cn('size-4 rounded-[2px]', p == null ? 'border border-dashed border-sobre-negro/25' : p ? 'bg-lima' : 'border border-lima/35')}
+              className={cn('size-4 rounded-[2px]', p == null ? 'border border-dashed border-borde-control/50' : p ? 'bg-club' : 'border border-club/40')}
             >
               <span className="sr-only">{p == null ? 'sin tomar' : p ? 'vino' : 'faltó'}</span>
             </li>

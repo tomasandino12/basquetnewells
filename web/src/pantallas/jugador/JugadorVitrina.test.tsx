@@ -403,8 +403,8 @@ describe('puntos en la Vitrina', () => {
   });
 });
 
-describe('Inicio → «Tu carta»', () => {
-  it('muestra el OVR y la calidad que dio la base, y lleva a la Vitrina', async () => {
+describe('Inicio → «Tu Carrera»', () => {
+  it('la tarjeta de Tu Carrera lleva al jugador a su carta: muestra OVR, calidad y cuánto falta', async () => {
     const u = userEvent.setup();
     const actual = cartaInventada({
       lunes: '2026-11-23',
@@ -414,9 +414,10 @@ describe('Inicio → «Tu carta»', () => {
       division: 1,
     });
     const { router } = renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/inicio' });
-    const tarjeta = await screen.findByRole('link', { name: /Tu carta/ });
+    const tarjeta = await screen.findByRole('link', { name: /Tu Carrera.+/ });
     expect(await within(tarjeta).findByText('Plata')).toBeTruthy();
     expect(within(tarjeta).getByText('56')).toBeTruthy();
+    expect(within(tarjeta).getByText(/Faltan \d+ OVR para /)).toBeTruthy();
     await u.click(tarjeta);
     await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
     expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
@@ -425,7 +426,7 @@ describe('Inicio → «Tu carta»', () => {
   it('si la carta no se puede leer, la tarjeta dice «Sin medir» y igual lleva a la Vitrina', async () => {
     const u = userEvent.setup();
     const { router } = renderConDatos(rutas, { repo: repo({ actualizarMiCarta: sinConexion }), ruta: '/jugador/inicio' });
-    const tarjeta = await screen.findByRole('link', { name: /Tu carta/ });
+    const tarjeta = await screen.findByRole('link', { name: /Tu Carrera.+/ });
     expect(await within(tarjeta).findByText('Sin medir')).toBeTruthy();
     await u.click(tarjeta);
     await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
