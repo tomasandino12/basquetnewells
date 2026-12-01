@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { HelpCircle } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
@@ -20,17 +23,41 @@ import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCarta
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
 
 /**
- * Cómo suma cada stat, en palabras de un chico. Es el resumen de las reglas de `src/data/carta.js` (los números
- * son sus constantes: 70 % de acierto, 3 repasos, 12 % de mejora): si cambia una regla, cambia este texto.
+ * Cómo suma cada stat, en una línea (≤ 10 palabras) detrás del «?». Resume las reglas de `src/data/carta.js`:
+ * si cambia una regla, cambia este texto.
  */
 const COMO_SUBE: Record<Atributo, string> = {
-  CON: 'Cada semana cuenta a cuántos entrenamientos viniste, de los que tu profe tomó asistencia. Si venís a todos, es una semana completa.',
-  TEC: 'Cada semana cuenta los días que practicaste tu rutina, contra las veces por semana que te pidió tu profe.',
-  TIR: 'Sale de las sesiones de tiro que mide tu profe: cada semana cuenta tu porcentaje de acierto, y con 70 % es una semana completa. Las sesiones con muy pocos tiros no cuentan.',
-  TAC: 'Suma cuando repasás tus jugadas y cumplís las misiones del partido. Con tres repasos hacés una semana completa, y cada misión vale como dos repasos.',
-  FIS: 'Te comparás con vos mismo: cada semana cuenta cuánto mejoraste en salto, sprint y Yo-Yo respecto de tu primera medición. Con un 12 % de mejora, es una semana completa.',
-  ACT: 'Suma con los reconocimientos de tu profe, tus misiones logradas y practicar tu rutina durante la semana.',
+  CON: 'Suma por cada entrenamiento al que venís.',
+  TEC: 'Suma practicando tu rutina cada semana.',
+  TIR: 'Sube con tu porcentaje en las sesiones de tiro.',
+  TAC: 'Suma repasando jugadas y cumpliendo misiones.',
+  FIS: 'Compara tus pruebas con tu primera medición.',
+  ACT: 'Suma con reconocimientos, misiones y tu rutina.',
 };
+
+/** Un «?» que abre una ayuda breve al tocarlo (y la cierra al volver a tocar o con Escape). */
+function Ayuda({ tema, children }: { tema: string; children: string }) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        aria-label={`Ayuda: ${tema}`}
+        aria-expanded={abierta}
+        onClick={() => setAbierta(!abierta)}
+        onKeyDown={(e) => e.key === 'Escape' && setAbierta(false)}
+        className="inline-flex size-8 items-center justify-center rounded-full text-gris outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
+      >
+        <HelpCircle aria-hidden className="size-4" />
+      </button>
+      {abierta && (
+        <span role="note" className="absolute top-full right-0 z-10 mt-1 w-56 rounded-tarjeta border border-linea bg-sup px-3 py-2 text-sm shadow-sm">
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /**
  * La Vitrina del jugador: su carta, la racha y lo que su profe le reconoció. Es personal: no hay rankings ni
@@ -62,9 +89,9 @@ export function JugadorVitrina() {
 
   return (
     <>
-      <header>
-        <h1 className="font-titulo text-4xl leading-none font-semibold">Tu carta</h1>
-        <p className="mt-2 max-w-prose text-sm text-gris">Es sólo tuya. Cada stat sale de lo que hacés en los entrenamientos.</p>
+      <header className="flex items-start justify-between gap-3">
+        <h1 className="font-titulo text-4xl leading-none font-semibold">Tu Carrera</h1>
+        <InsigniasDelHeader />
       </header>
 
       <div className="mt-5 flex flex-col gap-6">
@@ -99,8 +126,29 @@ export function JugadorVitrina() {
         <ComoSube carta={actual} mostradas={mostradas} />
         <Racha />
         <DelProfe />
+        <Link to="/jugador/progreso" className="self-start text-sm font-semibold underline underline-offset-4">Ver mis gráficos</Link>
       </div>
     </>
+  );
+}
+
+/**
+ * Puntos y racha arriba a la derecha, como insignias. Leen las mismas consultas que los bloques de abajo
+ * (React Query las comparte): si alguna no carga o no hay dato, la insignia no se muestra.
+ */
+function InsigniasDelHeader() {
+  const puntos = useMisPuntos().data;
+  const asistencia = useMiAsistencia().data;
+  const hoy = fechaLocal() as string;
+  const racha = asistencia && asistencia.length > 0 ? (vistaDeAsistencia(asistencia, 'ultimos', hoy).racha as number) : null;
+  const saldo = puntos && (puntos.saldo > 0 || puntos.movimientos.length > 0) ? puntos.saldo : null;
+  if (saldo === null && racha === null) return null;
+  const clase = 'rounded-full border border-linea bg-sup px-3 py-1 font-mono text-sm font-semibold tabular-nums';
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {saldo !== null && <span aria-label={`Puntos: ${saldo}`} className={clase}>{`${saldo} ${saldo === 1 ? 'pt' : 'pts'}`}</span>}
+      {racha !== null && <span aria-label={`Racha: ${racha}`} className={clase}>{`🔥 ${racha}`}</span>}
+    </div>
   );
 }
 
@@ -130,7 +178,7 @@ function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
 }
 
 /**
- * Sus puntos: el saldo grande y «Cómo los ganaste», con los últimos movimientos. Los suma la base cuando el profe
+ * Sus puntos: «Cómo los ganaste», con los últimos movimientos (el saldo va en la insignia del encabezado). Los suma la base cuando el profe
  * cierra la práctica; acá sólo se leen. Sin autor y, en la vuelta de lesión, sin decir qué lesión fue. Falla sola:
  * si no cargan se avisa en este bloque y el resto de la pantalla se ve.
  */
@@ -147,8 +195,6 @@ function Puntos() {
           }
           return (
             <>
-              <p className="font-titulo text-6xl leading-none font-bold tabular-nums">{`${datos.saldo} ${datos.saldo === 1 ? 'pt' : 'pts'}`}</p>
-              <h3 className="font-mono text-xs tracking-wide text-gris uppercase">Cómo los ganaste</h3>
               <ul aria-label="Cómo los ganaste" className="flex flex-col gap-2">
                 {datos.movimientos.map((m, i) => (
                   <li key={`${m.fecha}-${m.motivo}-${i}`} className="rounded-tarjeta border border-linea bg-sup px-4 py-3 font-mono text-sm tabular-nums">
@@ -228,17 +274,16 @@ function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostrad
   return (
     <section aria-labelledby="vitrina-como-sube" className="flex flex-col gap-3">
       <h2 id="vitrina-como-sube" className={TITULO_DE_BLOQUE}>Cómo sube cada stat</h2>
-      <p className="max-w-prose text-sm text-gris">
-        Todas arrancan en 40. Cada semana de esfuerzo suma experiencia y, cuanto más alta la stat, más cuesta el próximo punto. Sube como mucho 1 por
-        semana y nunca baja.
-      </p>
       <ul className="flex flex-col gap-2">
         {ATRIBUTOS.map((a) => {
           const avance = avanceHaciaElMasUno(carta, a);
           return (
             <li key={a} className="rounded-tarjeta border border-linea bg-sup px-4 py-3">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">{NOMBRE_DE_ATRIBUTO[a]}</span>
+                <span className="flex items-center gap-1 font-semibold">
+                  {NOMBRE_DE_ATRIBUTO[a]}
+                  <Ayuda tema={NOMBRE_DE_ATRIBUTO[a]}>{COMO_SUBE[a]}</Ayuda>
+                </span>
                 <span className="font-mono text-sm font-semibold tabular-nums">
                   {mostradas?.[a] ?? (
                     <>
@@ -250,7 +295,6 @@ function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostrad
               </div>
               {avance !== null && <BarraHaciaElMasUno nombre={NOMBRE_DE_ATRIBUTO[a]} avance={avance} />}
               {carta && carta.stats[a] >= ESCALA_MAX && <p className="mt-2 text-sm font-semibold text-sube">Al máximo</p>}
-              <p className="mt-2 text-sm text-gris">{COMO_SUBE[a]}</p>
             </li>
           );
         })}

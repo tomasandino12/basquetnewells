@@ -56,7 +56,7 @@ Commit con los ajustes (si no hubo, no se commitea).
 | Task | Commit |
 |---|---|
 | 1 | 3d967ac |
-| 2 | |
+| 2 | 5736249 |
 | 3 | |
 | 4 | |
 | 5 | |

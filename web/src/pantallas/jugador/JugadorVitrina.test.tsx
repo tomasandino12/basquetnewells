@@ -139,6 +139,37 @@ describe('Vitrina real del jugador', () => {
     expect(within(bloque).getAllByRole('listitem')).toHaveLength(6);
   });
 
+  it('muestra puntos y racha en el header, bajo el título «Tu Carrera»', async () => {
+    renderConDatos(rutas, {
+      repo: repo({
+        miAsistencia: async () => asistencia([true, true, true, true]),
+        misPuntos: async () => ({ saldo: 35, movimientos: [{ fecha: '2026-11-17', motivo: 'presente', puntos: 5, tipo: null, prueba: null, racha: null }] }),
+      }),
+      ruta: '/jugador/vitrina',
+    });
+    expect(await screen.findByRole('heading', { name: 'Tu Carrera' })).toBeTruthy();
+    expect((await screen.findByLabelText('Puntos: 35')).textContent).toBe('35 pts');
+    expect((await screen.findByLabelText('Racha: 4')).textContent).toBe('🔥 4');
+  });
+
+  it('la ayuda de una stat se abre con el ?', async () => {
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    const bloque = await screen.findByRole('region', { name: 'Cómo sube cada stat' });
+    expect(within(bloque).queryByRole('note')).toBeNull();
+    const ayuda = within(bloque).getByRole('button', { name: 'Ayuda: Tiro' });
+    expect(ayuda.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(ayuda);
+    expect(ayuda.getAttribute('aria-expanded')).toBe('true');
+    expect(within(bloque).getByRole('note').textContent).toBe('Sube con tu porcentaje en las sesiones de tiro.');
+    await userEvent.click(ayuda);
+    expect(within(bloque).queryByRole('note')).toBeNull();
+  });
+
+  it('«Ver mis gráficos» lleva a la vista de progreso', async () => {
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    expect((await screen.findByRole('link', { name: 'Ver mis gráficos' })).getAttribute('href')).toBe('/jugador/progreso');
+  });
+
   it('es personal: sin tienda, sobres, stickers ni compartir', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
     await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
@@ -311,7 +342,8 @@ describe('puntos en la Vitrina', () => {
       ],
     }));
     const puntos = await bloque();
-    expect(await puntos.findByText('120 pts')).toBeTruthy();
+    // El saldo va en la insignia del header, no en el bloque.
+    expect(await screen.findByLabelText('Puntos: 120')).toBeTruthy();
     const lista = puntos.getByRole('list', { name: 'Cómo los ganaste' });
     expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '+10 · Defensa · 28/11',
@@ -418,7 +450,7 @@ describe('foto de la carta', () => {
     conUrlsDeBlob();
     abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }), bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }) });
     const foto = await bloque();
-    expect(await foto.findByText('Tu foto ya está en la carta. La vas a poder cambiar desde el 28/05.')).toBeTruthy();
+    expect(await foto.findByText('Podés cambiarla desde el 28/05')).toBeTruthy();
     expect(foto.queryByRole('button')).toBeNull();
   });
 

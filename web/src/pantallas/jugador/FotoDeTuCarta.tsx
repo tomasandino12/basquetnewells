@@ -1,4 +1,5 @@
 import { Suspense, lazy, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { diaYMes } from '@datos/fotoDeCarta.js';
 import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
@@ -32,19 +33,16 @@ export function FotoDeTuCarta({ jugadorId, jugador, edicion }: Props) {
           const desde = diaYMes(datos.proximoCambio);
           return (
             <>
-              <p className="text-sm text-gris">
-                {!datos.tieneFoto
-                  ? 'Todavía no subiste una foto: tu carta muestra tus iniciales.'
-                  : desde
-                    ? `Tu foto ya está en la carta. La vas a poder cambiar desde el ${desde}.`
-                    : 'Tu foto ya está en la carta y la podés cambiar.'}
-              </p>
-              <p className="max-w-prose text-sm text-gris">Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.</p>
-              {!desde && (
+              {!datos.tieneFoto && <p className="text-sm text-gris">Todavía no subiste una foto: tu carta muestra tus iniciales.</p>}
+              {desde ? (
+                <span className="self-start rounded-full border border-linea bg-sup px-3 py-1 text-sm font-semibold">Podés cambiarla desde el {desde}</span>
+              ) : (
                 <Boton variante="contorno" className="self-start" onClick={() => setAbierta(true)}>
+                  <Camera aria-hidden className="size-4" />
                   {datos.tieneFoto ? 'Cambiar mi foto' : 'Subir mi foto'}
                 </Boton>
               )}
+              <p className="max-w-prose text-sm text-gris">Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.</p>
             </>
           );
         }}
