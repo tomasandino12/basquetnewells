@@ -52,7 +52,7 @@ describe('Vitrina real del jugador', () => {
       stats: { CON: 60, TEC: 50, TIR: 44, TAC: 41, FIS: 47, ACT: 54 },
       ovr: 49,
     });
-    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/carrera' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
     expect(within(carta).getByRole('group', { name: 'OVR 49' })).toBeTruthy();
     for (const valor of ['60', '50', '44', '41', '47', '54']) expect(within(carta).getByText(valor)).toBeTruthy();
@@ -63,7 +63,7 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('quien recién arranca ve su carta en 40, nunca «sin medir» ni 0', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
     expect(within(carta).getByRole('group', { name: 'OVR 40' })).toBeTruthy();
     expect(within(carta).getAllByText('40')).toHaveLength(7);
@@ -72,7 +72,7 @@ describe('Vitrina real del jugador', () => {
 
   describe('racha', () => {
     it('con 3 entrenamientos seguidos entra en ON FIRE', async () => {
-      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([false, true, true, true]) }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([false, true, true, true]) }), ruta: '/jugador/carrera' });
       const racha = await screen.findByRole('region', { name: 'Tu racha' });
       expect(within(racha).getByText('ON FIRE')).toBeTruthy();
       expect(within(racha).getByText('3')).toBeTruthy();
@@ -81,14 +81,14 @@ describe('Vitrina real del jugador', () => {
     });
 
     it('con 2 seguidos todavía no: es «Tu racha», sin fuego', async () => {
-      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true]) }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true]) }), ruta: '/jugador/carrera' });
       const racha = await screen.findByRole('region', { name: 'Tu racha' });
       expect(within(racha).queryByText('ON FIRE')).toBeNull();
       expect(within(racha).getByText('2')).toBeTruthy();
     });
 
     it('una falta corta la racha, y un día sin tomar no la corta ni suma', async () => {
-      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true, true, false, true, null, true]) }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ miAsistencia: async () => asistencia([true, true, true, false, true, null, true]) }), ruta: '/jugador/carrera' });
       const racha = await screen.findByRole('region', { name: 'Tu racha' });
       // Desde el último hacia atrás: true, (sin tomar), true y la falta corta → 2.
       expect(within(racha).getByText('2')).toBeTruthy();
@@ -98,7 +98,7 @@ describe('Vitrina real del jugador', () => {
 
   describe('«Del profe»', () => {
     it('sin reconocimientos, un texto amable y nada de listas', async () => {
-      renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
       const bloque = await screen.findByRole('region', { name: 'Del profe' });
       expect(await within(bloque).findByText(/Cuando tu profe te reconozca algo en un entrenamiento, lo ves acá/)).toBeTruthy();
       expect(within(bloque).queryByRole('list')).toBeNull();
@@ -106,7 +106,7 @@ describe('Vitrina real del jugador', () => {
 
     it('el reconocimiento del profe se ve como medalla', async () => {
       const lista: ReconocimientoPropio[] = [{ fecha: sumarDias(hoy, -2) as string, tipo: 'companerismo', mensaje: 'Ayudaste a un compañero nuevo' }];
-      renderConDatos(rutas, { repo: repo({ misReconocimientos: async () => lista }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ misReconocimientos: async () => lista }), ruta: '/jugador/carrera' });
       const bloque = await screen.findByRole('region', { name: 'Del profe' });
       const medalla = (await within(bloque).findAllByRole('listitem'))[0];
       expect(medalla.hasAttribute('data-medalla')).toBe(true);
@@ -118,7 +118,7 @@ describe('Vitrina real del jugador', () => {
         { fecha: sumarDias(hoy, -9) as string, tipo: 'defensa', mensaje: null },
         { fecha: sumarDias(hoy, -2) as string, tipo: 'companerismo', mensaje: 'Ayudaste a un compañero nuevo' },
       ];
-      renderConDatos(rutas, { repo: repo({ misReconocimientos: async () => lista }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ misReconocimientos: async () => lista }), ruta: '/jugador/carrera' });
       const bloque = await screen.findByRole('region', { name: 'Del profe' });
       const items = await within(bloque).findAllByRole('listitem');
       expect(items).toHaveLength(2);
@@ -131,7 +131,7 @@ describe('Vitrina real del jugador', () => {
     });
 
     it('si los reconocimientos no cargan, avisa ahí y el resto de la pantalla se ve igual', async () => {
-      renderConDatos(rutas, { repo: repo({ misReconocimientos: sinConexion, miAsistencia: async () => asistencia([true, true, true]) }), ruta: '/jugador/vitrina' });
+      renderConDatos(rutas, { repo: repo({ misReconocimientos: sinConexion, miAsistencia: async () => asistencia([true, true, true]) }), ruta: '/jugador/carrera' });
       const bloque = await screen.findByRole('region', { name: 'Del profe' });
       expect(await within(bloque).findByText('No se pudieron cargar tus reconocimientos')).toBeTruthy();
       expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
@@ -140,7 +140,7 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('«Cómo sube cada stat» explica las seis', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const bloque = await screen.findByRole('region', { name: 'Cómo sube cada stat' });
     for (const nombre of ['Constancia', 'Técnica', 'Tiro', 'Táctica', 'Físico', 'Actitud']) {
       expect(within(bloque).getByText(nombre)).toBeTruthy();
@@ -154,7 +154,7 @@ describe('Vitrina real del jugador', () => {
         miAsistencia: async () => asistencia([true, true, true, true]),
         misPuntos: async () => ({ saldo: 35, movimientos: [{ fecha: '2026-11-17', motivo: 'presente', puntos: 5, tipo: null, prueba: null, racha: null }] }),
       }),
-      ruta: '/jugador/vitrina',
+      ruta: '/jugador/carrera',
     });
     expect(await screen.findByRole('heading', { name: 'Tu Carrera' })).toBeTruthy();
     expect((await screen.findByLabelText('Puntos: 35')).textContent).toBe('35 pts');
@@ -165,7 +165,7 @@ describe('Vitrina real del jugador', () => {
     // Desde 40 un punto cuesta 1: .75 es 75 %; .5 es 50 %.
     const stats = { CON: 40, TEC: 40, TIR: 40, TAC: 40, FIS: 40, ACT: 40 };
     const actual = cartaInventada({ stats, xp: { CON: 0.75, TEC: 0.5, TIR: 0, TAC: 0, FIS: 0, ACT: 0 }, ovr: 40 });
-    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/carrera' });
     await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
     const bloque = screen.getByRole('region', { name: 'Cómo sube cada stat' });
     const items = within(bloque).getAllByRole('listitem');
@@ -175,7 +175,7 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('la ayuda de una stat se abre con el ?', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const bloque = await screen.findByRole('region', { name: 'Cómo sube cada stat' });
     expect(within(bloque).queryByRole('note')).toBeNull();
     const ayuda = within(bloque).getByRole('button', { name: 'Ayuda: Tiro' });
@@ -188,7 +188,7 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('«Mis gráficos» es una pestaña de Tu Carrera, a la vista junto a la carta', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const lista = await screen.findByRole('tablist', { name: 'Secciones de Tu Carrera' });
     expect(within(lista).getByRole('tab', { name: 'Mi carta' }).getAttribute('aria-selected')).toBe('true');
     await userEvent.click(within(lista).getByRole('tab', { name: 'Mis gráficos' }));
@@ -205,13 +205,13 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('es personal: sin tienda, sobres, stickers ni compartir', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
     expect(screen.queryByText(/tienda|sobre|sticker|compartir|ranking/i)).toBeNull();
   });
 
   it('si la carta no carga, avisa ahí y el resto de la pantalla se ve igual', async () => {
-    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: sinConexion, miAsistencia: async () => asistencia([true, true, true]) }), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: sinConexion, miAsistencia: async () => asistencia([true, true, true]) }), ruta: '/jugador/carrera' });
     expect(await screen.findByText('No se pudo cargar tu carta')).toBeTruthy();
     expect(screen.queryByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeNull();
     expect(await screen.findByText('ON FIRE')).toBeTruthy();
@@ -219,7 +219,7 @@ describe('Vitrina real del jugador', () => {
   });
 
   it('la barra de abajo sigue con sus cinco destinos y «Tu Carrera» (la Vitrina) queda marcada', async () => {
-    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const menu = await screen.findByRole('navigation', { name: 'Menú del jugador' });
     expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Tu Carrera', 'Jugadas', 'Recursos']);
     expect(within(menu).getByRole('link', { name: 'Tu Carrera' }).getAttribute('aria-current')).toBe('page');
@@ -231,7 +231,7 @@ describe('carta que progresa', () => {
   const recordarVista = (stats: Record<string, number>) =>
     localStorage.setItem(claveDeUltimaCarta('j-1'), JSON.stringify({ lunes: '2026-11-16', stats }));
   const abrirCon = (actual: ReturnType<typeof cartaInventada>) =>
-    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/carrera' });
   const cartaDeLaPantalla = () => screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
   const celda = (carta: HTMLElement, abreviatura: string) => within(carta).getByText(abreviatura).closest('div') as HTMLElement;
 
@@ -361,7 +361,7 @@ describe('carta que progresa', () => {
 });
 
 describe('puntos en la Vitrina', () => {
-  const abrirConPuntos = (misPuntos: Repositorio['misPuntos']) => renderConDatos(rutas, { repo: repo({ misPuntos }), ruta: '/jugador/vitrina' });
+  const abrirConPuntos = (misPuntos: Repositorio['misPuntos']) => renderConDatos(rutas, { repo: repo({ misPuntos }), ruta: '/jugador/carrera' });
   const bloque = async () => within(await screen.findByRole('region', { name: 'Cómo ganaste puntos' }));
 
   it('saldo y movimientos: el saldo grande y «Cómo los ganaste» con las líneas de la spec, sin autor', async () => {
@@ -431,7 +431,7 @@ describe('Inicio → «Tu Carrera»', () => {
     expect(within(tarjeta).getByText('56')).toBeTruthy();
     expect(within(tarjeta).getByText(/Faltan \d+ OVR para /)).toBeTruthy();
     await u.click(tarjeta);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/carrera'));
     expect(await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' })).toBeTruthy();
   });
 
@@ -441,7 +441,7 @@ describe('Inicio → «Tu Carrera»', () => {
     const tarjeta = await screen.findByRole('link', { name: /Tu Carrera.+/ });
     expect(await within(tarjeta).findByText('Sin medir')).toBeTruthy();
     await u.click(tarjeta);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/vitrina'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/carrera'));
   });
 });
 
@@ -451,7 +451,7 @@ describe('foto de la carta', () => {
     olvidarSoporteDeWebp();
   });
 
-  const abrirConFoto = (piso: Partial<Repositorio>) => renderConDatos(rutas, { repo: repo(piso), ruta: '/jugador/vitrina' });
+  const abrirConFoto = (piso: Partial<Repositorio>) => renderConDatos(rutas, { repo: repo(piso), ruta: '/jugador/carrera' });
   const bloque = async () => within(await screen.findByRole('region', { name: 'Tu foto' }));
   const conUrlsDeBlob = () => {
     const crear = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:foto-de-ejemplo');

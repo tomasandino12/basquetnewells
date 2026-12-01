@@ -25,12 +25,12 @@ interface Destino {
 /**
  * La barra de abajo del jugador: ícono y texto, la pestaña activa en rojo del club. Inicio va primero y trae la sesión
  * de hoy (o la próxima) como un enlace: `/jugador/sesion/:id` sigue existiendo, pero ya no tiene pestaña.
- * «Tu Carrera» (`/jugador/vitrina`) trae dos pestañas, la carta y los gráficos de tiro y pruebas; `/jugador/progreso` abre la segunda.
+ * «Tu Carrera» (`/jugador/carrera`) trae dos pestañas, la carta y los gráficos de tiro y pruebas; `/jugador/progreso` abre la segunda.
  */
 export const DESTINOS_DEL_JUGADOR: Destino[] = [
   { a: '/jugador/inicio', nombre: 'Inicio', icono: Home },
   { a: '/jugador/fisico', nombre: 'Físico', icono: CalendarCheck },
-  { a: '/jugador/vitrina', nombre: 'Tu Carrera', icono: Trophy, tambien: ['/jugador/progreso'] },
+  { a: '/jugador/carrera', nombre: 'Tu Carrera', icono: Trophy, tambien: ['/jugador/progreso'] },
   { a: '/jugador/jugadas', nombre: 'Jugadas', icono: PlaySquare },
   { a: '/jugador/recursos', nombre: 'Recursos', icono: Library },
 ];

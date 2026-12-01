@@ -87,7 +87,7 @@ function TuCarta() {
   const color = data ? reflectoresDeEscalon(data.actual.calidad, data.actual.division).color : 'var(--gris)';
   return (
     <Link
-      to={ruta('/jugador/vitrina')}
+      to={ruta('/jugador/carrera')}
       className="flex min-h-20 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-club"
     >
       <MiniEscudo ovr={ovr} color={color} cargando={cargando} />

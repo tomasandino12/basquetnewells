@@ -40,8 +40,9 @@ describe('menú de la app', () => {
 
   it('cada pantalla de la vista del jugador está en su barra de abajo (y la barra no lleva rutas que no existen)', () => {
     // `/jugador/sesion` (sin id) ya no tiene pestaña: Inicio enlaza a la sesión con su id. Sigue por los enlaces guardados.
-    // `/jugador/progreso` tampoco: «Tu Carrera» (`/jugador/vitrina`) ocupó su lugar en la barra; la ruta sigue viva.
-    const sinPestana = ['/jugador', '/jugador/sesion', '/jugador/progreso'];
+    // `/jugador/progreso` tampoco: sus gráficos son una pestaña de «Tu Carrera» (`/jugador/carrera`). Y `/jugador/vitrina`
+    // es el nombre viejo de Tu Carrera: sólo redirige, para los enlaces guardados.
+    const sinPestana = ['/jugador', '/jugador/sesion', '/jugador/progreso', '/jugador/vitrina'];
     const delJugador = caminos(rutas).filter((c) => c.startsWith('/jugador') && !sinPestana.includes(c) && !c.includes(':'));
     expect(DESTINOS_DEL_JUGADOR.map((d) => d.a).sort()).toEqual([...delJugador].sort());
     // La de misiones es del profe: no va en la barra del jugador.

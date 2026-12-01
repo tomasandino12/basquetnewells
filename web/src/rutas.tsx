@@ -158,7 +158,9 @@ function pantallasDelJugador(base: string): RouteObject[] {
     { path: `${base}/jugadas`, element: <JugadorJugadas /> },
     // La Vitrina real (con la carta y los reconocimientos): se baja sólo al entrar, no al abrir la app. Sin pestaña
     // propia en la barra de abajo: se entra desde la tarjeta «Tu carta» de Inicio.
-    { path: `${base}/vitrina`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
+    // «vitrina» fue el nombre de esta dirección: quien la tenga guardada (favorito, ícono en el celular) sigue entrando.
+    { path: `${base}/vitrina`, element: <Navigate to={`${base}/carrera`} replace /> },
+    { path: `${base}/carrera`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
     { path: `${base}/recursos`, element: <JugadorRecursos /> },
     { path: `${base}/sesion`, element: <JugadorSesion /> },
     { path: `${base}/sesion/:sesionId`, element: <JugadorSesion /> },

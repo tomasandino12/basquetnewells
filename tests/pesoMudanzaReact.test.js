@@ -37,7 +37,7 @@ import { gzipSync } from 'node:zlib';
  * 29/11: la pregunta opcional del editor de jugadas (y «La repasé» con pregunta del jugador, de la
  * vitrina fase 1) llevaron el total a ~461 kB; el tope pasó de 460 a 470.
  *
- * 29/11: la Vitrina real del jugador (/jugador/vitrina, ~7 kB) también es un trozo aparte (import dinámico en
+ * 29/11: la Vitrina real del jugador (/jugador/carrera, ~7 kB) también es un trozo aparte (import dinámico en
  * rutas.tsx), con la carta que comparte con el prototipo: tampoco cuenta, y la prueba de abajo vigila que
  * la entrada no los importe de entrada. La tarjeta «Tu carta» de Inicio sólo suma el cálculo del OVR.
  *
@@ -82,7 +82,7 @@ test('la vitrina del jugador (prototipo) no se baja al abrir la app: sólo al en
   assert.ok(!/from\s*["']\.\/VitrinaDelJugador-/.test(entrada), 'la entrada no importa la vitrina de entrada');
 });
 
-test('la Vitrina real del jugador no se baja al abrir la app: sólo al entrar a /jugador/vitrina', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
+test('la Vitrina real del jugador no se baja al abrir la app: sólo al entrar a /jugador/carrera', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const trozos = readdirSync(DIST).filter((a) => /^JugadorVitrina-.*\.js$/.test(a));
   assert.equal(trozos.length, 1, 'la Vitrina real es un trozo aparte');
   const entrada = readdirSync(DIST).filter((a) => /^index-.*\.js$/.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
