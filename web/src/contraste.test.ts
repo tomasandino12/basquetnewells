@@ -60,3 +60,39 @@ describe('contraste', () => {
     });
   }
 });
+
+// Portal del jugador: la misma medición con su paleta propia (bloques `.portal-jugador` de estilos.css).
+function bloquePortal(tema: 'claro' | 'oscuro'): string {
+  const inicio = css.indexOf(tema === 'claro' ? '.portal-jugador {' : "[data-tema='oscuro'] .portal-jugador {");
+  return css.slice(inicio, css.indexOf('}', inicio));
+}
+/** En el portal oscuro, lo que no redefine cae al portal claro y después a la app. */
+function valorPortal(tema: 'claro' | 'oscuro', nombre: string): string {
+  return (tema === 'oscuro' ? leer(bloquePortal('oscuro'), nombre) : undefined) ?? leer(bloquePortal('claro'), nombre) ?? valor(tema, nombre);
+}
+
+describe('contraste del portal del jugador', () => {
+  const pares: Array<[string, string]> = [
+    ['--tinta', '--fondo'],
+    ['--tinta', '--sup'],
+    ['--tinta', '--sup-2'],
+    ['--gris', '--fondo'],
+    ['--gris', '--sup'],
+    ['--gris', '--sup-2'],
+    ['--club-texto', '--fondo'],
+    ['--club-texto', '--sup'],
+    ['--club-texto', '--sup-2'],
+    ['--club-texto', '--club-cl'],
+    ['--sobre-club', '--club'],
+    ['--sobre-club', '--club-osc'],
+  ];
+  for (const tema of ['claro', 'oscuro'] as const) {
+    it.each(pares)(`${tema}: %s sobre %s se lee (4,5:1)`, (texto, fondo) => {
+      expect(contraste(valorPortal(tema, texto), valorPortal(tema, fondo))).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${tema}: el borde de lo que se toca se ve (3:1)`, () => {
+      expect(contraste(valorPortal(tema, '--borde-control'), valorPortal(tema, '--sup'))).toBeGreaterThanOrEqual(3);
+      expect(contraste(valorPortal(tema, '--borde-control'), valorPortal(tema, '--fondo'))).toBeGreaterThanOrEqual(3);
+    });
+  }
+});

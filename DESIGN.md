@@ -359,3 +359,13 @@ textura. Nada de scroll infinito ni de animaciones por todos lados.
 
 Letras: Barlow Condensed para títulos y cifras grandes, DM Sans para el texto (reemplaza a Inter en `web/`; sus archivos están en `web/src/fuentes/`, fuera de `public/fonts` para que el service worker de `/app` no los guarde), IBM Plex
 Mono para tablas de números. Las reglas duras de movimiento y velocidad de arriba valen igual para `web/`.
+
+## Portal del jugador (`/jugador/*`)
+
+Estética deportiva (carta tipo EA FC / NBA 2K), mobile-first, en claro y oscuro. Vive en `web/src/estilos.css` como `.portal-jugador` (lo pone `MarcoJugador`): redefine los mismos roles de la tabla de arriba, así que las piezas existentes la heredan y el resto de la app no cambia. **Sin crema ni beige ni grano.**
+
+- Oscuro: fondo `#121212`, tarjeta `#1A1A1A`, hundido `#1E1E1E`, línea `#2E2E2E` (≈ `white/10`), texto `#F5F5F5`, secundario `#A3A3A3`, rojo de texto `#FF5A63`.
+- Claro: fondo `#F5F6F8`, tarjeta `#FFFFFF` con sombra suave (`0 1px 2px`), hundido `#F1F2F4`, línea `#E4E4E7`, texto `#18181B`, secundario `#52525B`, rojo de texto `#C4050F`.
+- Acento en los dos: `--club` `#E30613` (botón rojo apretado `--club-osc` `#B80010`, fondo suave `--club-cl` `#FDE8EA` / `#3A1014`).
+- Colores de tier de la carta (Bronce, Plata, Oro, Élite) se suman en la task de los reflectores, como variables CSS.
+- `contraste.test.ts` mide estos pares (4,5:1 texto, 3:1 borde de control) en los dos temas.

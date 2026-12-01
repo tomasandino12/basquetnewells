@@ -80,7 +80,7 @@ export function MarcoJugador() {
     });
 
   return (
-    <div className="min-h-svh">
+    <div className="portal-jugador min-h-svh">
       <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b-2 border-club bg-negro pr-1 pl-4 print:hidden">
         <div className="flex items-center gap-2">
           <img src={escudo} alt="" width={24} height={24} className="size-6" />
