@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { diaYMes } from '@datos/fotoDeCarta.js';
+import { AyudaContextual } from '../../components/ui/ayuda';
 import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
 import { Hoja } from '../../components/ui/sheet';
@@ -26,7 +27,10 @@ export function FotoDeTuCarta({ jugadorId, jugador, edicion }: Props) {
   const [abierta, setAbierta] = useState(false);
   return (
     <section aria-labelledby="vitrina-foto" className="flex flex-col gap-3">
-      <h2 id="vitrina-foto" className="font-titulo text-2xl leading-none font-semibold">Tu foto</h2>
+      <div className="flex items-center gap-1">
+        <h2 id="vitrina-foto" className="font-titulo text-2xl leading-none font-semibold">Tu foto</h2>
+        <AyudaContextual tema="Tu foto">Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.</AyudaContextual>
+      </div>
       <Consulta consulta={estado} errorGenerico="No se pudo cargar el estado de tu foto" filas={1}>
         {(datos: MiFotoDeCarta | null) => {
           if (datos === null) return null;
@@ -42,7 +46,6 @@ export function FotoDeTuCarta({ jugadorId, jugador, edicion }: Props) {
                   {datos.tieneFoto ? 'Cambiar mi foto' : 'Subir mi foto'}
                 </Boton>
               )}
-              <p className="max-w-prose text-sm text-gris">Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.</p>
             </>
           );
         }}

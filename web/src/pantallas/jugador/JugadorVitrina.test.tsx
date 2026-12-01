@@ -187,9 +187,21 @@ describe('Vitrina real del jugador', () => {
     expect(within(bloque).queryByRole('note')).toBeNull();
   });
 
-  it('«Ver mis gráficos» lleva a la vista de progreso', async () => {
+  it('«Mis gráficos» es una pestaña de Tu Carrera, a la vista junto a la carta', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
-    expect((await screen.findByRole('link', { name: 'Ver mis gráficos' })).getAttribute('href')).toBe('/jugador/progreso');
+    const lista = await screen.findByRole('tablist', { name: 'Secciones de Tu Carrera' });
+    expect(within(lista).getByRole('tab', { name: 'Mi carta' }).getAttribute('aria-selected')).toBe('true');
+    await userEvent.click(within(lista).getByRole('tab', { name: 'Mis gráficos' }));
+    expect(await screen.findByText('Todavía no hay nada para mostrar')).toBeTruthy();
+    expect(screen.queryByRole('article', { name: /Carta de/ })).toBeNull();
+  });
+
+  it('/jugador/progreso abre Tu Carrera con los gráficos y deja resaltada su pestaña de la barra', async () => {
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/progreso' });
+    const lista = await screen.findByRole('tablist', { name: 'Secciones de Tu Carrera' });
+    expect(within(lista).getByRole('tab', { name: 'Mis gráficos' }).getAttribute('aria-selected')).toBe('true');
+    const barra = screen.getByRole('navigation', { name: 'Menú del jugador' });
+    expect(within(barra).getByRole('link', { name: 'Tu Carrera' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('es personal: sin tienda, sobres, stickers ni compartir', async () => {
@@ -474,7 +486,7 @@ describe('foto de la carta', () => {
     abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }), bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }) });
     const foto = await bloque();
     expect(await foto.findByText('Podés cambiarla desde el 28/05')).toBeTruthy();
-    expect(foto.queryByRole('button')).toBeNull();
+    expect(foto.queryByRole('button', { name: /Subir|Cambiar/ })).toBeNull();
   });
 
   it('pasado el plazo, o si el profe la sacó, la puede cambiar en el momento', async () => {
@@ -483,10 +495,14 @@ describe('foto de la carta', () => {
     expect(await (await bloque()).findByRole('button', { name: 'Cambiar mi foto' })).toBeTruthy();
   });
 
-  it('el pie dice quién la ve, y no hay forma de compartirla', async () => {
+  it('quién la ve se explica detrás del «?», no como texto fijo, y no hay forma de compartirla', async () => {
     abrirConFoto({});
     const foto = await bloque();
-    expect(await foto.findByText('Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.')).toBeTruthy();
+    const frase = 'Sólo la ven tu profe y vos. Si no corresponde, tu profe la puede sacar y subís otra.';
+    await foto.findByRole('button', { name: 'Subir mi foto' });
+    expect(screen.queryByText(frase)).toBeNull();
+    await userEvent.click(foto.getByRole('button', { name: 'Ayuda: Tu foto' }));
+    expect(await screen.findByText(frase)).toBeTruthy();
   });
 
   it('subir abre la hoja con el armado de la foto', async () => {

@@ -1,25 +1,34 @@
-import { BookOpen, ExternalLink, Eye } from 'lucide-react';
+import { BookOpen, ExternalLink, Play } from 'lucide-react';
+import { useState } from 'react';
 import { esEnlaceWeb } from '@datos/enlaces.js';
 import { idDeYoutube } from '@datos/youtube.js';
+import { AyudaContextual } from '../../components/ui/ayuda';
+import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
 import { Vacio } from '../../components/ui/estados';
+import { REJILLA_CHICA } from '../../components/ui/pagina';
+import { Miniatura, Reproductor } from '../../components/ui/recurso-medios';
 import { useAnotarApertura, useMisRecursos } from '../../datos/consultasJugador';
 import type { RecursoDelJugador } from '../../datos/repositorio';
 import { enlaceBoton } from '../../fisico/estilos';
-import { VideoDeEjercicio } from '../../fisico/VideoDeEjercicio';
 import { fechaCorta } from '../../fisico/plan';
+import { cn } from '../../lib/cn';
 
 /**
  * Lo que le mandó el profe, sin nada más: ni cuántos otros lo recibieron ni si lo miró. El jugador ve la lista,
  * no un tablero de seguimiento. Abrir un recurso se anota y el profe ve sólo cuántos abrieron, nunca quién:
- * por eso el aviso de arriba de la lista.
+ * eso se le cuenta detrás del «?» del título, no como un cartel fijo arriba de la lista.
+ * Las tarjetas son las mismas que ve el profe (miniatura, play, título): sólo cambian los datos de seguimiento.
  */
 export function JugadorRecursos() {
   const recursos = useMisRecursos();
   return (
     <>
-      <header>
+      <header className="flex min-w-0 items-center gap-1">
         <h1 className="font-titulo text-4xl leading-none font-semibold">Lo que te mandó tu profe</h1>
+        <AyudaContextual tema="Lo que te mandó tu profe">
+          Mirá lo que quieras, cuando quieras: no es obligación. Tu profe ve cuántos abrieron cada recurso, pero no quién.
+        </AyudaContextual>
       </header>
       <div className="mt-5">
         <Consulta consulta={recursos} errorGenerico="No se pudieron cargar tus recursos">
@@ -29,20 +38,13 @@ export function JugadorRecursos() {
                 Cuando tu profe te mande algo para mirar (un video, una rutina, un consejo), va a aparecer acá.
               </Vacio>
             ) : (
-              <>
-                <p className="text-sm">
-                  Mirá lo que quieras, cuando quieras. <strong>No es obligación.</strong>
-                </p>
-                <p className="mb-4 flex items-center gap-1.5 text-sm text-gris">
-                  <Eye aria-hidden className="size-4 shrink-0" />
-                  Tu profe ve cuántos abrieron cada recurso, no quién.
-                </p>
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {lista.map((r) => (
-                    <TarjetaDeRecurso key={r.id} recurso={r} />
-                  ))}
-                </ul>
-              </>
+              <ul className={cn(REJILLA_CHICA, 'm-0 list-none auto-rows-fr p-0')}>
+                {lista.map((r) => (
+                  <li key={r.id} className="flex min-w-0">
+                    <TarjetaDeRecurso recurso={r} />
+                  </li>
+                ))}
+              </ul>
             )
           }
         </Consulta>
@@ -53,26 +55,41 @@ export function JugadorRecursos() {
 
 function TarjetaDeRecurso({ recurso }: { recurso: RecursoDelJugador }) {
   const anotar = useAnotarApertura();
-  const alAbrir = () => anotar(recurso.id);
+  const [viendo, setViendo] = useState(false);
   const enlace = recurso.enlace;
   const esVideo = enlace != null && (idDeYoutube(enlace) as string | null) != null;
   const esLink = enlace != null && !esVideo && (esEnlaceWeb(enlace) as boolean);
+  const verVideo = () => {
+    anotar(recurso.id);
+    setViendo(true);
+  };
   return (
-    <li className="flex flex-col gap-1 rounded-tarjeta border border-linea bg-sup px-4 py-3">
-      <span className="font-mono text-[0.6875rem] tracking-wide text-gris uppercase">Enviado el {fechaCorta(recurso.fecha)}</span>
-      <span className="font-titulo text-xl leading-tight font-semibold break-words">{recurso.titulo}</span>
-      {recurso.descripcion && <span className="text-sm text-gris break-words">{recurso.descripcion}</span>}
-      {(esVideo || esLink) && (
-        <span className="mt-2 flex">
-          {esVideo && <VideoDeEjercicio link={enlace!} titulo={recurso.titulo} alAbrir={alAbrir} />}
-          {esLink && (
-            <a href={enlace!} target="_blank" rel="noopener noreferrer" onClick={alAbrir} className={`${enlaceBoton} gap-2 px-3 text-sm`}>
-              <ExternalLink aria-hidden className="size-4" />
-              Abrir el material
-            </a>
-          )}
-        </span>
-      )}
-    </li>
+    <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-tarjeta border border-linea bg-sup">
+      <Miniatura enlace={enlace} titulo={recurso.titulo} alTocar={esVideo ? verVideo : undefined} />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+        <div>
+          <p className="font-mono text-xs tracking-wide text-gris uppercase">Enviado el {fechaCorta(recurso.fecha)}</p>
+          <h2 className="mt-1 font-titulo text-2xl leading-tight font-semibold break-words">{recurso.titulo}</h2>
+          {recurso.descripcion && <p className="mt-1 text-sm break-words text-gris">{recurso.descripcion}</p>}
+        </div>
+        {(esVideo || esLink) && (
+          <div className="mt-auto flex flex-wrap gap-2 pt-1">
+            {esVideo && (
+              <Boton onClick={verVideo}>
+                <Play aria-hidden className="size-4" />
+                Ver video<span className="sr-only">: {recurso.titulo}</span>
+              </Boton>
+            )}
+            {esLink && (
+              <a href={enlace!} target="_blank" rel="noopener noreferrer" onClick={() => anotar(recurso.id)} className={`${enlaceBoton} gap-2 px-3 text-sm`}>
+                <ExternalLink aria-hidden className="size-4" />
+                Abrir el material
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+      {esVideo && <Reproductor enlace={enlace!} titulo={recurso.titulo} descripcion={recurso.descripcion} abierto={viendo} alCambiar={setViendo} />}
+    </article>
   );
 }

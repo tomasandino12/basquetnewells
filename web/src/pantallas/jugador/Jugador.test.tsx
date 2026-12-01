@@ -154,7 +154,34 @@ describe('vista del jugador', () => {
     enlace.addEventListener('click', (e) => e.preventDefault());
     await u.click(enlace);
     expect(abrir).toHaveBeenCalledWith('r-1');
-    expect(screen.getByText(/no quién/)).toBeTruthy();
+  });
+
+  it('Recursos: el aviso de qué ve el profe está detrás del «?», no como cartel fijo', async () => {
+    const u = userEvent.setup();
+    renderConDatos(rutas, {
+      repo: jugador({ obtenerMisRecursos: async () => [{ id: 'r-1', titulo: 'Rutina', descripcion: null, enlace: null, fecha: '2026-10-02' }] }),
+      ruta: '/jugador/recursos',
+    });
+    await screen.findByRole('heading', { name: 'Rutina' });
+    expect(screen.queryByText(/no quién/)).toBeNull();
+    await u.click(screen.getByRole('button', { name: 'Ayuda: Lo que te mandó tu profe' }));
+    expect(await screen.findByText(/pero no quién/)).toBeTruthy();
+  });
+
+  it('Recursos: un video se ve con su miniatura y abre el reproductor anotando la apertura', async () => {
+    const abrir = vi.fn(async () => {});
+    const u = userEvent.setup();
+    renderConDatos(rutas, {
+      repo: jugador({
+        obtenerMisRecursos: async () => [{ id: 'r-1', titulo: 'Manejo de pelota', descripcion: 'En pocos minutos', enlace: 'https://youtu.be/dQw4w9WgXcQ', fecha: '2026-10-02' }],
+        registrarAperturaDeRecurso: abrir,
+      }),
+      ruta: '/jugador/recursos',
+    });
+    // La misma tarjeta que ve el profe: la miniatura es un botón con el play.
+    await u.click((await screen.findAllByRole('button', { name: 'Ver video: Manejo de pelota' }))[0]);
+    expect(abrir).toHaveBeenCalledWith('r-1');
+    expect(await screen.findByTitle('Video: Manejo de pelota')).toBeTruthy();
   });
 
   it('Recursos: si anotar la apertura falla, el material se abre igual', async () => {
@@ -172,7 +199,7 @@ describe('vista del jugador', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('Jugadas: agrupadas por tipo, sin autor, y tocar una la abre a pantalla completa', async () => {
+  it('Jugadas: lista con el tipo en cada tarjeta, sin autor, y tocar una la abre a pantalla completa', async () => {
     const u = userEvent.setup();
     renderConDatos(rutas, {
       repo: jugador({

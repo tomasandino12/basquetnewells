@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { Award, HelpCircle } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
@@ -8,6 +7,7 @@ import { fechaLocal } from '@datos/escalones.js';
 import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
 import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
@@ -19,7 +19,7 @@ import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
-import { useRutaJugador } from './prefijo';
+import { JugadorProgreso } from './JugadorProgreso';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
@@ -62,12 +62,11 @@ function Ayuda({ tema, children }: { tema: string; children: string }) {
 }
 
 /**
- * La Vitrina del jugador: su carta, la racha y lo que su profe le reconoció. Es personal: no hay rankings ni
+ * La Vitrina del jugador («Tu Carrera»): dos pestañas, su carta (con la racha y lo que su profe le reconoció) y sus gráficos. Es personal: no hay rankings ni
  * cartas de compañeros ni forma de compartir. Cada bloque falla solo: si la carta no carga se avisa ahí, pero el
  * resto de la pantalla se ve. La carta la calcula la base (`actualizar_mi_carta`, 0072); acá sólo se muestra.
  */
-export function JugadorVitrina() {
-  const ruta = useRutaJugador();
+export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'graficos' }) {
   const carta = useMiCarta();
   const fichaConsulta = useMiFicha();
   const ficha = fichaConsulta.data;
@@ -97,44 +96,55 @@ export function JugadorVitrina() {
         <InsigniasDelHeader />
       </header>
 
-      <div className="mt-5 flex min-w-0 flex-col gap-6">
-        {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-          <section aria-label="Tu carta" className="flex min-w-0 flex-col gap-3">
-            <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
-              {(datos: MiCarta | null) =>
-                datos === null || mostradas === null ? null : (
-                  <>
-                    {cambios && <AvisoDeCartaNueva cambios={cambios} />}
-                    <div className="mx-auto w-full max-w-md">
-                      <EscenarioDeCarta
-                        reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
-                        carta={
-                          <CartaDeJugador
-                            jugador={{ ...jugadorDeCarta, atributos: mostradas }}
-                            foto={fotoUrl}
-                            edicion={datos.actual.edicion}
-                            subiendo={subiendo}
-                            className="h-full"
-                          />
-                        }
-                      />
-                    </div>
-                    <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
-                  </>
-                )
-              }
-            </Consulta>
-          </section>
-          <ComoSube carta={actual} mostradas={mostradas} />
-        </div>
+      {/* «Mis gráficos» es una pestaña de acá, no un enlace al final: es lo primero que un jugador busca para ver cómo viene. */}
+      <Pestanas defaultValue={inicial} className="mt-4">
+        <ListaPestanas aria-label="Secciones de Tu Carrera">
+          <Pestana value="carta">Mi carta</Pestana>
+          <Pestana value="graficos">Mis gráficos</Pestana>
+        </ListaPestanas>
 
-        <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
-        <DelProfe />
-        <Puntos />
-        <Racha />
-        <Link to={ruta('/jugador/progreso')} className="self-start text-sm font-semibold underline underline-offset-4">Ver mis gráficos</Link>
-      </div>
+        <PanelPestana value="carta" className="flex min-w-0 flex-col gap-6">
+          {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+            <section aria-label="Tu carta" className="flex min-w-0 flex-col gap-3">
+              <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
+                {(datos: MiCarta | null) =>
+                  datos === null || mostradas === null ? null : (
+                    <>
+                      {cambios && <AvisoDeCartaNueva cambios={cambios} />}
+                      <div className="mx-auto w-full max-w-md">
+                        <EscenarioDeCarta
+                          reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
+                          carta={
+                            <CartaDeJugador
+                              jugador={{ ...jugadorDeCarta, atributos: mostradas }}
+                              foto={fotoUrl}
+                              edicion={datos.actual.edicion}
+                              subiendo={subiendo}
+                              className="h-full"
+                            />
+                          }
+                        />
+                      </div>
+                      <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
+                    </>
+                  )
+                }
+              </Consulta>
+            </section>
+            <ComoSube carta={actual} mostradas={mostradas} />
+          </div>
+
+          <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
+          <DelProfe />
+          <Puntos />
+          <Racha />
+        </PanelPestana>
+
+        <PanelPestana value="graficos">
+          <JugadorProgreso />
+        </PanelPestana>
+      </Pestanas>
     </>
   );
 }

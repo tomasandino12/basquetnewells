@@ -40,7 +40,6 @@ import { JugadorFisico } from './pantallas/jugador/JugadorFisico';
 import { EditorDeJugada } from './pantallas/EditorDeJugada';
 import { JugadorInicio } from './pantallas/jugador/JugadorInicio';
 import { JugadorJugadas } from './pantallas/jugador/JugadorJugadas';
-import { JugadorProgreso } from './pantallas/jugador/JugadorProgreso';
 import { JugadorRecursos } from './pantallas/jugador/JugadorRecursos';
 import { JugadorSesion } from './pantallas/jugador/JugadorSesion';
 import { MarcoJugador } from './pantallas/jugador/MarcoJugador';
@@ -148,7 +147,14 @@ function pantallasDelJugador(base: string): RouteObject[] {
     ...(base === '/jugador' ? [{ path: base, element: <Navigate to={`${base}/inicio`} replace /> }] : []),
     { path: `${base}/inicio`, element: <JugadorInicio /> },
     { path: `${base}/fisico`, element: <JugadorFisico /> },
-    { path: `${base}/progreso`, element: <JugadorProgreso /> },
+    // Los gráficos viven en la pestaña «Mis gráficos» de Tu Carrera; esta dirección sigue abriendo esa pestaña.
+    {
+      path: `${base}/progreso`,
+      lazy: async () => {
+        const { JugadorVitrina } = await import('./pantallas/jugador/JugadorVitrina');
+        return { Component: () => <JugadorVitrina inicial="graficos" /> };
+      },
+    },
     { path: `${base}/jugadas`, element: <JugadorJugadas /> },
     // La Vitrina real (con la carta y los reconocimientos): se baja sólo al entrar, no al abrir la app. Sin pestaña
     // propia en la barra de abajo: se entra desde la tarjeta «Tu carta» de Inicio.

@@ -44,7 +44,7 @@ const Seccion = ({ titulo, derecha, children }: { titulo: string; derecha?: stri
 const Vacia = ({ children }: { children: ReactNode }) => <p className="text-sm text-gris">{children}</p>;
 
 /**
- * Mi progreso: el jugador contra sí mismo. Sin ranking, sin promedio del plantel y sin nadie más en pantalla
+ * Mis gráficos (la pestaña de Tu Carrera, ver `JugadorVitrina`): el jugador contra sí mismo. Sin ranking, sin promedio del plantel y sin nadie más en pantalla
  * (mi_progreso sólo le entrega lo suyo). Todo porcentaje lleva sus intentos y el aviso de «pocos datos»
  * cuando la muestra es chica.
  */
@@ -52,14 +52,9 @@ export function JugadorProgreso() {
   const progreso = useMiProgreso();
   const ficha = useMiFicha();
   return (
-    <>
-      <h1 className="font-titulo text-4xl leading-none font-bold tracking-wide uppercase">Tu progreso</h1>
-      <div className="mt-4">
-        <Consulta consulta={progreso} errorGenerico="No se pudo cargar tu progreso">
-          {({ progreso: p, plan }) => <Contenido progreso={p} plan={plan} jugadorId={ficha.data?.jugadorId ?? ''} />}
-        </Consulta>
-      </div>
-    </>
+    <Consulta consulta={progreso} errorGenerico="No se pudo cargar tu progreso">
+      {({ progreso: p, plan }) => <Contenido progreso={p} plan={plan} jugadorId={ficha.data?.jugadorId ?? ''} />}
+    </Consulta>
   );
 }
 
