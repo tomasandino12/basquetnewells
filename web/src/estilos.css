@@ -127,22 +127,23 @@
   --textura-opacidad: .05;
 }
 
-/* Portal del jugador (/jugador/*): paleta deportiva propia, acotada a este contenedor. Redefine los MISMOS roles
-   (--fondo, --sup, --tinta…) y las piezas ya existentes la heredan; el resto de la app no cambia. Sin crema ni
-   grano. Valores en DESIGN.md («Portal del jugador»); contraste.test.ts los mide en los dos temas. */
+/* Portal del jugador (/jugador/*): paleta propia, acotada a este contenedor. Redefine los MISMOS roles
+   (--fondo, --sup, --tinta…) y las piezas ya existentes la heredan; el resto de la app no cambia. En claro es
+   crema cálida (01/12, Tomás: el gris frío con blanco puro se veía estéril); sin grano. Valores en DESIGN.md
+   («Portal del jugador»); contraste.test.ts los mide en los dos temas. */
 .portal-jugador {
-  --fondo: #F5F6F8;
-  --sup: #FFFFFF;
-  --sup-2: #F1F2F4;
-  --linea: #E4E4E7;
-  --tinta: #18181B;
-  --gris: #52525B;
-  --borde-control: #71717A;
+  --fondo: #F4EFE6;           /* crema arena */
+  --sup: #FBF8F3;             /* marfil: tarjetas y menú, nunca blanco puro */
+  --sup-2: #EAE2D3;           /* piedra: controles inactivos, barras vacías */
+  --linea: #E2D9C8;
+  --tinta: #1C1917;
+  --gris: #57534E;
+  --borde-control: #78716C;
   --club: #E30613;
   --club-texto: #C4050F;
   --club-osc: #B80010;
-  --club-cl: #FDE8EA;
-  --sombra: 0 1px 2px rgba(0, 0, 0, .06);
+  --club-cl: #FBE4DE;
+  --sombra: 0 2px 8px rgba(45, 35, 20, .05);
   --textura-opacidad: 0;
   background: var(--fondo);
   color: var(--tinta);

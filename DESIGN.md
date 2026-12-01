@@ -362,10 +362,11 @@ Mono para tablas de números. Las reglas duras de movimiento y velocidad de arri
 
 ## Portal del jugador (`/jugador/*`)
 
-Estética deportiva (carta tipo EA FC / NBA 2K), mobile-first, en claro y oscuro. Vive en `web/src/estilos.css` como `.portal-jugador` (lo pone `MarcoJugador`): redefine los mismos roles de la tabla de arriba, así que las piezas existentes la heredan y el resto de la app no cambia. **Sin crema ni beige ni grano.**
+Estética deportiva (carta tipo EA FC / NBA 2K), mobile-first, en claro y oscuro. Vive en `web/src/estilos.css` como `.portal-jugador` (lo pone `MarcoJugador`): redefine los mismos roles de la tabla de arriba, así que las piezas existentes la heredan y el resto de la app no cambia. En claro es **crema cálida** (decidido el 01/12: el gris frío con blanco puro se veía estéril); sin grano.
 
 - Oscuro: fondo `#121212`, tarjeta `#1A1A1A`, hundido `#1E1E1E`, línea `#2E2E2E` (≈ `white/10`), texto `#F5F5F5`, secundario `#A3A3A3`, rojo de texto `#FF5A63`.
-- Claro: fondo `#F5F6F8`, tarjeta `#FFFFFF` con sombra suave (`0 1px 2px`), hundido `#F1F2F4`, línea `#E4E4E7`, texto `#18181B`, secundario `#52525B`, rojo de texto `#C4050F`.
+- Claro: fondo crema arena `#F4EFE6`, tarjeta y menú marfil `#FBF8F3` (nunca blanco puro) con sombra cálida suave (`0 2px 8px rgba(45,35,20,.05)`), hundido y controles inactivos `#EAE2D3`, línea `#E2D9C8`, texto `#1C1917`, secundario `#57534E`, borde de control `#78716C`, rojo de texto `#C4050F`.
+- Inicio en compu (`lg`): dos columnas (lo que sigue y Tu Carrera arriba; Tu Semana y Tu Asistencia abajo); el marco sigue en `max-w-5xl`.
 - Acento en los dos: `--club` `#E30613` (botón rojo apretado `--club-osc` `#B80010`, fondo suave `--club-cl` `#FDE8EA` / `#3A1014`).
 - Reflectores de «Tu Carrera» (`vitrina/reflectores.ts`, estilos `.vt-luz-*` en `vitrina.css`): luz por tier Bronce `#CD7F32`, Plata `#B4C4D8`, Oro `#FFD700`, Élite (Club y Leyenda) rojo `#E30613` con dorado. Nivel I = un haz suave, II = dos cruzados, III = dos intensos con halo y pulso (sólo `transform`/`opacity`, apagado con movimiento reducido). Más fuerte en oscuro (`--luz-tema`), sobrio en claro. Son decorado, no texto: no entran en `contraste.test.ts`.
 - `contraste.test.ts` mide estos pares (4,5:1 texto, 3:1 borde de control) en los dos temas.

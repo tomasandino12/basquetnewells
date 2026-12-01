@@ -24,7 +24,9 @@ export function JugadorInicio() {
   return (
     <>
       <h1 className="font-titulo text-4xl leading-none font-bold tracking-wide uppercase">Inicio</h1>
-      <div className="mt-4 flex flex-col gap-6">
+      {/* Compu: dos columnas (arriba lo que sigue y la carta, abajo semana y asistencia) para que el ancho no quede vacío.
+          Cada bloque sigue siendo una sola columna en el celular. `items-start`: una tarjeta corta no se estira a la altura de la vecina. */}
+      <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <LoQueSigue />
         <TuCarta />
         <TuSemana />
@@ -63,11 +65,11 @@ function Proxima({ plan }: { plan: MiPlan }) {
 /** El escudo chico de la tarjeta: el contorno y el OVR en el color del tier (el mismo que alumbra la carta). */
 function MiniEscudo({ ovr, color, cargando }: { ovr: number | null; color: string; cargando: boolean }) {
   return (
-    <span className="relative grid size-14 shrink-0 place-items-center">
+    <span className="relative grid size-14 shrink-0 place-items-center lg:size-20">
       <svg aria-hidden viewBox="0 0 48 56" className="absolute inset-0 size-full">
         <path d="M24 2 44 9v19c0 13-8.5 22-20 26C12.5 50 4 41 4 28V9z" fill={color} fillOpacity=".16" stroke={color} strokeWidth="3" strokeLinejoin="round" />
       </svg>
-      <span className="relative font-mono text-xl leading-none font-semibold tabular-nums">
+      <span className="relative font-mono text-xl leading-none font-semibold tabular-nums lg:text-3xl">
         {cargando ? <span aria-hidden>…</span> : (ovr ?? <span aria-hidden>—</span>)}
       </span>
     </span>
@@ -88,11 +90,11 @@ function TuCarta() {
   return (
     <Link
       to={ruta('/jugador/carrera')}
-      className="flex min-h-20 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-club"
+      className="flex min-h-20 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm outline-offset-2 lg:min-h-28 lg:gap-5 lg:px-5 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-club"
     >
       <MiniEscudo ovr={ovr} color={color} cargando={cargando} />
       <span className="min-w-0 flex-1">
-        <span className="block font-titulo text-2xl leading-none font-semibold">Tu Carrera</span>
+        <span className="block font-titulo text-2xl leading-none font-semibold lg:text-3xl">Tu Carrera</span>
         <span className="block text-sm font-semibold">{cargando ? 'Cargando…' : (rareza ?? 'Sin medir')}</span>
         {proximo && <span className="block text-sm text-gris">{`Faltan ${proximo.faltan} OVR para ${proximo.nombre}`}</span>}
       </span>
