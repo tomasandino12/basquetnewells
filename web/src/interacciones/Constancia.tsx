@@ -1,8 +1,9 @@
-import { CalendarCheck, Check, TrendingUp } from 'lucide-react';
+import { CalendarCheck, Check, Dumbbell, Trophy, TrendingUp } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Panel } from '../components/ui/card';
 import { cn } from '../lib/cn';
 import { asistenciaSeguida, mejorRacha } from '@datos/constancia.js';
+import { RACHA_EN_FUEGO } from '../vitrina/racha';
 import './interacciones.css';
 import { ALZA_MINIMA, DIAS_DE_LA_SEMANA, sesionesEnAlza } from './logica';
 import { Fueguito } from './ManoCaliente';
@@ -26,8 +27,11 @@ const PRESENCIAS: Record<'seguida' | 'cortada', (boolean | null)[]> = {
   seguida: [true, false, true, true, true, true, null, true, true, true],
   cortada: [true, true, true, true, true, true, null, true, false, true],
 };
-/** Desde cuántos entrenamientos seguidos se reconoce la asistencia. */
-const ASISTENCIA_MINIMA = 6;
+/** Las semanas seguidas con rutina (lo que devuelve `rachaSemanal` de @datos/constancia.js). */
+export interface SemanasSeguidas {
+  racha: number;
+  estaSemana: boolean;
+}
 
 /**
  * El check de «Hice mi rutina de hoy». `hecho` y `alCambiar` los maneja quien lo usa: acá no hay estado propio de
@@ -78,27 +82,33 @@ export function CheckDeRutina({ hecho, alCambiar }: { hecho: boolean; alCambiar:
   );
 }
 
-/** Los días seguidos con rutina que llegan hasta hoy (si hoy todavía no la hizo, cuenta desde ayer: no se corta hasta que pasa el día). */
-function rachaDeRutina(dias: DiaDeLaSemana[]): number {
-  const i = dias.findIndex((d) => d.esHoy);
-  let desde = i === -1 ? dias.length - 1 : dias[i].hecho ? i : i - 1;
-  let n = 0;
-  while (desde >= 0 && dias[desde].hecho) { n++; desde--; }
-  return n;
+/** Lo que se le dice debajo de la semana: alcanza con una rutina por semana, y no se cuenta lo que no hizo. */
+function mensajeDeSemanas({ racha, estaSemana }: SemanasSeguidas): string {
+  if (estaSemana) return 'Esta semana ya cuenta. Con una rutina por semana alcanza.';
+  return racha > 0 ? 'Con una rutina esta semana seguís sumando.' : 'Con una rutina por semana alcanza para arrancar tu racha.';
 }
 
-/** Lunes a domingo: una píldora por día que se enciende en rojo si hubo al menos una práctica. `nuevo` es el índice del que acaba de llenarse. */
-export function Semana({ dias, nuevo }: { dias: DiaDeLaSemana[]; nuevo: number | null }) {
+/**
+ * Lunes a domingo: una píldora por día que se enciende en rojo si hubo al menos una práctica. `nuevo` es el índice del que acaba de llenarse.
+ * La racha de la rutina cuenta semanas (`semanas`), no días: nadie practica todos los días y no está mal.
+ */
+export function Semana({ dias, nuevo, semanas }: { dias: DiaDeLaSemana[]; nuevo: number | null; semanas: SemanasSeguidas }) {
   const total = dias.filter((d) => d.hecho).length;
-  const racha = rachaDeRutina(dias);
+  const n = semanas.racha;
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-sm text-gris">
           <span className="cifra font-mono text-lg font-semibold text-tinta">{total}</span> de 7 días
         </p>
-        {racha > 0 && (
-          <span aria-label={`Racha de rutina: ${racha}`} className="rounded-full border border-linea bg-sup-2 px-3 py-0.5 font-mono text-sm font-semibold tabular-nums">{`🔥 ${racha}`}</span>
+        {n > 0 && (
+          <span
+            aria-label={`Racha de rutina: ${n} ${n === 1 ? 'semana seguida' : 'semanas seguidas'}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-linea bg-sup-2 px-3 py-0.5 font-mono text-sm font-semibold tabular-nums"
+          >
+            <Dumbbell aria-hidden className="size-4" strokeWidth={2.2} />
+            {n} {n === 1 ? 'semana' : 'semanas'}
+          </span>
         )}
       </div>
       <ol className="grid grid-cols-7 gap-1.5" aria-label="Días de esta semana con rutina">
@@ -120,6 +130,7 @@ export function Semana({ dias, nuevo }: { dias: DiaDeLaSemana[]; nuevo: number |
           </li>
         ))}
       </ol>
+      <p className="mt-2 text-sm text-gris">{mensajeDeSemanas(semanas)}</p>
     </div>
   );
 }
@@ -190,7 +201,12 @@ function BarraYMejorRacha({ vino, tomadas, mejor }: { vino: number; tomadas: num
       <div aria-hidden className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-sup-2">
         <div className="h-full rounded-full bg-club" style={{ width: `${Math.round((vino / tomadas) * 100)}%` }} />
       </div>
-      {mejor > 0 && <span className="shrink-0 rounded-full bg-club-cl px-3 py-1 font-mono text-xs font-semibold text-club-texto">{`🏆 Mejor racha: ${mejor}`}</span>}
+      {mejor > 0 && (
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-club-cl px-3 py-1 font-mono text-xs font-semibold text-club-texto">
+          <Trophy aria-hidden className="size-3.5" strokeWidth={2.4} />
+          Mejor racha: {mejor}
+        </span>
+      )}
     </div>
   );
 }
@@ -210,13 +226,20 @@ export function AsistenciaContinuada({ presencias }: { presencias: (boolean | nu
   const faltan = mejor - racha;
   return (
     <div className="flex min-h-40 flex-col justify-between gap-3 rounded-tarjeta border border-linea bg-sup p-4 text-tinta shadow-sm">
-      {racha >= ASISTENCIA_MINIMA ? (
-        <div key="si" className="ix-reconoce flex flex-col gap-3">
-          <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-club-texto uppercase">
-            <CalendarCheck aria-hidden className="size-4" strokeWidth={2.4} /> Asistencia continuada
-          </p>
-          <p className="font-titulo text-3xl leading-none font-bold uppercase">{racha} entrenamientos seguidos</p>
-          <p className="text-sm text-gris">{racha >= mejor ? 'Es tu mejor racha. Seguí así.' : `Tu mejor fue de ${mejor}: vas por buen camino.`}</p>
+      {racha >= RACHA_EN_FUEGO ? (
+        // El fuego es el protagonista: sólo se prende con entrenamientos seguidos sin faltar, que es lo que se le pide al plantel.
+        <div key="si" className="ix-reconoce flex items-center gap-4">
+          <Fueguito racha={racha} className="h-20 w-16" />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <p className="flex items-center gap-2 font-titulo text-sm font-semibold tracking-[.16em] text-club-texto uppercase">
+              <CalendarCheck aria-hidden className="size-4" strokeWidth={2.4} /> Racha de entrenamientos
+            </p>
+            <p className="font-titulo text-3xl leading-none font-bold uppercase">{racha} entrenamientos seguidos</p>
+            <p className="text-sm text-gris">{racha >= mejor ? 'Es tu mejor racha. Seguí así.' : `Tu mejor fue de ${mejor}: vas por buen camino.`}</p>
+            <p className="text-sm text-gris">
+              Viniste a {vino} de {tomadas}
+            </p>
+          </div>
         </div>
       ) : (
         <div key="no" className="ix-aparece flex flex-col gap-2">
@@ -319,7 +342,7 @@ export function SeccionConstancia() {
               setHechos((h) => h.map((x, i) => (i === HOY ? v : x)));
             }}
           />
-          <Semana dias={diasDelLaboratorio(hechos)} nuevo={nuevo} />
+          <Semana dias={diasDelLaboratorio(hechos)} nuevo={nuevo} semanas={{ racha: 3, estaSemana: hechos.some(Boolean) }} />
         </div>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">

@@ -1,14 +1,14 @@
 import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
+import { rachaSemanal, recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { proximaSesion } from '@datos/planDelJugador.js';
 import { Consulta } from '../../components/ui/consulta';
 import { mensajeDeGuardado } from '../../datos/errores';
 import { useMarcarPractica, useMiAsistencia, useMiCarta, useMisPracticas, useMisRecursos, useMiPlan } from '../../datos/consultasJugador';
 import type { MiPlan, PracticaMarcada, RecursoDelJugador } from '../../datos/repositorio';
-import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana } from '../../interacciones/Constancia';
+import { AsistenciaContinuada, AsistenciaDelPeriodo, CheckDeRutina, Semana, type SemanasSeguidas } from '../../interacciones/Constancia';
 import { cn } from '../../lib/cn';
 import { NOMBRE_DE_RAREZA, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
@@ -192,7 +192,7 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
           {mensajeDeGuardado(marcar.error, 'No pudimos guardar tu práctica.')}
         </p>
       )}
-      <Semana dias={dias} nuevo={nuevo} />
+      <Semana dias={dias} nuevo={nuevo} semanas={rachaSemanal(marcas, hoy) as SemanasSeguidas} />
     </>
   );
 }

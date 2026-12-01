@@ -299,6 +299,32 @@ describe('Inicio del jugador', () => {
     expect(within(lista).queryAllByText(/de \d+ esta semana/)).toHaveLength(1);
   });
 
+  it('Inicio: la racha de la rutina cuenta semanas, no días, y no usa emojis', async () => {
+    // Domingo 22/11: la semana en curso (lunes 16) tiene una marca, y las dos anteriores también, aunque sea un día cada una.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T15:00:00Z') });
+    try {
+      const marcas = ['2026-11-18', '2026-11-10', '2026-11-03'].map((fecha) => ({ fecha, recursoId: 'r-1' }));
+      const { container } = renderConDatos(rutas, { repo: jugador({ obtenerMisRecursos: async () => [tiro], misPracticas: async () => marcas }), ruta: '/jugador/inicio' });
+      expect(await screen.findByLabelText('Racha de rutina: 3 semanas seguidas')).toBeTruthy();
+      expect(screen.getByText('Esta semana ya cuenta. Con una rutina por semana alcanza.')).toBeTruthy();
+      expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Inicio: si todavía no hizo nada esta semana, la racha no se corta y se le avisa sin reproche', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T15:00:00Z') });
+    try {
+      const marcas = ['2026-11-10', '2026-11-03'].map((fecha) => ({ fecha, recursoId: 'r-1' }));
+      renderConDatos(rutas, { repo: jugador({ obtenerMisRecursos: async () => [tiro], misPracticas: async () => marcas }), ruta: '/jugador/inicio' });
+      expect(await screen.findByLabelText('Racha de rutina: 2 semanas seguidas')).toBeTruthy();
+      expect(screen.getByText('Con una rutina esta semana seguís sumando.')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   describe('asistencia', () => {
     // Se fija el día para que «mes» y «año» no dependan de cuándo corre el test.
     const dia = (fecha: string, vino: boolean | null) => ({ fecha, vino });
@@ -322,6 +348,30 @@ describe('Inicio del jugador', () => {
         await u.click(within(selector).getByRole('button', { name: 'Año' }));
         expect(await screen.findByText('Viniste a 11 de 13')).toBeTruthy();
         expect(screen.getByText(/Mejor racha del período: 6/)).toBeTruthy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Inicio: con 3 entrenamientos seguidos o más, el fuego acompaña la racha de asistencia', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T15:00:00Z') });
+      try {
+        // Desde el 04/11 (faltó) vino a 4 seguidos; el día sin tomar no corta.
+        const { container } = renderConDatos(rutas, { repo: jugador({ miAsistencia: async () => dias }), ruta: '/jugador/inicio' });
+        expect(await screen.findByText('4 entrenamientos seguidos')).toBeTruthy();
+        expect(container.querySelector('svg.ix-fuego')).not.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('Inicio: con menos de 3 seguidos no hay fuego, y la falta no se castiga con texto', async () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T15:00:00Z') });
+      try {
+        const corta = [dia('2026-11-02', true), dia('2026-11-04', false), dia('2026-11-09', true), dia('2026-11-11', true)];
+        const { container } = renderConDatos(rutas, { repo: jugador({ miAsistencia: async () => corta }), ruta: '/jugador/inicio' });
+        expect(await screen.findByText('Viniste a 3 de 4')).toBeTruthy();
+        expect(container.querySelector('svg.ix-fuego')).toBeNull();
       } finally {
         vi.useRealTimers();
       }

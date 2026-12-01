@@ -1,7 +1,8 @@
 /* Microinteracciones del club (prefijo ix-): la pelota que pica, el tiro limpio, la planilla que encesta,
    el avión de enviar y los reconocimientos del jugador. Se prueban en /laboratorio/interacciones y las usan
    las pantallas. Reglas (DESIGN.md): sólo se anima transform y opacity; nada en loop infinito (los
-   cargadores dan una cantidad fija de vueltas, --vueltas); y con movimiento reducido cada pieza queda
+   cargadores dan una cantidad fija de vueltas, --vueltas; la única excepción es el fuego de las rachas,
+   más abajo); y con movimiento reducido cada pieza queda
    quieta en su estado final, que se pinta sin animación (data-estado), nunca invisible.
    --lento multiplica todas las duraciones: sólo lo cambia la cámara lenta del laboratorio. */
 
@@ -9,8 +10,9 @@
   /* Terracota sobria: el quemado del club bajado con caramelo, sin llegar al naranja de cancha. */
   --pelota-clasica: color-mix(in oklab, var(--quemado) 62%, var(--caramelo));
   --pelota-costura: color-mix(in oklab, var(--cuero) 70%, var(--negro));
-  /* El fueguito de la mano caliente: el quemado del club afuera y un centro claro, sin amarillo de juego. */
+  /* El fuego de las rachas: el quemado del club afuera, ámbar en el medio y un centro claro. */
   --fuego-afuera: var(--quemado);
+  --fuego-medio: var(--ambar);
   --fuego-centro: color-mix(in oklab, var(--caramelo) 45%, var(--sobre-negro));
 }
 .lab[data-lento='si'] { --lento: 4; }
@@ -178,13 +180,20 @@
 .ix-destapa { transform-box: fill-box; transform-origin: 0 50%; animation: ix-destapa calc(620ms * var(--lento, 1)) var(--ease-salida); }
 @keyframes ix-destapa { from { transform: scaleX(0); } }
 
-/* Mano caliente: el fueguito se prende desde la base y flamea tres veces; el centro va a destiempo. */
-.ix-fuego .llama, .ix-fuego .nucleo { transform-box: fill-box; transform-origin: 50% 100%; }
-.ix-fuego .llama { animation: ix-prende calc(360ms * var(--lento, 1)) var(--ease-salida), ix-flamea calc(560ms * var(--lento, 1)) ease-in-out calc(360ms * var(--lento, 1)) 3; }
-.ix-fuego .nucleo { animation: ix-prende calc(420ms * var(--lento, 1)) var(--ease-salida), ix-flamea-centro calc(480ms * var(--lento, 1)) ease-in-out calc(420ms * var(--lento, 1)) 3; }
+/* El fuego de las rachas: se prende desde la base y queda vivo. Es la ÚNICA excepción a «nada en loop»
+   (pedido de Tomás, 01/12: el fuego protagonista de la racha tiene que verse vivo). Las tres capas flamean con
+   períodos distintos (900, 700 y 540 ms) para que no se sincronicen y las chispas suben una por vez. Sólo
+   transform y opacity; con movimiento reducido se apaga todo (las chispas nacen invisibles). */
+.ix-fuego .llama, .ix-fuego .medio, .ix-fuego .nucleo { transform-box: fill-box; transform-origin: 50% 100%; }
+.ix-fuego .llama { animation: ix-prende calc(360ms * var(--lento, 1)) var(--ease-salida), ix-flamea calc(900ms * var(--lento, 1)) ease-in-out calc(360ms * var(--lento, 1)) infinite; }
+.ix-fuego .medio { animation: ix-prende calc(400ms * var(--lento, 1)) var(--ease-salida), ix-flamea-medio calc(700ms * var(--lento, 1)) ease-in-out calc(400ms * var(--lento, 1)) infinite; }
+.ix-fuego .nucleo { animation: ix-prende calc(420ms * var(--lento, 1)) var(--ease-salida), ix-flamea-centro calc(540ms * var(--lento, 1)) ease-in-out calc(420ms * var(--lento, 1)) infinite; }
+.ix-fuego .chispa { opacity: 0; transform-box: fill-box; animation: ix-chispa calc(1900ms * var(--lento, 1)) ease-out calc(800ms + var(--retraso, 0ms)) infinite; }
 @keyframes ix-prende { from { transform: scale(.3, .1); opacity: 0; } 60% { opacity: 1; } }
 @keyframes ix-flamea { 30% { transform: scale(.94, 1.07) skewX(-3deg); } 70% { transform: scale(1.04, .95) skewX(2deg); } }
+@keyframes ix-flamea-medio { 35% { transform: scale(1.05, .93) skewX(3deg); } 75% { transform: scale(.95, 1.06) skewX(-2deg); } }
 @keyframes ix-flamea-centro { 40% { transform: scale(1.08, .9); } 75% { transform: scale(.94, 1.08) skewX(3deg); } }
+@keyframes ix-chispa { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(-12px); } }
 
 /* Movimiento reducido: el reset global ya acorta todo; acá se apagan las que, cortadas, dejarían
    algo a mitad de camino (la pelota del tiro desaparecería). Cada pieza queda en su estado pintado. */

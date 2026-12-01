@@ -93,6 +93,28 @@ export function semanaDePracticas(marcas, hoy) {
   }));
 }
 
+/**
+ * La racha de la rutina cuenta SEMANAS, no días: nadie entrena básquet todos los días y no es de vago, así que
+ * alcanza con hacer algo una vez por semana (lunes a domingo). Cuenta hacia atrás las semanas seguidas con al
+ * menos una marca. La semana en curso suma si ya hizo algo, pero no corta si todavía no: se corta recién cuando
+ * una semana entera pasa en blanco. `marcas` trae las últimas 12 semanas (mis_practicas), así que la cuenta
+ * llega, como mucho, a 13.
+ * @param {{ fecha: string }[]} marcas
+ * @param {string} hoy
+ * @returns {{ racha: number, estaSemana: boolean }}
+ */
+export function rachaSemanal(marcas, hoy) {
+  const semanasConMarca = new Set(marcas.map((m) => lunesDeLaSemana(m.fecha)));
+  const estaSemana = semanasConMarca.has(lunesDeLaSemana(hoy));
+  let lunes = estaSemana ? lunesDeLaSemana(hoy) : sumarDias(lunesDeLaSemana(hoy), -7);
+  let racha = 0;
+  while (semanasConMarca.has(lunes)) {
+    racha++;
+    lunes = sumarDias(lunes, -7);
+  }
+  return { racha, estaSemana };
+}
+
 /** Días de esta semana en que practicó ese recurso (para «2 de 3 veces esta semana»). */
 export function vecesEnLaSemana(marcas, recursoId, hoy) {
   const semana = new Set(diasDeLaSemana(hoy));

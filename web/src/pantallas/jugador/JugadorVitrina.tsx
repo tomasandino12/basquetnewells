@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Award, HelpCircle } from 'lucide-react';
+import { Award, Flame, HelpCircle } from 'lucide-react';
+import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
@@ -164,7 +165,12 @@ function InsigniasDelHeader() {
   return (
     <div className="flex shrink-0 items-center gap-2">
       {saldo !== null && <span aria-label={`Puntos: ${saldo}`} className={clase}>{`${saldo} ${saldo === 1 ? 'pt' : 'pts'}`}</span>}
-      {racha !== null && <span aria-label={`Racha: ${racha}`} className={clase}>{`🔥 ${racha}`}</span>}
+      {racha !== null && (
+        <span aria-label={`Racha: ${racha}`} className={cn(clase, 'inline-flex items-center gap-1.5')}>
+          <Flame aria-hidden className="size-4 text-quemado" strokeWidth={2.4} />
+          {racha}
+        </span>
+      )}
     </div>
   );
 }

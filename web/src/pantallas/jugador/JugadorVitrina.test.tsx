@@ -158,7 +158,7 @@ describe('Vitrina real del jugador', () => {
     });
     expect(await screen.findByRole('heading', { name: 'Tu Carrera' })).toBeTruthy();
     expect((await screen.findByLabelText('Puntos: 35')).textContent).toBe('35 pts');
-    expect((await screen.findByLabelText('Racha: 4')).textContent).toBe('🔥 4');
+    expect((await screen.findByLabelText('Racha: 4')).textContent).toBe('4');
   });
 
   it('marca ¡Cerca! arriba de 60 % hacia el +1, y sólo ahí', async () => {

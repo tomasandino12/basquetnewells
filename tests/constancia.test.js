@@ -8,7 +8,34 @@ import {
   vecesEnLaSemana,
   recursosPracticables,
   vistaDeAsistencia,
+  rachaSemanal,
 } from '../src/data/constancia.js';
+
+// Miércoles 2026-11-18: su semana es la del lunes 16. La anterior, la del 9; la otra, la del 2.
+test('rachaSemanal: una rutina por semana alcanza, sin importar cuántos días', () => {
+  const marcas = [{ fecha: '2026-11-18' }, { fecha: '2026-11-19' }, { fecha: '2026-11-10' }, { fecha: '2026-11-03' }];
+  assert.deepEqual(rachaSemanal(marcas, '2026-11-18'), { racha: 3, estaSemana: true });
+});
+
+test('rachaSemanal: la semana en curso sin marca no corta, sólo no suma todavía', () => {
+  const marcas = [{ fecha: '2026-11-10' }, { fecha: '2026-11-03' }];
+  assert.deepEqual(rachaSemanal(marcas, '2026-11-18'), { racha: 2, estaSemana: false });
+});
+
+test('rachaSemanal: una semana entera en blanco la corta', () => {
+  // Hay marca esta semana y hace tres, pero la del 9 y la del 2 quedaron vacías.
+  const marcas = [{ fecha: '2026-11-17' }, { fecha: '2026-10-28' }];
+  assert.deepEqual(rachaSemanal(marcas, '2026-11-18'), { racha: 1, estaSemana: true });
+  // Sin nada en la semana anterior y sin nada hoy: arranca de cero.
+  assert.deepEqual(rachaSemanal([{ fecha: '2026-11-03' }], '2026-11-18'), { racha: 0, estaSemana: false });
+});
+
+test('rachaSemanal: el domingo es de la semana que termina, el lunes ya es de otra', () => {
+  const marcas = [{ fecha: '2026-11-15' }]; // domingo
+  assert.deepEqual(rachaSemanal(marcas, '2026-11-15'), { racha: 1, estaSemana: true });
+  assert.deepEqual(rachaSemanal(marcas, '2026-11-16'), { racha: 1, estaSemana: false });
+  assert.deepEqual(rachaSemanal([], '2026-11-16'), { racha: 0, estaSemana: false });
+});
 
 test('asistenciaSeguida: un día sin tomar no suma ni corta', () => {
   assert.equal(asistenciaSeguida([true, false, true, true, null, true]), 3);
