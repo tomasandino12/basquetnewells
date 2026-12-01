@@ -61,5 +61,5 @@ Commit con los ajustes (si no hubo, no se commitea).
 | 4 | 2fbb29d |
 | 5 | b4695d7 |
 | 6 | 9d9a173 |
-| 7 | |
-| 8 | |
+| 7 | 775c4a8 |
+| 8 | verificación visual no posible sin sesión (ver commit) |
