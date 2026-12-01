@@ -104,6 +104,15 @@ describe('Vitrina real del jugador', () => {
       expect(within(bloque).queryByRole('list')).toBeNull();
     });
 
+    it('el reconocimiento del profe se ve como medalla', async () => {
+      const lista: ReconocimientoPropio[] = [{ fecha: sumarDias(hoy, -2) as string, tipo: 'companerismo', mensaje: 'Ayudaste a un compañero nuevo' }];
+      renderConDatos(rutas, { repo: repo({ misReconocimientos: async () => lista }), ruta: '/jugador/vitrina' });
+      const bloque = await screen.findByRole('region', { name: 'Del profe' });
+      const medalla = (await within(bloque).findAllByRole('listitem'))[0];
+      expect(medalla.hasAttribute('data-medalla')).toBe(true);
+      expect(within(medalla).getByText('Compañerismo')).toBeTruthy();
+    });
+
     it('con reconocimientos: fecha, tipo y mensaje, lo más nuevo primero y sin autor', async () => {
       const lista: ReconocimientoPropio[] = [
         { fecha: sumarDias(hoy, -9) as string, tipo: 'defensa', mensaje: null },
@@ -150,6 +159,19 @@ describe('Vitrina real del jugador', () => {
     expect(await screen.findByRole('heading', { name: 'Tu Carrera' })).toBeTruthy();
     expect((await screen.findByLabelText('Puntos: 35')).textContent).toBe('35 pts');
     expect((await screen.findByLabelText('Racha: 4')).textContent).toBe('🔥 4');
+  });
+
+  it('marca ¡Cerca! arriba de 60 % hacia el +1, y sólo ahí', async () => {
+    // Desde 40 un punto cuesta 1: .75 es 75 %; .5 es 50 %.
+    const stats = { CON: 40, TEC: 40, TIR: 40, TAC: 40, FIS: 40, ACT: 40 };
+    const actual = cartaInventada({ stats, xp: { CON: 0.75, TEC: 0.5, TIR: 0, TAC: 0, FIS: 0, ACT: 0 }, ovr: 40 });
+    renderConDatos(rutas, { repo: repo({ actualizarMiCarta: async () => ({ actual, anterior: null }) }), ruta: '/jugador/vitrina' });
+    await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    const bloque = screen.getByRole('region', { name: 'Cómo sube cada stat' });
+    const items = within(bloque).getAllByRole('listitem');
+    expect(within(items[0]).getByText('¡Cerca!')).toBeTruthy();
+    expect(within(items[1]).queryByText('¡Cerca!')).toBeNull();
+    expect(within(bloque).getAllByText('¡Cerca!')).toHaveLength(1);
   });
 
   it('la ayuda de una stat se abre con el ?', async () => {
@@ -328,7 +350,7 @@ describe('carta que progresa', () => {
 
 describe('puntos en la Vitrina', () => {
   const abrirConPuntos = (misPuntos: Repositorio['misPuntos']) => renderConDatos(rutas, { repo: repo({ misPuntos }), ruta: '/jugador/vitrina' });
-  const bloque = async () => within(await screen.findByRole('region', { name: 'Tus puntos' }));
+  const bloque = async () => within(await screen.findByRole('region', { name: 'Cómo ganaste puntos' }));
 
   it('saldo y movimientos: el saldo grande y «Cómo los ganaste» con las líneas de la spec, sin autor', async () => {
     abrirConPuntos(async () => ({

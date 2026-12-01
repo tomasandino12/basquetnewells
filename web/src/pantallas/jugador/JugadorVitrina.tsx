@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { HelpCircle } from 'lucide-react';
+import { Award, HelpCircle } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
@@ -36,11 +36,11 @@ const COMO_SUBE: Record<Atributo, string> = {
   ACT: 'Suma con reconocimientos, misiones y tu rutina.',
 };
 
-/** Un «?» que abre una ayuda breve al tocarlo (y la cierra al volver a tocar o con Escape). */
+/** Un «?» que abre una ayuda breve al tocarlo (y la cierra al volver a tocar o con Escape). El aviso se ancla a la tarjeta que lo contiene (`relative`). */
 function Ayuda({ tema, children }: { tema: string; children: string }) {
   const [abierta, setAbierta] = useState(false);
   return (
-    <span className="relative inline-flex">
+    <span className="inline-flex">
       <button
         type="button"
         aria-label={`Ayuda: ${tema}`}
@@ -52,7 +52,7 @@ function Ayuda({ tema, children }: { tema: string; children: string }) {
         <HelpCircle aria-hidden className="size-4" />
       </button>
       {abierta && (
-        <span role="note" className="absolute top-full right-0 z-10 mt-1 w-56 rounded-tarjeta border border-linea bg-sup px-3 py-2 text-sm shadow-sm">
+        <span role="note" className="absolute inset-x-2 top-11 z-10 rounded-tarjeta border border-linea bg-sup px-3 py-2 text-sm shadow-sm">
           {children}
         </span>
       )}
@@ -96,38 +96,41 @@ export function JugadorVitrina() {
       </header>
 
       <div className="mt-5 flex flex-col gap-6">
-        <section aria-label="Tu carta" className="flex flex-col gap-3">
-          <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
-            {(datos: MiCarta | null) =>
-              datos === null || mostradas === null ? null : (
-                <>
-                  {cambios && <AvisoDeCartaNueva cambios={cambios} />}
-                  <div className="mx-auto w-full max-w-md">
-                    <EscenarioDeCarta
-                      reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
-                      carta={
-                        <CartaDeJugador
-                          jugador={{ ...jugadorDeCarta, atributos: mostradas }}
-                          foto={fotoUrl}
-                          edicion={datos.actual.edicion}
-                          subiendo={subiendo}
-                          className="h-full"
-                        />
-                      }
-                    />
-                  </div>
-                  <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
-                </>
-              )
-            }
-          </Consulta>
-        </section>
+        {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+          <section aria-label="Tu carta" className="flex min-w-0 flex-col gap-3">
+            <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
+              {(datos: MiCarta | null) =>
+                datos === null || mostradas === null ? null : (
+                  <>
+                    {cambios && <AvisoDeCartaNueva cambios={cambios} />}
+                    <div className="mx-auto w-full max-w-md">
+                      <EscenarioDeCarta
+                        reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
+                        carta={
+                          <CartaDeJugador
+                            jugador={{ ...jugadorDeCarta, atributos: mostradas }}
+                            foto={fotoUrl}
+                            edicion={datos.actual.edicion}
+                            subiendo={subiendo}
+                            className="h-full"
+                          />
+                        }
+                      />
+                    </div>
+                    <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
+                  </>
+                )
+              }
+            </Consulta>
+          </section>
+          <ComoSube carta={actual} mostradas={mostradas} />
+        </div>
 
         <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
-        <Puntos />
-        <ComoSube carta={actual} mostradas={mostradas} />
-        <Racha />
         <DelProfe />
+        <Puntos />
+        <Racha />
         <Link to="/jugador/progreso" className="self-start text-sm font-semibold underline underline-offset-4">Ver mis gráficos</Link>
       </div>
     </>
@@ -193,7 +196,7 @@ function Puntos() {
   const puntos = useMisPuntos();
   return (
     <section aria-labelledby="vitrina-puntos" className="flex flex-col gap-3">
-      <h2 id="vitrina-puntos" className={TITULO_DE_BLOQUE}>Tus puntos</h2>
+      <h2 id="vitrina-puntos" className={TITULO_DE_BLOQUE}>Cómo ganaste puntos</h2>
       <Consulta consulta={puntos} errorGenerico="No se pudieron cargar tus puntos" filas={2}>
         {(datos: MisPuntos | null) => {
           if (datos === null) return null;
@@ -202,9 +205,10 @@ function Puntos() {
           }
           return (
             <>
-              <ul aria-label="Cómo los ganaste" className="flex flex-col gap-2">
+              {/* Feed compacto: una sola tarjeta con una línea por movimiento. */}
+              <ul aria-label="Cómo los ganaste" className="m-0 flex list-none flex-col divide-y divide-linea overflow-hidden rounded-tarjeta border border-linea bg-sup p-0">
                 {datos.movimientos.map((m, i) => (
-                  <li key={`${m.fecha}-${m.motivo}-${i}`} className="rounded-tarjeta border border-linea bg-sup px-4 py-3 font-mono text-sm tabular-nums">
+                  <li key={`${m.fecha}-${m.motivo}-${i}`} className="px-4 py-2 font-mono text-sm tabular-nums">
                     {textoDeMovimiento(m)}
                   </li>
                 ))}
@@ -252,12 +256,18 @@ function DelProfe() {
           return (
             <ul className="flex flex-col gap-2">
               {ordenados.map((r, i) => (
-                <li key={`${r.fecha}-${r.tipo}-${i}`} className="rounded-tarjeta border border-linea bg-sup px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-semibold">{nombreDeReconocimiento(r.tipo) ?? 'Reconocimiento'}</span>
-                    <time dateTime={r.fecha} className="font-mono text-xs tracking-wide text-gris uppercase">{fechaCorta(r.fecha)}</time>
+                <li key={`${r.fecha}-${r.tipo}-${i}`} data-medalla className="flex items-start gap-3 rounded-tarjeta border border-club/40 bg-sup px-4 py-3 shadow-sm">
+                  {/* La medalla: un disco rojo con su ícono, como un logro que se cuelga. */}
+                  <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-club text-sobre-club">
+                    <Award className="size-6" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold">{nombreDeReconocimiento(r.tipo) ?? 'Reconocimiento'}</span>
+                      <time dateTime={r.fecha} className="font-mono text-xs tracking-wide text-gris uppercase">{fechaCorta(r.fecha)}</time>
+                    </div>
+                    {r.mensaje && <p className="mt-1 text-sm break-words">{r.mensaje}</p>}
                   </div>
-                  {r.mensaje && <p className="mt-1 text-sm break-words">{r.mensaje}</p>}
                 </li>
               ))}
             </ul>
@@ -277,21 +287,25 @@ const avanceHaciaElMasUno = (carta: CartaDelJugador | null, stat: Atributo): num
   return Math.min(Math.max(carta.xp[stat] / costoDePunto(carta.stats[stat]), 0), 1);
 };
 
+/** Con más de este avance hacia el +1 (60 %) la stat está «cerca» de subir. */
+const UMBRAL_CERCA = 0.6;
+
 function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostradas: Atributos | null }) {
   return (
-    <section aria-labelledby="vitrina-como-sube" className="flex flex-col gap-3">
+    <section aria-labelledby="vitrina-como-sube" className="flex min-w-0 flex-col gap-3">
       <h2 id="vitrina-como-sube" className={TITULO_DE_BLOQUE}>Cómo sube cada stat</h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0">
         {ATRIBUTOS.map((a) => {
           const avance = avanceHaciaElMasUno(carta, a);
+          const cerca = avance !== null && avance > UMBRAL_CERCA;
           return (
-            <li key={a} className="rounded-tarjeta border border-linea bg-sup px-4 py-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="flex items-center gap-1 font-semibold">
-                  {NOMBRE_DE_ATRIBUTO[a]}
-                  <Ayuda tema={NOMBRE_DE_ATRIBUTO[a]}>{COMO_SUBE[a]}</Ayuda>
-                </span>
-                <span className="font-mono text-sm font-semibold tabular-nums">
+            <li key={a} className="relative flex min-w-0 flex-col gap-2 rounded-tarjeta border border-linea bg-sup px-3 py-3 shadow-sm">
+              <div className="flex items-center justify-between gap-1">
+                <span className="min-w-0 truncate text-sm font-semibold">{NOMBRE_DE_ATRIBUTO[a]}</span>
+                <Ayuda tema={NOMBRE_DE_ATRIBUTO[a]}>{COMO_SUBE[a]}</Ayuda>
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <span className="font-titulo text-4xl leading-none font-bold tabular-nums">
                   {mostradas?.[a] ?? (
                     <>
                       <span aria-hidden>—</span>
@@ -299,9 +313,10 @@ function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostrad
                     </>
                   )}
                 </span>
+                {cerca && <span className="rounded-full bg-club px-2 py-0.5 text-xs font-bold text-sobre-club">¡Cerca!</span>}
               </div>
               {avance !== null && <BarraHaciaElMasUno nombre={NOMBRE_DE_ATRIBUTO[a]} avance={avance} />}
-              {carta && carta.stats[a] >= ESCALA_MAX && <p className="mt-2 text-sm font-semibold text-sube">Al máximo</p>}
+              {carta && carta.stats[a] >= ESCALA_MAX && <p className="text-sm font-semibold text-sube">Al máximo</p>}
             </li>
           );
         })}
@@ -314,21 +329,21 @@ function ComoSube({ carta, mostradas }: { carta: CartaDelJugador | null; mostrad
 function BarraHaciaElMasUno({ nombre, avance }: { nombre: string; avance: number }) {
   const porcentaje = Math.round(avance * 100);
   return (
-    <div className="mt-2 flex items-center gap-3">
+    <div className="flex flex-col gap-1">
       <div
         role="progressbar"
         aria-label={`${nombre}: avance hacia el próximo +1`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={porcentaje}
-        className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-sup-2"
+        className="h-3 min-w-0 overflow-hidden rounded-full bg-sup-2"
       >
         <span
           className="block h-full origin-left rounded-full bg-club transition-transform duration-[var(--dur-3)] ease-[var(--ease-salida)] motion-reduce:transition-none"
           style={{ transform: `scaleX(${avance})` }}
         />
       </div>
-      <span aria-hidden className="w-24 shrink-0 text-right font-mono text-xs text-gris tabular-nums">hacia el +1 · {porcentaje} %</span>
+      <span aria-hidden className="font-mono text-xs text-gris tabular-nums">{porcentaje} % al +1</span>
     </div>
   );
 }
