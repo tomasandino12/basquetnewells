@@ -27,7 +27,7 @@ export function LaboratorioJugador() {
       </Proveedores>
       <form
         aria-label="Escalón de la carta (laboratorio)"
-        className="fixed top-14 right-2 z-30 flex items-center gap-1.5 rounded-[0.5rem] border border-linea bg-sup p-1.5 text-xs shadow-sm print:hidden"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-2 z-30 md:top-14 md:right-2 md:bottom-auto md:left-auto flex items-center gap-1.5 rounded-[0.5rem] border border-linea bg-sup p-1.5 text-xs shadow-sm print:hidden"
       >
         <span className="font-mono tracking-wide text-gris uppercase">Lab</span>
         <label className="sr-only" htmlFor="lab-tier">Tier de la carta</label>

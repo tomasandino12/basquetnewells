@@ -267,7 +267,7 @@
 
 /* Sin recuadro: la carta flota y la alumbran haces cónicos desde arriba. Sólo se animan `transform` y `opacity`.
    --luz-fuerza (0–1) lo pone el componente; en claro la luz va más sobria y en oscuro más dramática. */
-.vt-escenario-luz { --luz-tema: .55; }
+.vt-escenario-luz { --luz-tema: .85; }
 [data-tema='oscuro'] .vt-escenario-luz { --luz-tema: 1; }
 .vt-luces { opacity: calc(var(--luz-fuerza, .5) * var(--luz-tema)); }
 .vt-luz-haz {

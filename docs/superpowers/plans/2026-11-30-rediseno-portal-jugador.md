@@ -67,5 +67,5 @@ Tests: "el laboratorio del jugador monta Inicio sin sesión" y "la barra se qued
 | 5 | b4695d7 |
 | 6 | 9d9a173 |
 | 7 | 775c4a8 |
-| 8 | verificación visual no posible sin sesión (ver commit) |
-| 9 | |
+| 8 | repetida con el laboratorio (task 9): 6 pantallas a 360/375/1280 px, claro y oscuro, sin desbordes ni solapes; luz de reflectores subida en claro (ver commit) |
+| 9 | 6f45902 |
