@@ -1,0 +1,44 @@
+import { Outlet, useSearchParams } from 'react-router';
+import { useMemo } from 'react';
+import { Proveedores, crearConsultas } from '../../../datos/contexto';
+import { PrefijoJugador } from '../prefijo';
+import { TIERS, escalonDeLaDireccion, repositorioDelLaboratorio, type NivelDelLaboratorio } from './datosDelLaboratorio';
+
+const CAMPO = 'min-h-8 rounded-[0.375rem] border border-linea bg-sup px-1.5 text-xs text-tinta';
+
+/**
+ * El portal del jugador sin sesión: las mismas pantallas, con un repositorio inventado (sin red ni Supabase) y los enlaces
+ * dentro de `/laboratorio/jugador`. El escalón de la carta se elige acá (o con `?tier=oro&nivel=3`) para ver los 12 reflectores.
+ * Cambiar el escalón arma un QueryClient nuevo y remonta las pantallas (los observadores de React Query quedan atados al
+ * que tenían al nacer): así no queda la carta anterior en memoria.
+ */
+export function LaboratorioJugador() {
+  const [params, setParams] = useSearchParams();
+  const { tier, nivel } = escalonDeLaDireccion(params.get('tier'), params.get('nivel'));
+  const repo = useMemo(() => repositorioDelLaboratorio(tier, nivel), [tier, nivel]);
+  const consultas = useMemo(() => crearConsultas({ retardoMs: 0 }), [tier, nivel]);
+  const cambiar = (nuevo: { tier?: string; nivel?: string }) =>
+    setParams({ tier: nuevo.tier ?? tier, nivel: nuevo.nivel ?? String(nivel) }, { replace: true });
+
+  return (
+    <PrefijoJugador.Provider value="/laboratorio/jugador">
+      <Proveedores key={`${tier}-${nivel}`} cargar={async () => repo} consultas={consultas}>
+        <Outlet />
+      </Proveedores>
+      <form
+        aria-label="Escalón de la carta (laboratorio)"
+        className="fixed top-14 right-2 z-30 flex items-center gap-1.5 rounded-[0.5rem] border border-linea bg-sup p-1.5 text-xs shadow-sm print:hidden"
+      >
+        <span className="font-mono tracking-wide text-gris uppercase">Lab</span>
+        <label className="sr-only" htmlFor="lab-tier">Tier de la carta</label>
+        <select id="lab-tier" className={CAMPO} value={tier} onChange={(e) => cambiar({ tier: e.target.value })}>
+          {TIERS.map((t) => <option key={t} value={t}>{t === 'elite' ? 'Élite' : t[0]!.toUpperCase() + t.slice(1)}</option>)}
+        </select>
+        <label className="sr-only" htmlFor="lab-nivel">Nivel de la carta</label>
+        <select id="lab-nivel" className={CAMPO} value={nivel} disabled={tier === 'elite'} onChange={(e) => cambiar({ nivel: e.target.value })}>
+          {([1, 2, 3] as NivelDelLaboratorio[]).map((n) => <option key={n} value={n}>{'I'.repeat(n)}</option>)}
+        </select>
+      </form>
+    </PrefijoJugador.Provider>
+  );
+}

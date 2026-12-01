@@ -19,6 +19,7 @@ import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
+import { useRutaJugador } from './prefijo';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
@@ -66,6 +67,7 @@ function Ayuda({ tema, children }: { tema: string; children: string }) {
  * resto de la pantalla se ve. La carta la calcula la base (`actualizar_mi_carta`, 0072); acá sólo se muestra.
  */
 export function JugadorVitrina() {
+  const ruta = useRutaJugador();
   const carta = useMiCarta();
   const fichaConsulta = useMiFicha();
   const ficha = fichaConsulta.data;
@@ -131,7 +133,7 @@ export function JugadorVitrina() {
         <DelProfe />
         <Puntos />
         <Racha />
-        <Link to="/jugador/progreso" className="self-start text-sm font-semibold underline underline-offset-4">Ver mis gráficos</Link>
+        <Link to={ruta('/jugador/progreso')} className="self-start text-sm font-semibold underline underline-offset-4">Ver mis gráficos</Link>
       </div>
     </>
   );

@@ -52,6 +52,11 @@ Tests: "Jugadas no desborda" no es testeable en jsdom: verificar en navegador (t
 Levantar `web` en el panel de navegador, recorrer `/jugador/*` (con datos de prueba / laboratorio si no hay sesión) a 375px y 1280px, en claro y oscuro. Corregir contraste, desbordes y solapes que aparezcan. Capturas a `docs/prototipos/capturas/` sólo si sirven; nada con datos reales de menores.
 Commit con los ajustes (si no hubo, no se commitea).
 
+### 9. Laboratorio del jugador (sin sesión)
+Archivos: `web/src/rutas.tsx`, `web/src/pantallas/jugador/laboratorio/*`, `prefijo.tsx` (+ `datos/repositorioInventado.ts`, sacado de `renderDePrueba.tsx`).
+Aceptación: `/laboratorio/jugador/{inicio,fisico,vitrina,jugadas,recursos,progreso}` monta `MarcoJugador` con un repositorio inventado inyectado por el contexto de siempre (sin red ni Supabase; en producción nada cambia). La barra y los enlaces se quedan en `/laboratorio/jugador` (`PrefijoJugador`). Selector Tier/Nivel arriba a la derecha o `?tier=oro&nivel=3` (bronce, plata, oro, elite; nivel 1–3) para ver los 12 reflectores. Se baja sólo al abrirlo (import dinámico).
+Tests: "el laboratorio del jugador monta Inicio sin sesión" y "la barra se queda dentro del laboratorio y el selector cambia el escalón".
+
 ## Estado
 | Task | Commit |
 |---|---|
@@ -63,3 +68,4 @@ Commit con los ajustes (si no hubo, no se commitea).
 | 6 | 9d9a173 |
 | 7 | 775c4a8 |
 | 8 | verificación visual no posible sin sesión (ver commit) |
+| 9 | |

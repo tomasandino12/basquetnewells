@@ -13,6 +13,7 @@ import { cn } from '../../lib/cn';
 import { NOMBRE_DE_RAREZA, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
+import { useRutaJugador } from './prefijo';
 
 /**
  * Inicio del jugador: lo que sigue (la sesión de físico de hoy o la próxima), «Tu semana» (el check de la rutina
@@ -78,6 +79,7 @@ function MiniEscudo({ ovr, color, cargando }: { ovr: number | null; color: strin
  * La carta la calcula la base (useMiCarta); si no se puede leer, dice «Sin medir» y no un número inventado.
  */
 function TuCarta() {
+  const ruta = useRutaJugador();
   const { data, isPending: cargando } = useMiCarta();
   const ovr = data?.actual.ovr ?? null;
   const rareza = data ? NOMBRE_DE_RAREZA[data.actual.calidad] : null;
@@ -85,7 +87,7 @@ function TuCarta() {
   const color = data ? reflectoresDeEscalon(data.actual.calidad, data.actual.division).color : 'var(--gris)';
   return (
     <Link
-      to="/jugador/vitrina"
+      to={ruta('/jugador/vitrina')}
       className="flex min-h-20 items-center gap-4 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-club"
     >
       <MiniEscudo ovr={ovr} color={color} cargando={cargando} />

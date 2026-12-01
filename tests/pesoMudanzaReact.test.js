@@ -54,8 +54,8 @@ import { gzipSync } from 'node:zlib';
 const PRESUPUESTO_KB = 475;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
-// El prototipo, la Vitrina real y la carta y el escenario que comparten (el trozo común toma el nombre de uno de ellos): todo se abre con su ruta.
-const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta)-/;
+// El portal del jugador de laboratorio (datos inventados) también se abre con su ruta. El prototipo, la Vitrina real y la carta y el escenario que comparten (el trozo común toma el nombre de uno de ellos): todo se abre con su ruta.
+const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta|LaboratorioJugador)-/;
 // Subir la foto: la pantalla, el recorte (MediaPipe) y el cargador de su wasm. Se bajan recién al tocar «Subir mi foto» y elegir una foto.
 const FOTO = /^(SubirFoto|recorte|vision_wasm_internal|fotoDeCarta)-/;
 

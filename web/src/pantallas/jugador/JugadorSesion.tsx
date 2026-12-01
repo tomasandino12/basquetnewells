@@ -9,6 +9,7 @@ import type { LineaDeMiPlan, MiPlan } from '../../datos/repositorio';
 import { VideoDeEjercicio } from '../../fisico/VideoDeEjercicio';
 import { tituloDeSesion } from '../../fisico/plan';
 import { sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
+import { useRutaJugador } from './prefijo';
 
 /**
  * Una sesión del plan del jugador: los ejercicios por bloque, en el orden del archivo, con series, reps, pausa y
@@ -26,6 +27,7 @@ export function JugadorSesion() {
 }
 
 function Sesion({ plan, sesionId }: { plan: MiPlan; sesionId: string | undefined }) {
+  const ruta = useRutaJugador();
   const sesiones = sesionesDelJugador(plan);
   const sesion = sesionId
     ? sesiones.find((s) => s.id === sesionId)
@@ -36,7 +38,7 @@ function Sesion({ plan, sesionId }: { plan: MiPlan; sesionId: string | undefined
       <Vacio
         icono={CalendarCheck}
         titulo={sesionId ? 'No encontramos esa sesión' : 'No hay sesión para mostrar'}
-        accion={<Link to="/jugador/fisico" className="text-sm font-semibold underline">Ver todas las sesiones</Link>}
+        accion={<Link to={ruta('/jugador/fisico')} className="text-sm font-semibold underline">Ver todas las sesiones</Link>}
       >
         {sesionId ? 'Puede que tu profe haya cambiado el plan. Volvé a Físico y elegí la sesión de nuevo.' : 'Cuando tu profe cargue un plan nuevo, la próxima sesión aparece acá.'}
       </Vacio>
@@ -45,7 +47,7 @@ function Sesion({ plan, sesionId }: { plan: MiPlan; sesionId: string | undefined
   const conCategoria = plan.planes.length > 1;
   return (
     <>
-      <Link to="/jugador/fisico" className="mb-1 inline-flex min-h-11 items-center text-sm text-gris underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta">
+      <Link to={ruta('/jugador/fisico')} className="mb-1 inline-flex min-h-11 items-center text-sm text-gris underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta">
         Todas las sesiones
       </Link>
       <header>

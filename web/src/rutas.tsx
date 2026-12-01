@@ -142,6 +142,23 @@ function RedirigirConBusqueda({ a }: { a: string }) {
   return <Navigate to={{ pathname: a, search: useLocation().search }} replace />;
 }
 
+/** Las pantallas de la vista del jugador, bajo `base` (`/jugador` en la app, `/laboratorio/jugador` en el laboratorio con datos inventados). */
+function pantallasDelJugador(base: string): RouteObject[] {
+  return [
+    ...(base === '/jugador' ? [{ path: base, element: <Navigate to={`${base}/inicio`} replace /> }] : []),
+    { path: `${base}/inicio`, element: <JugadorInicio /> },
+    { path: `${base}/fisico`, element: <JugadorFisico /> },
+    { path: `${base}/progreso`, element: <JugadorProgreso /> },
+    { path: `${base}/jugadas`, element: <JugadorJugadas /> },
+    // La Vitrina real (con la carta y los reconocimientos): se baja sólo al entrar, no al abrir la app. Sin pestaña
+    // propia en la barra de abajo: se entra desde la tarjeta «Tu carta» de Inicio.
+    { path: `${base}/vitrina`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
+    { path: `${base}/recursos`, element: <JugadorRecursos /> },
+    { path: `${base}/sesion`, element: <JugadorSesion /> },
+    { path: `${base}/sesion/:sesionId`, element: <JugadorSesion /> },
+  ];
+}
+
 export const rutas: RouteObject[] = [
   // El menú (laboratorio.tsx) va en todas: así se llega a cada pantalla sin saberse la dirección.
   { element: <Marco />, children: [
@@ -216,19 +233,13 @@ export const rutas: RouteObject[] = [
   // quien entra es un jugador, sin club ni categoría activa. El marco mismo pide la ficha y la sesión.
   // El portal de familias, igual: su propio marco, sin menú. Una familia sólo ve a sus hijos.
   { element: <MarcoFamilia />, children: [{ path: '/familia', element: <FamiliaChicos /> }] },
-  { element: <MarcoJugador />, children: [
-    { path: '/jugador', element: <Navigate to="/jugador/inicio" replace /> },
-    { path: '/jugador/inicio', element: <JugadorInicio /> },
-    { path: '/jugador/fisico', element: <JugadorFisico /> },
-    { path: '/jugador/progreso', element: <JugadorProgreso /> },
-    { path: '/jugador/jugadas', element: <JugadorJugadas /> },
-    // La Vitrina real (con la carta y los reconocimientos): se baja sólo al entrar, no al abrir la app. Sin pestaña
-    // propia en la barra de abajo: se entra desde la tarjeta «Tu carta» de Inicio.
-    { path: '/jugador/vitrina', lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
-    { path: '/jugador/recursos', element: <JugadorRecursos /> },
-    { path: '/jugador/sesion', element: <JugadorSesion /> },
-    { path: '/jugador/sesion/:sesionId', element: <JugadorSesion /> },
-  ] },
+  { element: <MarcoJugador />, children: pantallasDelJugador('/jugador') },
+  // El mismo portal con datos inventados y sin sesión (LaboratorioJugador): sus enlaces se quedan en /laboratorio/jugador.
+  // Se baja sólo al abrirlo (import dinámico), como la Vitrina: el celular no lo trae al entrar a la app.
+  {
+    lazy: async () => ({ Component: (await import('./pantallas/jugador/laboratorio/LaboratorioJugador')).LaboratorioJugador }),
+    children: [{ element: <MarcoJugador />, children: [...pantallasDelJugador('/laboratorio/jugador'), { path: '/laboratorio/jugador', element: <Navigate to="/laboratorio/jugador/inicio" replace /> }] }],
+  },
 ];
 
 /**

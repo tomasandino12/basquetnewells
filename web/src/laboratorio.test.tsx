@@ -27,6 +27,8 @@ describe('menú de la app', () => {
         !['*', '/', '/entrar', '/nueva-clave', '/asistencia', '/asistencia/historial', '/plantel/asistencia', '/plantel/asistencia/historial', '/datos/cargar-partido', '/misiones/armar', '/perfil', '/metas', '/fisico/inventario', '/fisico/cargar-plan', '/familia'].includes(c) &&
         !c.includes(':') &&
         !c.startsWith('/jugador') &&
+        // El portal del jugador con datos inventados cuelga del laboratorio: se abre con su propia ruta.
+        !c.startsWith('/laboratorio/jugador') &&
         // Los cuatro tests se abren desde Medir.
         !c.startsWith('/medir/') &&
         // Temporada, rubros y formularios se abren desde Profes, Finanzas y Familias (la barra de /coordinacion).
@@ -83,5 +85,28 @@ describe('menú de la app', () => {
     expect(localStorage.getItem('semillero.tema')).toBe('oscuro');
     await u.click(screen.getAllByRole('button', { name: 'Pasar al tema claro' })[0]);
     expect(document.documentElement.dataset.tema).toBe('claro');
+  });
+
+  describe('laboratorio del jugador', () => {
+    // El repositorio de afuera no tiene sesión: si el laboratorio no armara el suyo, Inicio mandaría a /entrar.
+    const sinSesion = repositorioInventado({ obtenerSesionActual: async () => null });
+
+    it('el laboratorio del jugador monta Inicio sin sesión', async () => {
+      renderConDatos(rutas, { repo: sinSesion, ruta: '/laboratorio/jugador/inicio' });
+      expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeTruthy();
+      expect(await screen.findByText('Tu semana')).toBeTruthy();
+    });
+
+    it('la barra se queda dentro del laboratorio y el selector cambia el escalón de la carta', async () => {
+      const u = userEvent.setup();
+      const { router } = renderConDatos(rutas, { repo: sinSesion, ruta: '/laboratorio/jugador/inicio?tier=oro&nivel=3' });
+      const barra = await screen.findByRole('navigation', { name: 'Menú del jugador' });
+      for (const enlace of within(barra).getAllByRole('link')) expect(enlace.getAttribute('href')).toMatch(/^\/laboratorio\/jugador\//);
+      const tarjeta = (await screen.findByText(/OVR para/)).closest('a')!;
+      expect(await within(tarjeta).findByText('Oro')).toBeTruthy();
+      await u.selectOptions(screen.getByLabelText('Tier de la carta'), 'plata');
+      expect(router.state.location.search).toContain('tier=plata');
+      expect(await within((await screen.findByText(/OVR para Oro/)).closest('a')!).findByText('Plata')).toBeTruthy();
+    });
   });
 });

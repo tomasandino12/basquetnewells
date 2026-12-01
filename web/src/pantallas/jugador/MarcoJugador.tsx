@@ -12,6 +12,7 @@ import { BotonSalir, BotonTema } from '../../laboratorio';
 import { cn } from '../../lib/cn';
 import { aplicarTema, guardarTema, leerTema, type Tema } from '../../tema';
 import { Vacio } from '../../components/ui/estados';
+import { useRutaJugador } from './prefijo';
 
 interface Destino {
   a: string;
@@ -34,9 +35,10 @@ export const DESTINOS_DEL_JUGADOR: Destino[] = [
 
 function Pestana({ destino }: { destino: Destino }) {
   const Icono = destino.icono;
+  const ruta = useRutaJugador();
   return (
     <NavLink
-      to={destino.a}
+      to={ruta(destino.a)}
       className={({ isActive }) =>
         cn(
           'relative flex min-h-[3.75rem] flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] outline-offset-[-3px] transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-club',

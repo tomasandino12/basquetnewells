@@ -1,6 +1,7 @@
 import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { useRutaJugador } from './prefijo';
 import { fechaLocal } from '@datos/escalones.js';
 import { sesionesDeLosPlanes, proximaSesion } from '@datos/planDelJugador.js';
 import { Consulta } from '../../components/ui/consulta';
@@ -70,9 +71,10 @@ function Sesiones({ plan }: { plan: MiPlan }) {
 }
 
 export function FilaDeSesion({ sesion, hoy, conCategoria, destacada }: { sesion: SesionDelJugador; hoy: string; conCategoria: boolean; destacada?: boolean }) {
+  const ruta = useRutaJugador();
   return (
     <Link
-      to={`/jugador/sesion/${sesion.id}`}
+      to={ruta(`/jugador/sesion/${sesion.id}`)}
       className={`flex min-h-14 items-center justify-between gap-3 rounded-tarjeta border bg-sup px-4 py-3 outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:bg-sup-2 ${destacada ? 'border-club' : 'border-linea'}`}
     >
       <span className="min-w-0">
