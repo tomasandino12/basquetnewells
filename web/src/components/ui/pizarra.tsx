@@ -401,11 +401,11 @@ export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className, 
           <circle key={i} data-pelota cx={(p.x + 0.026) * W} cy={(p.y + 0.026) * alto} r={5} fill="var(--ambar)" stroke="var(--tinta)" strokeWidth={1.5} />
         ))}
       </svg>
-      {/* La indicación del profe para este paso: es lo que hay que leer, no una letra chica al pie. */}
+      {/* La indicación del profe para este paso: es lo que hay que leer, así que va en grande y sin caja (tipografía, no decoración). */}
       {nota && (
-        <div className="rounded-tarjeta border border-l-4 border-linea border-l-club bg-sup px-4 py-3">
-          <p className="font-mono text-xs tracking-wide text-gris uppercase">Indicación</p>
-          <p className="mt-1 text-lg leading-snug break-words">{nota}</p>
+        <div className="px-1 pt-2">
+          <p className="font-mono text-xs tracking-wide text-gris uppercase">Indicación · paso {k + 1}</p>
+          <p className="mt-1 font-titulo text-2xl leading-tight font-semibold break-words sm:text-3xl">{nota}</p>
         </div>
       )}
       {pie}
