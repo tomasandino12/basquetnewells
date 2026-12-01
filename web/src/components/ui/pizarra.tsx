@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { estadoAlInicioDelPaso } from '@datos/jugadas.js';
 import { DURACION_PASO_MS, AROS, direccionFinal, estadoEn, trazoSvg } from '@datos/animacionJugada.js';
 import { MARGEN, W, altoDe, formasDeUnExtremo } from '@datos/geometriaCancha.js';
@@ -275,13 +275,15 @@ interface Props {
   /** Lo que lee un lector de pantalla: «Jugada: Salida de lateral». */
   etiqueta: string;
   className?: string;
+  /** Algo que va pegado debajo de la nota (por ejemplo «La repasé»), con el mismo ancho y centrado que la cancha. */
+  pie?: ReactNode;
 }
 
 /**
  * La pizarra táctica, sólo para ver: la cancha, las fichas, los trazos del paso y la animación.
  * Editarla es otra pantalla (EditorDeJugada: necesita compu o tablet). Todo el color sale de los tokens.
  */
-export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className }: Props) {
+export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className, pie }: Props) {
   const idFlecha = `pz-${useId().replace(/:/g, '')}`;
   const pasos = datos.pasos.length;
   const [paso, setPaso] = useState(0);
@@ -338,7 +340,9 @@ export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className }
   const proporcion = (W + MARGEN * 2) / (alto + MARGEN * 2);
 
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
+    // Controles, cancha, nota y pie miden lo mismo (el ancho de la cancha, que sigue al alto disponible) y van centrados:
+    // si cada uno tomara el ancho de la pantalla, los botones quedarían lejos de la cancha que manejan.
+    <div className={cn('mx-auto flex flex-col gap-3', className)} style={{ width: `min(100%, calc(70svh * ${proporcion}))` }}>
       {/* Los controles van arriba de la cancha: abajo quedaban fuera de la pantalla. */}
       <div className="flex flex-wrap items-center gap-2">
         <button
@@ -382,9 +386,8 @@ export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className }
         aria-label={etiqueta}
         viewBox={`${-MARGEN} ${-MARGEN} ${W + MARGEN * 2} ${alto + MARGEN * 2}`}
         preserveAspectRatio="xMidYMid meet"
-        // El marco abraza a la cancha: el ancho sigue al alto disponible, así no sobran bordes a los costados.
-        style={{ aspectRatio: `${W + MARGEN * 2} / ${alto + MARGEN * 2}`, width: `min(100%, calc(70svh * ${proporcion}))` }}
-        className="mx-auto block h-auto border border-linea bg-sup"
+        style={{ aspectRatio: `${W + MARGEN * 2} / ${alto + MARGEN * 2}` }}
+        className="block h-auto w-full border border-linea bg-sup"
       >
         <PuntasDeFlecha id={idFlecha} />
         <Cancha cancha={datos.cancha} />
@@ -398,7 +401,14 @@ export function Pizarra({ datos, nosotrosDefiende = false, etiqueta, className }
           <circle key={i} data-pelota cx={(p.x + 0.026) * W} cy={(p.y + 0.026) * alto} r={5} fill="var(--ambar)" stroke="var(--tinta)" strokeWidth={1.5} />
         ))}
       </svg>
-      {nota && <p className="text-sm text-gris">{nota}</p>}
+      {/* La indicación del profe para este paso: es lo que hay que leer, no una letra chica al pie. */}
+      {nota && (
+        <div className="rounded-tarjeta border border-l-4 border-linea border-l-club bg-sup px-4 py-3">
+          <p className="font-mono text-xs tracking-wide text-gris uppercase">Indicación</p>
+          <p className="mt-1 text-lg leading-snug break-words">{nota}</p>
+        </div>
+      )}
+      {pie}
     </div>
   );
 }

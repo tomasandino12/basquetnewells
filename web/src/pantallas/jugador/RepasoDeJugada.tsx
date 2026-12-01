@@ -79,12 +79,12 @@ export function RepasoDeJugada({ jugada }: { jugada: JugadaDelJugador }) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col items-start gap-2">
+    <div className="flex min-w-0 flex-col items-stretch gap-2">
       {yaMarcada ? (
-        <RepasadaHoy />
+        <RepasadaHoy className="justify-center" />
       ) : (
         <>
-          <Boton variante="club" onClick={alBoton} disabled={sinSaberLaPregunta || marcar.isPending}>
+          <Boton variante="club" className="w-full" onClick={alBoton} disabled={sinSaberLaPregunta || marcar.isPending}>
             La repasé
           </Boton>
           {preguntas.isError && <p className="text-sm text-gris">No pudimos cargar la pregunta de esta jugada. Cerrala y volvé a abrirla.</p>}

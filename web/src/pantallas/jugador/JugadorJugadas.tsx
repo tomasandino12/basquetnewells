@@ -6,7 +6,6 @@ import { TIPOS_JUGADA, etiquetaDeTipo, nosotrosDefiende } from '@datos/jugadas.j
 import { ChipBoton } from '../../components/ui/chip';
 import { Consulta } from '../../components/ui/consulta';
 import { Vacio } from '../../components/ui/estados';
-import { TOPE_DE_PAGINA } from '../../components/ui/pagina';
 import { Pizarra, PizarraMini } from '../../components/ui/pizarra';
 import { useMisJugadas, useMisRepasos } from '../../datos/consultasJugador';
 import type { JugadaDelJugador } from '../../datos/repositorio';
@@ -90,23 +89,26 @@ export function JugadorJugadas() {
           <Dialog.Content className="fixed inset-0 z-50 flex flex-col overflow-x-hidden overflow-y-auto bg-fondo text-tinta outline-none">
             <Dialog.Title className="sr-only">{abierta?.nombre ?? 'Jugada'}</Dialog.Title>
             <Dialog.Description className="sr-only">La jugada a pantalla completa, con sus pasos.</Dialog.Description>
-            <div className={`mx-auto flex w-full ${TOPE_DE_PAGINA} items-center justify-between gap-3 px-4 pt-3`}>
-              <p className="font-titulo text-2xl leading-none font-semibold break-words">{abierta?.nombre}</p>
-              <Dialog.Close
-                aria-label="Cerrar la jugada"
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-borde-control outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
-              >
-                <X aria-hidden className="size-5" />
-              </Dialog.Close>
-            </div>
-            {abierta && (
-              <div className={`mx-auto w-full min-w-0 ${TOPE_DE_PAGINA} px-4 py-4`}>
-                <Pizarra datos={abierta.datos} nosotrosDefiende={nosotrosDefiende(abierta.tipo) as boolean} etiqueta={`Jugada: ${abierta.nombre}`} />
-                <div className="mt-4 min-w-0">
-                  <RepasoDeJugada key={abierta.id} jugada={abierta} />
-                </div>
+            {/* Un solo carril centrado: el título, la cancha, la indicación y «La repasé» comparten el mismo ancho. */}
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-titulo text-2xl leading-none font-semibold break-words">{abierta?.nombre}</p>
+                <Dialog.Close
+                  aria-label="Cerrar la jugada"
+                  className="grid size-11 shrink-0 place-items-center rounded-full border border-borde-control outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
+                >
+                  <X aria-hidden className="size-5" />
+                </Dialog.Close>
               </div>
-            )}
+              {abierta && (
+                <Pizarra
+                  datos={abierta.datos}
+                  nosotrosDefiende={nosotrosDefiende(abierta.tipo) as boolean}
+                  etiqueta={`Jugada: ${abierta.nombre}`}
+                  pie={<RepasoDeJugada key={abierta.id} jugada={abierta} />}
+                />
+              )}
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
