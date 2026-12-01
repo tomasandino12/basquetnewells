@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { rachaSemanal, recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
@@ -24,13 +24,18 @@ export function JugadorInicio() {
   return (
     <>
       <h1 className="font-titulo text-4xl leading-none font-bold tracking-wide uppercase">Inicio</h1>
-      {/* Compu: dos columnas (arriba lo que sigue y la carta, abajo semana y asistencia) para que el ancho no quede vacío.
-          Cada bloque sigue siendo una sola columna en el celular. `items-start`: una tarjeta corta no se estira a la altura de la vecina. */}
+      {/* Compu: dos columnas INDEPENDIENTES (lo que sigue y semana a la izquierda; carta y asistencia a la derecha) para que
+          el ancho no quede vacío. No es una grilla de filas: ahí una tarjeta corta (el estado vacío de «lo que sigue») deja
+          un hueco y corre a las de abajo. En el celular todo es una sola columna, en este orden. */}
       <div className="mt-4 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <LoQueSigue />
-        <TuCarta />
-        <TuSemana />
-        <TuAsistencia />
+        <div className="flex min-w-0 flex-col gap-6">
+          <LoQueSigue />
+          <TuSemana />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <TuCarta />
+          <TuAsistencia />
+        </div>
       </div>
     </>
   );
@@ -52,7 +57,16 @@ function Proxima({ plan }: { plan: MiPlan }) {
   const hoy = fechaLocal() as string;
   const proxima = proximaSesion(sesiones, hoy) as SesionDelJugador | null;
   if (!proxima) {
-    return <p className="text-sm text-gris">Cuando tu profe cargue la próxima sesión de físico, aparece acá.</p>;
+    // El mismo rótulo y la misma caja que cuando hay sesión: el bloque ocupa su lugar y no parece un texto suelto.
+    return (
+      <>
+        <h2 className="mb-2 font-mono text-xs tracking-wide text-gris uppercase">Próxima sesión</h2>
+        <div className="flex min-h-20 items-center gap-3 rounded-tarjeta border border-dashed border-borde-control/60 px-4 py-3">
+          <CalendarCheck aria-hidden className="size-5 shrink-0 text-gris" strokeWidth={1.8} />
+          <p className="text-sm text-gris">Cuando tu profe cargue la próxima sesión de físico, aparece acá.</p>
+        </div>
+      </>
+    );
   }
   return (
     <>
