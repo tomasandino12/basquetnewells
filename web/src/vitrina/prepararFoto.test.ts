@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TOPE_BYTES } from '@datos/fotoDeCarta.js';
 import { ASPECTO_DE_LA_FOTO, encuadreInicial } from './encuadre';
 import { instalarCanvasFalso, type CanvasFalso } from './canvasDePrueba';
-import { ALTOS_DE_FOTO, CALIDADES, LADO_MAXIMO, abrirFoto, codificarFoto, olvidarSoporteDeWebp, puedeCodificarWebp, tipoParaSubir } from './prepararFoto';
+import {
+  ALTOS_DE_FOTO, ALTOS_DE_FOTO_PNG, CALIDADES, LADO_MAXIMO, abrirFoto, codificarFoto, olvidarSoporteDeWebp, puedeCodificarWebp,
+  tieneTransparencia, tipoParaSubir,
+} from './prepararFoto';
 
 let falso: CanvasFalso;
 afterEach(() => {
@@ -62,15 +65,36 @@ describe('preparar la foto en el celular', () => {
     expect(await puedeCodificarWebp()).toBe(true);
   });
 
-  it('sin webp (Safari) usa PNG si la foto tiene el fondo quitado y JPEG si no; con webp, siempre webp', async () => {
+  it('sin webp (Safari) usa PNG si la foto tiene algo transparente y JPEG si no; con webp, siempre webp', async () => {
     falso = instalarCanvasFalso({ sinWebp: true });
-    expect(await tipoParaSubir(true)).toBe('image/png');
-    expect(await tipoParaSubir(false)).toBe('image/jpeg');
+    expect(await tipoParaSubir(() => true)).toBe('image/png');
+    expect(await tipoParaSubir(() => false)).toBe('image/jpeg');
     falso.restaurar();
     olvidarSoporteDeWebp();
     falso = instalarCanvasFalso();
-    expect(await tipoParaSubir(true)).toBe('image/webp');
-    expect(await tipoParaSubir(false)).toBe('image/webp');
+    // Con webp no hace falta mirar los puntos de la foto.
+    const mirar = vi.fn(() => true);
+    expect(await tipoParaSubir(mirar)).toBe('image/webp');
+    expect(mirar).not.toHaveBeenCalled();
+  });
+
+  it('tieneTransparencia: un solo punto no del todo opaco alcanza', () => {
+    falso = instalarCanvasFalso({ alfa: 255 });
+    expect(tieneTransparencia(fotoDe(4, 4))).toBe(false);
+    falso.restaurar();
+    falso = instalarCanvasFalso({ alfa: 254 });
+    expect(tieneTransparencia(fotoDe(4, 4))).toBe(true);
+  });
+
+  it('PNG entra siempre en el tope: en el último alto, ni sin comprimir lo pasa', async () => {
+    const ultimo = ALTOS_DE_FOTO_PNG[ALTOS_DE_FOTO_PNG.length - 1];
+    // Un byte de filtro por fila más los encabezados, con margen.
+    expect(Math.round(ultimo * ASPECTO_DE_LA_FOTO) * ultimo * 4 + ultimo + 1024).toBeLessThanOrEqual(TOPE_BYTES);
+    // El peor PNG posible: lo que pesan los puntos sin comprimir.
+    falso = instalarCanvasFalso({ sinWebp: true, peso: (ancho, alto) => ancho * alto * 4 + alto });
+    const blob = await codificarFoto(fotoDe(768, 1024), encuadreInicial({ ancho: 768, alto: 1024 }, ASPECTO_DE_LA_FOTO), 'image/png');
+    expect(blob.type).toBe('image/png');
+    expect(blob.size).toBeLessThanOrEqual(TOPE_BYTES);
   });
 
   it('PNG no tiene calidad: sólo baja la altura hasta que entra en el tope', async () => {

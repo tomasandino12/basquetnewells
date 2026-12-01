@@ -10,6 +10,11 @@ export const LADO_MAXIMO = 1024;
 /** Los altos con que se prueba el archivo final, de mejor a peor, hasta que entre en el tope del bucket. */
 export const ALTOS_DE_FOTO = [600, 480, 360] as const;
 export const CALIDADES = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4] as const;
+/**
+ * PNG no tiene calidad que bajar: sigue achicando. La foto es más ancha que alta (ASPECTO_DE_LA_FOTO ≈ 1,07), así que a
+ * 360 de alto un PNG con el fondo quitado puede pasar el tope; a 240 ni sin comprimir lo pasa (257 × 240 × 4 bytes).
+ */
+export const ALTOS_DE_FOTO_PNG = [...ALTOS_DE_FOTO, 300, 240] as const;
 
 /** Los formatos con que puede salir la foto (TIPOS_DE_FOTO de @datos/fotoDeCarta.js, los que acepta el bucket). */
 export type TipoDeFoto = 'image/webp' | 'image/png' | 'image/jpeg';
@@ -48,12 +53,27 @@ export function puedeCodificarWebp(): Promise<boolean> {
 }
 
 /**
- * El formato con que se codifica la foto: webp si el navegador sabe; si no, PNG cuando la foto tiene el fondo quitado
- * (JPEG no tiene transparencia y el fondo saldría negro) y JPEG cuando no (pesa mucho menos que PNG con una foto).
+ * El formato con que se codifica la foto: webp si el navegador sabe; si no, PNG cuando la foto tiene algo transparente
+ * (JPEG no tiene transparencia y eso saldría negro) y JPEG cuando no (pesa mucho menos que PNG con una foto).
+ * `conTransparencia` se pregunta sólo si no hay webp: mirar los puntos de la foto cuesta.
  */
-export async function tipoParaSubir(conTransparencia: boolean): Promise<TipoDeFoto> {
+export async function tipoParaSubir(conTransparencia: () => boolean): Promise<TipoDeFoto> {
   if (await puedeCodificarWebp()) return 'image/webp';
-  return conTransparencia ? 'image/png' : 'image/jpeg';
+  return conTransparencia() ? 'image/png' : 'image/jpeg';
+}
+
+/**
+ * Si algún punto de la foto no es del todo opaco: un PNG con fondo transparente que el recorte no tocó también lo es.
+ * Si el navegador no deja leer los puntos, se asume que sí (PNG pesa más, pero no pinta nada de negro).
+ */
+export function tieneTransparencia(foto: HTMLCanvasElement): boolean {
+  try {
+    const { data } = contexto(foto).getImageData(0, 0, foto.width, foto.height);
+    for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 /** Sólo para las pruebas: olvida si el navegador sabía codificar webp. */
@@ -113,12 +133,12 @@ export async function vistaDelEncuadre(foto: HTMLCanvasElement, encuadre: Encuad
 /**
  * La foto final: el encuadre dibujado en un canvas de 600 puntos de alto y codificado en `tipo` (webp por defecto),
  * probando calidades más bajas (y después alturas menores) hasta que entre en TOPE_BYTES. PNG no tiene calidad: sólo
- * baja la altura. Lo que sale no lleva ningún dato de la original. Lanza `FotoNoPreparada` si el celular no codifica
- * ese formato o no hay forma de que entre en el tope.
+ * baja la altura, hasta ALTOS_DE_FOTO_PNG. Lo que sale no lleva ningún dato de la original. Lanza `FotoNoPreparada`
+ * si el celular no codifica ese formato o no hay forma de que entre en el tope.
  */
 export async function codificarFoto(foto: HTMLCanvasElement, encuadre: Encuadre, tipo: TipoDeFoto = TIPO_DE_FOTO): Promise<Blob> {
   const calidades = tipo === 'image/png' ? [1] : CALIDADES;
-  for (const alto of ALTOS_DE_FOTO) {
+  for (const alto of tipo === 'image/png' ? ALTOS_DE_FOTO_PNG : ALTOS_DE_FOTO) {
     const canvas = document.createElement('canvas');
     canvas.height = alto;
     canvas.width = Math.round(alto * ASPECTO_DE_LA_FOTO);

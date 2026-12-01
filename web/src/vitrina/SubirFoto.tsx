@@ -9,7 +9,7 @@ import { CartaDeJugador } from './CartaDeJugador';
 import type { JugadorDeCarta } from './datosDePrueba';
 import { ASPECTO_DE_LA_FOTO, ZOOM_MAX, ZOOM_MIN, arrastrar, conZoom, encuadreInicial, type Encuadre } from './encuadre';
 import { FOTO_EN_CARTA } from './lienzo';
-import { abrirFoto, codificarFoto, tipoParaSubir, vistaDelEncuadre } from './prepararFoto';
+import { abrirFoto, codificarFoto, tieneTransparencia, tipoParaSubir, vistaDelEncuadre } from './prepararFoto';
 import { useUrlDeBlob } from './useUrlDeBlob';
 
 /** Pasado este tiempo sin terminar de recortar, la foto sigue sin recortar (el chico no se queda esperando). */
@@ -143,8 +143,9 @@ export default function SubirFoto({ jugadorId, jugador, edicion = null, alTermin
     setFase('subiendo');
     try {
       // Una imagen nueva, dibujada en un canvas: no lleva nada de la original (EXIF, ubicación, fecha).
-      // webp si el navegador sabe; si no (Safari), PNG con el fondo quitado y JPEG sin quitar.
-      const archivo = await codificarFoto(foto, encuadre, await tipoParaSubir(!sinRecorte));
+      // webp si el navegador sabe; si no (Safari), PNG si hay algo transparente (el fondo quitado, o una foto que ya
+      // lo traía) y JPEG si no.
+      const archivo = await codificarFoto(foto, encuadre, await tipoParaSubir(() => !sinRecorte || tieneTransparencia(foto)));
       const resultado = await subir.mutateAsync(archivo);
       if (!montado.current) return;
       setProximoCambio(resultado.proximoCambio);

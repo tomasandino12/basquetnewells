@@ -194,6 +194,19 @@ describe('Subir la foto de la carta', () => {
     expect(subirMiFoto.mock.calls[0][0].type).toBe('image/jpeg');
   });
 
+  it('en un navegador sin webp, una foto que ya traía transparencia sube PNG aunque el recorte falle (no sale negra)', async () => {
+    falso.restaurar();
+    falso = instalarCanvasFalso({ sinWebp: true, alfa: 0 });
+    recorte.modo = 'falla';
+    const subirMiFoto = vi.fn<Repositorio['subirMiFoto']>(subidaOk);
+    abrir({ subirMiFoto });
+    await elegir(original());
+    await screen.findByText('No pudimos sacarle el fondo');
+    await userEvent.click(screen.getByRole('button', { name: 'Usar esta foto' }));
+    await screen.findByText('Listo, tu foto ya está en la carta');
+    expect(subirMiFoto.mock.calls[0][0].type).toBe('image/png');
+  });
+
   it('una foto que no se puede abrir avisa y vuelve a pedir otra', async () => {
     falso.restaurar();
     falso = instalarCanvasFalso({ foto: { ancho: 0, alto: 0 } });

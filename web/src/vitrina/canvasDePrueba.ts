@@ -21,15 +21,22 @@ interface Opciones {
   sinWebp?: boolean;
   /** El tamaño de la foto que «decodifica» el Image de mentira. */
   foto?: { ancho: number; alto: number };
+  /** La opacidad de todos los puntos que devuelve getImageData (255: opaca). */
+  alfa?: number;
 }
 
-export function instalarCanvasFalso({ peso = () => 40 * 1024, tipo, sinWebp = false, foto = { ancho: 1500, alto: 2000 } }: Opciones = {}): CanvasFalso {
+export function instalarCanvasFalso({ peso = () => 40 * 1024, tipo, sinWebp = false, foto = { ancho: 1500, alto: 2000 }, alfa = 255 }: Opciones = {}): CanvasFalso {
   const falso: CanvasFalso = { dibujos: [], codificaciones: [], direcciones: [], restaurar: () => {} };
   const contexto = {
     drawImage: (...args: unknown[]) => falso.dibujos.push(args),
     clearRect: () => {},
     createImageData: (ancho: number, alto: number) => ({ data: new Uint8ClampedArray(ancho * alto * 4), width: ancho, height: alto }),
     putImageData: () => {},
+    getImageData: (_x: number, _y: number, ancho: number, alto: number) => {
+      const data = new Uint8ClampedArray(ancho * alto * 4).fill(200);
+      for (let i = 3; i < data.length; i += 4) data[i] = alfa;
+      return { data, width: ancho, height: alto };
+    },
     imageSmoothingEnabled: true,
     imageSmoothingQuality: 'high',
     globalCompositeOperation: 'source-over',
