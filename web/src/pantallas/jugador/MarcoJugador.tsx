@@ -81,7 +81,7 @@ export function MarcoJugador() {
     });
 
   return (
-    <div className="portal-jugador min-h-svh">
+    <div className="portal-jugador min-h-svh overflow-x-hidden">
       <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b-2 border-club bg-negro pr-1 pl-4 print:hidden">
         <div className="flex items-center gap-2">
           <img src={escudo} alt="" width={24} height={24} className="size-6" />
@@ -94,7 +94,7 @@ export function MarcoJugador() {
       </header>
 
       <div key={pathname} className="entra pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-56">
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="mx-auto w-full min-w-0 max-w-5xl">
           <RequiereJugador>
             <Pagina>
               <Outlet />

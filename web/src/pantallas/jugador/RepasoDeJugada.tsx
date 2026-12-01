@@ -79,7 +79,7 @@ export function RepasoDeJugada({ jugada }: { jugada: JugadaDelJugador }) {
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex min-w-0 flex-col items-start gap-2">
       {yaMarcada ? (
         <RepasadaHoy />
       ) : (

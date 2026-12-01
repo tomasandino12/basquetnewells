@@ -41,17 +41,17 @@ export function JugadorJugadas() {
               .map((t) => ({ clave: t.clave, jugadas: lista.filter((j) => j.tipo === t.clave) }))
               .filter((g) => g.jugadas.length > 0);
             return (
-              <div className="flex flex-col gap-6">
+              <div className="flex min-w-0 flex-col gap-6">
                 {grupos.map((g) => (
-                  <section key={g.clave} aria-label={etiquetaDeTipo(g.clave) as string}>
+                  <section key={g.clave} className="min-w-0" aria-label={etiquetaDeTipo(g.clave) as string}>
                     <h2 className="mb-2 font-titulo text-2xl leading-none font-semibold">{etiquetaDeTipo(g.clave) as string}</h2>
-                    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                    <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3 lg:grid-cols-4">
                       {g.jugadas.map((j) => (
-                        <li key={j.id}>
+                        <li key={j.id} className="min-w-0">
                           <button
                             type="button"
                             onClick={() => setAbierta(j)}
-                            className="flex w-full flex-col gap-2 rounded-tarjeta border border-linea bg-sup p-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-tinta"
+                            className="flex w-full min-w-0 flex-col gap-2 rounded-tarjeta border border-linea bg-sup p-2 text-left outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:border-tinta"
                           >
                             <PizarraMini datos={j.datos} nosotrosDefiende={nosotrosDefiende(j.tipo) as boolean} className="rounded-[0.375rem]" />
                             <span className="px-1 font-semibold break-words">{j.nombre}</span>
@@ -71,7 +71,7 @@ export function JugadorJugadas() {
       <Dialog.Root open={abierta !== null} onOpenChange={(a) => !a && setAbierta(null)}>
         <Dialog.Portal>
           <Dialog.Overlay className="hoja-velo fixed inset-0 z-40 bg-[var(--velo)]" />
-          <Dialog.Content className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-fondo text-tinta outline-none">
+          <Dialog.Content className="fixed inset-0 z-50 flex flex-col overflow-x-hidden overflow-y-auto bg-fondo text-tinta outline-none">
             <Dialog.Title className="sr-only">{abierta?.nombre ?? 'Jugada'}</Dialog.Title>
             <Dialog.Description className="sr-only">La jugada a pantalla completa, con sus pasos.</Dialog.Description>
             <div className={`mx-auto flex w-full ${TOPE_DE_PAGINA} items-center justify-between gap-3 px-4 pt-3`}>
@@ -84,9 +84,9 @@ export function JugadorJugadas() {
               </Dialog.Close>
             </div>
             {abierta && (
-              <div className={`mx-auto w-full ${TOPE_DE_PAGINA} px-4 py-4`}>
+              <div className={`mx-auto w-full min-w-0 ${TOPE_DE_PAGINA} px-4 py-4`}>
                 <Pizarra datos={abierta.datos} nosotrosDefiende={nosotrosDefiende(abierta.tipo) as boolean} etiqueta={`Jugada: ${abierta.nombre}`} />
-                <div className="mt-4">
+                <div className="mt-4 min-w-0">
                   <RepasoDeJugada key={abierta.id} jugada={abierta} />
                 </div>
               </div>

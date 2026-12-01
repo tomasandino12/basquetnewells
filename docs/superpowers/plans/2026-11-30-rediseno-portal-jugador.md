@@ -60,6 +60,6 @@ Commit con los ajustes (si no hubo, no se commitea).
 | 3 | 1e99564 |
 | 4 | 2fbb29d |
 | 5 | b4695d7 |
-| 6 | |
+| 6 | 9d9a173 |
 | 7 | |
 | 8 | |

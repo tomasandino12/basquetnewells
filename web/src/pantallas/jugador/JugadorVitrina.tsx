@@ -90,12 +90,12 @@ export function JugadorVitrina() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex min-w-0 items-start justify-between gap-3">
         <h1 className="font-titulo text-4xl leading-none font-semibold">Tu Carrera</h1>
         <InsigniasDelHeader />
       </header>
 
-      <div className="mt-5 flex flex-col gap-6">
+      <div className="mt-5 flex min-w-0 flex-col gap-6">
         {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. */}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
           <section aria-label="Tu carta" className="flex min-w-0 flex-col gap-3">
@@ -254,7 +254,7 @@ function DelProfe() {
             return <p className="text-sm text-gris">Cuando tu profe te reconozca algo en un entrenamiento, lo ves acá.</p>;
           }
           return (
-            <ul className="flex flex-col gap-2">
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {ordenados.map((r, i) => (
                 <li key={`${r.fecha}-${r.tipo}-${i}`} data-medalla className="flex items-start gap-3 rounded-tarjeta border border-club/40 bg-sup px-4 py-3 shadow-sm">
                   {/* La medalla: un disco rojo con su ícono, como un logro que se cuelga. */}

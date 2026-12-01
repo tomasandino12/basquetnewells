@@ -107,9 +107,9 @@ function TuSemana() {
   const dia = new Date(`${hoy}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'long', timeZone: 'UTC' });
   return (
     <section aria-labelledby="inicio-semana" className="flex flex-col gap-5 rounded-tarjeta border border-linea bg-sup p-4 shadow-sm">
-      <div className="flex items-baseline justify-between">
+      <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h2 id="inicio-semana" className="font-titulo text-2xl leading-none font-bold tracking-wide uppercase">Tu semana</h2>
-        <p className="font-mono text-xs tracking-wide text-gris uppercase">hoy · {dia}</p>
+        <p className="min-w-0 truncate font-mono text-xs tracking-wide text-gris uppercase">hoy · {dia}</p>
       </div>
       <Consulta consulta={recursos} errorGenerico="No se pudieron cargar tus recursos" filas={2}>
         {(lista) => (
@@ -152,7 +152,7 @@ function Rutina({ recursos, marcas, hoy }: { recursos: RecursoDelJugador[]; marc
           {practicables.length > 1 && abierta && (
             <div role="group" aria-label="¿Qué practicaste?" className="flex flex-col gap-2">
               <p className="text-sm text-gris">Elegí cuál practicaste hoy. Podés marcar más de uno.</p>
-              <ul className="flex flex-col gap-2">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {practicables.map((r) => {
                   const hecho = deHoy.has(r.id);
                   return (
