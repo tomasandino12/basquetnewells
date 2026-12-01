@@ -15,6 +15,7 @@ import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
+import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
@@ -103,6 +104,7 @@ export function JugadorVitrina() {
                   {cambios && <AvisoDeCartaNueva cambios={cambios} />}
                   <div className="mx-auto w-full max-w-md">
                     <EscenarioDeCarta
+                      reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
                       carta={
                         <CartaDeJugador
                           jugador={{ ...jugadorDeCarta, atributos: mostradas }}
@@ -163,16 +165,21 @@ function AvisoDeCartaNueva({ cambios }: { cambios: CambiosDeCarta }) {
   );
 }
 
-/** Siempre hay un escalón cerca: «Plata II · te faltan 2 de OVR para Plata III». */
+/** Los reflectores salen del escalón que le toca al OVR; sin OVR todavía (stats sin medir) se alumbra como Bronce I. */
+const reflectoresDeOvr = (ovr: number | null) => {
+  const { calidad, division } = calidadDeOvr(ovr ?? 0);
+  return reflectoresDeEscalon(calidad, division);
+};
+
+/** Barra compacta bajo la carta: el escalón de ahora y cuánto falta para el próximo («Plata II · Faltan 2 OVR para Plata III»). */
 function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
   if (ovr === null) return null;
   const actual = nombreDeEscalon(calidadDeOvr(ovr));
   const proximo = proximoEscalon(ovr);
   return (
-    <p className="text-center text-sm text-gris">
-      {proximo
-        ? `${actual} · ${proximo.faltan === 1 ? 'te falta 1' : `te faltan ${proximo.faltan}`} de OVR para ${proximo.nombre}`
-        : `${actual} · llegaste al escalón más alto`}
+    <p className="mx-auto w-full max-w-md rounded-full border border-linea bg-sup px-4 py-2 text-center text-sm shadow-sm">
+      <span className="font-semibold">{actual}</span>
+      <span className="text-gris">{proximo ? ` · Faltan ${proximo.faltan} OVR para ${proximo.nombre}` : ' · Llegaste al escalón más alto'}</span>
     </p>
   );
 }

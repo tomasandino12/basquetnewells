@@ -367,5 +367,5 @@ Estética deportiva (carta tipo EA FC / NBA 2K), mobile-first, en claro y oscuro
 - Oscuro: fondo `#121212`, tarjeta `#1A1A1A`, hundido `#1E1E1E`, línea `#2E2E2E` (≈ `white/10`), texto `#F5F5F5`, secundario `#A3A3A3`, rojo de texto `#FF5A63`.
 - Claro: fondo `#F5F6F8`, tarjeta `#FFFFFF` con sombra suave (`0 1px 2px`), hundido `#F1F2F4`, línea `#E4E4E7`, texto `#18181B`, secundario `#52525B`, rojo de texto `#C4050F`.
 - Acento en los dos: `--club` `#E30613` (botón rojo apretado `--club-osc` `#B80010`, fondo suave `--club-cl` `#FDE8EA` / `#3A1014`).
-- Colores de tier de la carta (Bronce, Plata, Oro, Élite) se suman en la task de los reflectores, como variables CSS.
+- Reflectores de «Tu Carrera» (`vitrina/reflectores.ts`, estilos `.vt-luz-*` en `vitrina.css`): luz por tier Bronce `#CD7F32`, Plata `#B4C4D8`, Oro `#FFD700`, Élite (Club y Leyenda) rojo `#E30613` con dorado. Nivel I = un haz suave, II = dos cruzados, III = dos intensos con halo y pulso (sólo `transform`/`opacity`, apagado con movimiento reducido). Más fuerte en oscuro (`--luz-tema`), sobrio en claro. Son decorado, no texto: no entran en `contraste.test.ts`.
 - `contraste.test.ts` mide estos pares (4,5:1 texto, 3:1 borde de control) en los dos temas.

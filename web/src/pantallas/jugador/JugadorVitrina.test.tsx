@@ -205,13 +205,13 @@ describe('carta que progresa', () => {
     abrirCon(cartaInventada({ lunes: '2026-11-23', stats: todas(61), ovr: 61, calidad: 'plata', division: 2 }));
     const carta = await cartaDeLaPantalla();
     expect(within(carta).getByText('Plata II')).toBeTruthy();
-    expect(screen.getByText('Plata II · te faltan 2 de OVR para Plata III')).toBeTruthy();
+    expect(screen.getByText('· Faltan 2 OVR para Plata III')).toBeTruthy();
   });
 
   it('en el último escalón no promete nada más', async () => {
     abrirCon(cartaInventada({ stats: todas(92), ovr: 92, calidad: 'leyenda', division: null }));
     await cartaDeLaPantalla();
-    expect(screen.getByText('Leyenda · llegaste al escalón más alto')).toBeTruthy();
+    expect(screen.getByText('· Llegaste al escalón más alto')).toBeTruthy();
   });
 
   it('cada stat tiene su barrita hacia el próximo +1, con lo que cuesta ese punto', async () => {

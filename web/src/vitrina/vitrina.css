@@ -262,3 +262,41 @@
 .vt-premio-texto-comun { text-decoration-color: var(--gris); }
 .vt-premio-texto-raro { text-decoration-color: #4C9AFF; }
 .vt-premio-texto-epico { text-decoration-color: #E8B923; }
+
+/* ---------- Reflectores del escenario de «Tu Carrera» ---------- */
+
+/* Sin recuadro: la carta flota y la alumbran haces cónicos desde arriba. Sólo se animan `transform` y `opacity`.
+   --luz-fuerza (0–1) lo pone el componente; en claro la luz va más sobria y en oscuro más dramática. */
+.vt-escenario-luz { --luz-tema: .55; }
+[data-tema='oscuro'] .vt-escenario-luz { --luz-tema: 1; }
+.vt-luces { opacity: calc(var(--luz-fuerza, .5) * var(--luz-tema)); }
+.vt-luz-haz {
+  position: absolute;
+  top: -8%;
+  width: 70%;
+  height: 112%;
+  filter: blur(14px);
+  transform-origin: 50% 0;
+}
+.vt-luz-haz-izq {
+  left: -12%;
+  transform: rotate(-18deg);
+  background: conic-gradient(from 165deg at 50% 0, transparent 0deg, var(--luz) 15deg, transparent 30deg);
+}
+.vt-luz-haz-der {
+  right: -12%;
+  transform: rotate(18deg);
+  background: conic-gradient(from 165deg at 50% 0, transparent 0deg, var(--luz-2) 15deg, transparent 30deg);
+}
+/* Un solo haz: más centrado, para que la luz caiga sobre la carta. */
+.vt-luz-haz-izq:only-child { left: 15%; transform: rotate(0deg); }
+.vt-luz-halo {
+  position: absolute;
+  inset: 12% 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--luz) 0%, transparent 70%);
+  filter: blur(22px);
+}
+.vt-luz-pulso { animation: vt-luz-pulso 3.2s ease-in-out infinite; }
+@keyframes vt-luz-pulso { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .vt-luz-pulso { animation: none; } }
