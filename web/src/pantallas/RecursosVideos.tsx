@@ -1,18 +1,18 @@
-import { ExternalLink, FileText, Play, Plus } from 'lucide-react';
+import { ExternalLink, Play, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { recursosPracticables } from '@datos/constancia.js';
 import { esEnlaceWeb } from '@datos/enlaces.js';
 import {
-  alcanceDeRecurso, claseDeEnlace, contarPorTipo, estadoDeEnvio, etiquetaDeTipo, filtrarPorTipo, SIN_TIPO, TIPOS_RECURSO,
+  alcanceDeRecurso, contarPorTipo, estadoDeEnvio, etiquetaDeTipo, filtrarPorTipo, SIN_TIPO, TIPOS_RECURSO,
 } from '@datos/recursos.js';
-import { idDeYoutube, urlDeMiniatura, urlDeReproductor } from '@datos/youtube.js';
+import { idDeYoutube } from '@datos/youtube.js';
 import { Aviso } from '../components/ui/aviso';
 import { Boton } from '../components/ui/button';
 import { REJILLA_CHICA } from '../components/ui/pagina';
 import { Chip, ChipBoton } from '../components/ui/chip';
 import { Consulta } from '../components/ui/consulta';
 import { Vacio } from '../components/ui/estados';
-import { Hoja } from '../components/ui/sheet';
+import { Miniatura, Reproductor } from '../components/ui/recurso-medios';
 import { useSesion } from '../datos/contexto';
 import { useJugadoresDeAsistencia } from '../datos/consultas';
 import { usePracticasDelPlantel, useRecursosDelClub, useResumenDeRecursos } from '../datos/consultasRecursos';
@@ -22,8 +22,6 @@ import { BorrarRecurso, HojaDeEnvio } from './RecursosOfrecer';
 
 type Alcance = ReturnType<typeof alcanceDeRecurso>;
 type Envio = ReturnType<typeof estadoDeEnvio>;
-
-const ETIQUETA_SIN_MINIATURA: Record<string, string> = { drive: 'Drive', pdf: 'PDF', otro: 'Link', youtube: 'Video' };
 
 const MOTIVO_SIN_ALCANCE: Record<string, string> = {
   'sin-envios': 'Todavía no se lo enviaste a nadie de este plantel.',
@@ -181,7 +179,7 @@ function TarjetaDeRecurso({ recurso: r, alcance, practicas, practicada, envio, c
   const eyebrow = [etiquetaDeTipo(r.tipo) as string | null, diaMes(r.creadoEn.slice(0, 10))].filter(Boolean).join(' · ');
   return (
     <article className="flex w-full min-w-0 flex-col overflow-hidden rounded-tarjeta border border-linea bg-sup">
-      <Miniatura recurso={r} alTocar={esVideo ? () => setViendo(true) : undefined} />
+      <Miniatura enlace={r.enlace} titulo={r.titulo} alTocar={esVideo ? () => setViendo(true) : undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
         <div>
           <p className="font-mono text-xs tracking-wide text-gris uppercase">{eyebrow}</p>
@@ -237,73 +235,8 @@ function TarjetaDeRecurso({ recurso: r, alcance, practicas, practicada, envio, c
       </div>
       <HojaDeEnvio abierta={enviando} alCambiar={setEnviando} clubId={clubId} categoria={categoria} jugadores={faltan} recurso={r} yaLoTienen={jugadores.length - faltan.length} alEnviar={alAvisar} />
       {esMio && <BorrarRecurso abierta={borrando} alCerrar={() => setBorrando(false)} clubId={clubId} recurso={r} />}
-      {esVideo && <Reproductor recurso={r} abierto={viendo} alCambiar={setViendo} />}
+      {esVideo && <Reproductor enlace={r.enlace!} titulo={r.titulo} descripcion={r.descripcion} abierto={viendo} alCambiar={setViendo} />}
     </article>
-  );
-}
-
-/** La imagen de arriba: miniatura de YouTube con su play (abre el video) o un cuadro con el tipo de link. */
-function Miniatura({ recurso: r, alTocar }: { recurso: RecursoDelClub; alTocar?: () => void }) {
-  const src = urlDeMiniatura(r.enlace ?? '') as string | null;
-  const [rota, setRota] = useState(false);
-  const clase = claseDeEnlace(r.enlace) as string | null;
-  const cuerpo = (
-    <>
-      {src && !rota && (
-        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setRota(true)} className="absolute inset-0 size-full object-cover" />
-      )}
-      {alTocar ? (
-        <span aria-hidden className="relative grid size-14 place-items-center rounded-full bg-negro/80 text-sobre-negro transition-transform duration-[var(--dur-2)] [@media(hover:hover)]:group-hover:scale-110">
-          <Play className="size-6 translate-x-0.5 fill-current" />
-        </span>
-      ) : (
-        <span className="relative flex flex-col items-center gap-1 text-gris">
-          <FileText aria-hidden className="size-7" />
-          <span className="font-mono text-xs tracking-wide uppercase">{clase ? ETIQUETA_SIN_MINIATURA[clase] : 'Instrucciones'}</span>
-        </span>
-      )}
-    </>
-  );
-  const base = 'relative grid aspect-video w-full place-items-center overflow-hidden bg-sup-2';
-  if (!alTocar) return <div className={base}>{cuerpo}</div>;
-  return (
-    <button
-      type="button"
-      onClick={alTocar}
-      aria-label={`Ver video: ${r.titulo}`}
-      className={cn(base, 'group outline-offset-[-3px] focus-visible:outline-3 focus-visible:outline-tinta')}
-    >
-      {cuerpo}
-    </button>
-  );
-}
-
-/** El reproductor se arma recién al abrir (una página de YouTube por tarjeta traba un celular) y ocupa el ancho que da el aparato. */
-function Reproductor({ recurso: r, abierto, alCambiar }: { recurso: RecursoDelClub; abierto: boolean; alCambiar: (a: boolean) => void }) {
-  const id = idDeYoutube(r.enlace ?? '') as string;
-  return (
-    <Hoja abierta={abierto} alCambiar={alCambiar} titulo={r.titulo} descripcion="Video del recurso." etiquetaCerrar="Cerrar el video" ancha>
-      <div className="flex flex-col gap-3 p-5 pt-12">
-        <h2 className="font-titulo text-2xl font-semibold">{r.titulo}</h2>
-        {abierto && (
-          <div className="aspect-video w-full overflow-hidden rounded-tarjeta bg-sup-2">
-            <iframe
-              src={urlDeReproductor(r.enlace!, { autoplay: true }) as string}
-              title={`Video: ${r.titulo}`}
-              allow="autoplay; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="size-full"
-            />
-          </div>
-        )}
-        {r.descripcion && <p className="text-sm text-gris">{r.descripcion}</p>}
-        {/* El link se arma con el ID ya validado, nunca con el texto guardado. */}
-        <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">
-          Abrir en YouTube
-        </a>
-      </div>
-    </Hoja>
   );
 }
 
