@@ -1,11 +1,11 @@
-import { CalendarCheck, Home, Library, LineChart, PlaySquare, Users, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Home, Library, PlaySquare, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import escudo from '../../../../public/escudo.png';
 import { PasosDeCuenta } from '../cuenta/PasosDeCuenta';
 import { GuiaDePrimerUso } from '../../guia/GuiaDePrimerUso';
 import { Consulta } from '../../components/ui/consulta';
-import { Pagina, TOPE_DE_PAGINA } from '../../components/ui/pagina';
+import { Pagina } from '../../components/ui/pagina';
 import { useSesion } from '../../datos/contexto';
 import { useMiFicha } from '../../datos/consultasJugador';
 import { BotonSalir, BotonTema } from '../../laboratorio';
@@ -20,13 +20,14 @@ interface Destino {
 }
 
 /**
- * La barra de abajo del jugador: ícono y texto, la pestaña activa en lima. Inicio va primero y trae la sesión
+ * La barra de abajo del jugador: ícono y texto, la pestaña activa en rojo del club. Inicio va primero y trae la sesión
  * de hoy (o la próxima) como un enlace: `/jugador/sesion/:id` sigue existiendo, pero ya no tiene pestaña.
+ * «Tu Carrera» es la carta (`/jugador/vitrina`): `/jugador/progreso` (gráficos de tiro y pruebas) sigue viva pero sale de la barra.
  */
 export const DESTINOS_DEL_JUGADOR: Destino[] = [
   { a: '/jugador/inicio', nombre: 'Inicio', icono: Home },
   { a: '/jugador/fisico', nombre: 'Físico', icono: CalendarCheck },
-  { a: '/jugador/progreso', nombre: 'Progreso', icono: LineChart },
+  { a: '/jugador/vitrina', nombre: 'Tu Carrera', icono: Trophy },
   { a: '/jugador/jugadas', nombre: 'Jugadas', icono: PlaySquare },
   { a: '/jugador/recursos', nombre: 'Recursos', icono: Library },
 ];
@@ -38,10 +39,10 @@ function Pestana({ destino }: { destino: Destino }) {
       to={destino.a}
       className={({ isActive }) =>
         cn(
-          'relative flex min-h-[3.75rem] flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] outline-offset-[-3px] transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-lima',
+          'relative flex min-h-[3.75rem] flex-1 flex-col items-center justify-center gap-1 text-[0.6875rem] outline-offset-[-3px] transition-colors duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-club',
           // Compu: fila con ícono y texto, como el menú lateral de los profes.
-          'lg:min-h-11 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:rounded-[0.5rem] lg:px-4 lg:text-[0.9375rem]',
-          isActive ? 'font-semibold text-lima' : 'text-sobre-negro opacity-80 [@media(hover:hover)]:hover:opacity-100',
+          'md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-[0.5rem] md:px-4 md:text-[0.9375rem]',
+          isActive ? 'font-semibold text-club-texto' : 'text-gris [@media(hover:hover)]:hover:text-tinta',
         )
       }
     >
@@ -50,8 +51,8 @@ function Pestana({ destino }: { destino: Destino }) {
           <span
             aria-hidden
             className={cn(
-              'absolute top-0 h-0.5 w-8 rounded-full bg-lima transition-transform duration-[var(--dur-2)] ease-[var(--ease-salida)]',
-              'lg:inset-y-2 lg:left-0 lg:h-auto lg:w-0.5',
+              'absolute top-0 h-0.5 w-8 rounded-full bg-club transition-transform duration-[var(--dur-2)] ease-[var(--ease-salida)]',
+              'md:inset-y-2 md:left-0 md:h-auto md:w-0.5',
               isActive ? 'scale-100' : 'scale-0',
             )}
           />
@@ -92,22 +93,24 @@ export function MarcoJugador() {
         </div>
       </header>
 
-      <div key={pathname} className="entra pb-24 lg:pb-0 lg:pl-56">
-        <RequiereJugador>
-          <Pagina>
-            <Outlet />
-          </Pagina>
-          <GuiaDePrimerUso modo="jugar" />
-        </RequiereJugador>
+      <div key={pathname} className="entra pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-56">
+        <div className="mx-auto w-full max-w-5xl">
+          <RequiereJugador>
+            <Pagina>
+              <Outlet />
+            </Pagina>
+            <GuiaDePrimerUso modo="jugar" />
+          </RequiereJugador>
+        </div>
       </div>
 
       <nav
         aria-label="Menú del jugador"
-        className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-club bg-cereza pb-[env(safe-area-inset-bottom)] print:hidden lg:top-12 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r-2 lg:bg-negro lg:pb-0"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-sup pb-[env(safe-area-inset-bottom)] print:hidden md:top-12 md:right-auto md:w-56 md:border-t-0 md:border-r md:pb-0"
       >
-        <ul className={`mx-auto flex w-full ${TOPE_DE_PAGINA} lg:flex-col lg:gap-1 lg:px-3 lg:py-5`}>
+        <ul className="mx-auto flex w-full max-w-5xl p-0 md:flex-col md:gap-1 md:px-3 md:py-5">
           {DESTINOS_DEL_JUGADOR.map((d) => (
-            <li key={d.a} className="flex flex-1 lg:flex-none">
+            <li key={d.a} className="flex flex-1 md:flex-none">
               <Pestana destino={d} />
             </li>
           ))}

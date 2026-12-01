@@ -50,11 +50,11 @@ const jugador = (piso: Partial<Repositorio> = {}) =>
   repositorioInventado({ obtenerMiFicha: async () => ficha, obtenerMiPlan: async () => plan, ...piso });
 
 describe('vista del jugador', () => {
-  it('quien tiene ficha de jugador entra a lo suyo, con la barra de abajo de cinco destinos', async () => {
+  it('la barra muestra los cinco destinos y marca el activo', async () => {
     const { router } = renderConDatos(rutas, { repo: jugador() });
     await waitFor(() => expect(router.state.location.pathname).toBe('/jugador/inicio'));
     const barra = await screen.findByRole('navigation', { name: 'Menú del jugador' });
-    expect(within(barra).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Progreso', 'Jugadas', 'Recursos']);
+    expect(within(barra).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Tu Carrera', 'Jugadas', 'Recursos']);
     expect(within(barra).getByRole('link', { name: 'Inicio' }).getAttribute('aria-current')).toBe('page');
   });
 

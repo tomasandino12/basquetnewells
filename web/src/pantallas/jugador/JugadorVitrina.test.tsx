@@ -153,10 +153,11 @@ describe('Vitrina real del jugador', () => {
     expect(screen.getByRole('region', { name: 'Del profe' })).toBeTruthy();
   });
 
-  it('la barra de abajo no cambia: sigue con sus cinco destinos y ninguno es la Vitrina', async () => {
+  it('la barra de abajo sigue con sus cinco destinos y «Tu Carrera» (la Vitrina) queda marcada', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/vitrina' });
     const menu = await screen.findByRole('navigation', { name: 'Menú del jugador' });
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Progreso', 'Jugadas', 'Recursos']);
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Inicio', 'Físico', 'Tu Carrera', 'Jugadas', 'Recursos']);
+    expect(within(menu).getByRole('link', { name: 'Tu Carrera' }).getAttribute('aria-current')).toBe('page');
   });
 });
 
