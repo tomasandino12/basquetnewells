@@ -33,6 +33,19 @@ export function fueSalidaVoluntaria() {
   return fue;
 }
 
+/**
+ * Pide un token nuevo con el de refresco. Sirve cuando la base contestó «JWT
+ * vencido»: si la compu se durmió, el refresco automático pudo no llegar y la
+ * sesión todavía se puede salvar sin mandar a la persona a entrar de nuevo.
+ */
+export async function refrescarSesion() {
+  const supabase = obtenerCliente();
+  const { data, error } = await supabase.auth.refreshSession();
+  if (error) throw error;
+  if (!data.session) throw new Error('Auth session missing');
+  return data.session;
+}
+
 export async function obtenerSesionActual() {
   const supabase = obtenerCliente();
   const { data, error } = await supabase.auth.getSession();

@@ -102,16 +102,16 @@ describe('Físico: la lista de planes', () => {
 
   it('sin plan: lo dice, y «Cargar plan de fuerza» e «Inventario del club» siguen a mano', async () => {
     abrir(repo({ obtenerPlanesFisicos: async () => [] }));
-    expect(await screen.findByText('Plan de fuerza', { selector: 'h3' })).toBeTruthy();
+    expect(await screen.findByText('Plan de fuerza', { selector: 'h2' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cargar plan de fuerza' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Inventario del club' })).toBeTruthy();
   });
 
   it('sin plan, el vacío ocupa todo el ancho y buena parte del alto, como la pantalla con datos', async () => {
     abrir(repo({ obtenerPlanesFisicos: async () => [] }));
-    const caja = (await screen.findByText('Plan de fuerza', { selector: 'h3' })).parentElement!;
+    const caja = (await screen.findByText('Plan de fuerza', { selector: 'h2' })).parentElement!;
     expect(caja.className).toContain('w-full');
-    expect(caja.className).toContain('min-h-[60svh]');
+    expect(caja.className).toContain('min-h-[min(60svh,34rem)]');
   });
 
   it('con plan, los dos enlaces también están, y «Cargar plan de fuerza» ya es de esta app', async () => {

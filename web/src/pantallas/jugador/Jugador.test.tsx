@@ -93,7 +93,7 @@ describe('vista del jugador', () => {
 
   it('Físico sin plan: estado vacío; con error de conexión: aviso y reintentar', async () => {
     renderConDatos(rutas, { repo: jugador({ obtenerMiPlan: async () => ({ planes: [], pesos: [] }) }), ruta: '/jugador/fisico' });
-    expect(await screen.findByText('Todavía no hay nada cargado')).toBeTruthy();
+    expect(await screen.findByText('Todavía no hay plan')).toBeTruthy();
     cleanup();
     renderConDatos(rutas, {
       repo: jugador({ obtenerMiPlan: async () => { throw new TypeError('Failed to fetch'); } }),
@@ -103,9 +103,9 @@ describe('vista del jugador', () => {
     expect(screen.getByRole('button', { name: /Reintentar/ })).toBeTruthy();
   });
 
-  it('Progreso sin nada cargado dice que todavía no hay nada para mostrar', async () => {
+  it('Progreso sin nada cargado dice dónde va a aparecer su progreso', async () => {
     renderConDatos(rutas, { repo: jugador(), ruta: '/jugador/progreso' });
-    expect(await screen.findByText('Todavía no hay nada para mostrar')).toBeTruthy();
+    expect(await screen.findByText('Tu progreso arranca acá')).toBeTruthy();
   });
 
   it('Progreso muestra sólo lo propio: pesos por bloque, partidos con sus intentos y «pocos datos» en muestras chicas', async () => {

@@ -829,6 +829,8 @@ export interface Repositorio extends RepositorioCoord {
   obtenerSesionActual(): Promise<Sesion | null>;
   iniciarSesion(email: string, password: string): Promise<Sesion>;
   cerrarSesion(): Promise<void>;
+  /** Token nuevo con el de refresco; lanza si la sesión ya no se puede salvar. */
+  refrescarSesion(): Promise<Sesion>;
   /** `sesion` viene null si el proyecto exige confirmar el mail: hay que esperar el link. */
   crearCuenta(email: string, password: string, nombre: string, opciones?: { esJugador?: boolean }): Promise<{ sesion: Sesion | null; usuario: unknown }>;
   enviarRecuperacionDeClave(email: string): Promise<void>;

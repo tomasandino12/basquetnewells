@@ -34,7 +34,7 @@ export function JugadorRecursos() {
         <Consulta consulta={recursos} errorGenerico="No se pudieron cargar tus recursos">
           {(lista) =>
             lista.length === 0 ? (
-              <Vacio icono={BookOpen} titulo="Todavía no te mandaron ningún recurso">
+              <Vacio llena icono={BookOpen} titulo="Todavía no hay recursos">
                 Cuando tu profe te mande algo para mirar (un video, una rutina, un consejo), va a aparecer acá.
               </Vacio>
             ) : (

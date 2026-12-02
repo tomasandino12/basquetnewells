@@ -33,8 +33,8 @@ export function JugadorJugadas() {
           {(lista) => {
             if (lista.length === 0) {
               return (
-                <Vacio icono={PlaySquare} titulo="Tu profe todavía no te asignó jugadas">
-                  Cuando te asigne una, va a aparecer acá.
+                <Vacio llena icono={PlaySquare} titulo="Todavía no tenés jugadas">
+                  Cuando tu profe te asigne una, aparece acá para que la mires y la repases.
                 </Vacio>
               );
             }

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Aviso } from '../components/ui/aviso';
 import { Boton } from '../components/ui/button';
 import { Campo } from '../components/ui/campo';
+import { ErrorDeCarga } from '../components/ui/consulta';
 import { Card, Panel } from '../components/ui/card';
 import { Cargando, Vacio } from '../components/ui/estados';
 import { Pagina } from '../components/ui/pagina';
@@ -198,6 +199,21 @@ export function Piezas() {
                 </Vacio>
               </Card>
               <Cargando filas={2} />
+            </Seccion>
+
+            <Seccion titulo="Errores de carga">
+              <Card>
+                <ErrorDeCarga error={new Error('ejemplo')} titulo="No pudimos cargar tu acceso" alReintentar={() => {}} />
+              </Card>
+              <Card>
+                <ErrorDeCarga error={new TypeError('Failed to fetch')} titulo="No pudimos cargar tu acceso" alReintentar={() => {}} />
+              </Card>
+              <Card>
+                <ErrorDeCarga error={{ code: 'PGRST303', message: 'JWT expired' }} titulo="No pudimos cargar tu acceso" alReintentar={() => {}} />
+              </Card>
+              <Card>
+                <ErrorDeCarga error={new Error('ejemplo')} titulo="No se pudo cargar tu racha" alReintentar={() => {}} tamano="seccion" />
+              </Card>
             </Seccion>
           </div>
         </div>

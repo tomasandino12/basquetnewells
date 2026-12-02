@@ -3,13 +3,14 @@ import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
-// Tarjeta con filete a la izquierda. El ícono acompaña al color: nada se dice sólo con el color.
-const aviso = cva('flex gap-3 rounded-tarjeta border border-linea border-l-[3px] bg-sup p-4 shadow-tarjeta', {
+// Un fondo teñido parejo, sin filete al costado ni sombra: el aviso es parte de la pantalla, no algo pegado encima.
+// El ícono acompaña al color: nada se dice sólo con el color.
+const aviso = cva('flex gap-3 rounded-tarjeta border p-4', {
   variants: {
     tono: {
-      info: 'border-l-club',
-      ok: 'border-l-sube',
-      error: 'border-l-[5px] border-l-club bg-club-cl',
+      info: 'border-linea bg-sup-2',
+      ok: 'border-transparent bg-sube-fondo',
+      error: 'border-transparent bg-club-cl',
     },
   },
   defaultVariants: { tono: 'info' },

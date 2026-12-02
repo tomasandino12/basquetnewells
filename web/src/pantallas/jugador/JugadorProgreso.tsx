@@ -75,7 +75,7 @@ function Contenido({ progreso, plan, jugadorId }: { progreso: MiProgreso; plan: 
 
   if (estaVacio(progreso)) {
     return (
-      <Vacio icono={LineChart} titulo="Todavía no hay nada para mostrar">
+      <Vacio llena icono={LineChart} titulo="Tu progreso arranca acá">
         Cuando haya partidos, baterías de tiro, saltos, sprints, resistencia o pesos tuyos cargados, tu progreso aparece acá.
       </Vacio>
     );

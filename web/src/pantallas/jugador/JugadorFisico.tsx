@@ -41,7 +41,7 @@ function Sesiones({ plan }: { plan: MiPlan }) {
 
   if (sesiones.length === 0) {
     return (
-      <Vacio icono={CalendarCheck} titulo="Todavía no hay nada cargado">
+      <Vacio llena icono={CalendarCheck} titulo="Todavía no hay plan">
         Cuando tu profe cargue el plan de fuerza de tu categoría, vas a ver acá tus sesiones.
       </Vacio>
     );

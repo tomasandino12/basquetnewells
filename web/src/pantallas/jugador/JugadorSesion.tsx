@@ -1,5 +1,6 @@
 import { CalendarCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router';
+import { claseBoton } from '../../components/ui/button';
 import { agruparPorBloque, detalleDeLinea, fechaLocal, formatearKg } from '@datos/escalones.js';
 import { pesoDeLinea, proximaSesion } from '@datos/planDelJugador.js';
 import { Consulta } from '../../components/ui/consulta';
@@ -36,9 +37,10 @@ function Sesion({ plan, sesionId }: { plan: MiPlan; sesionId: string | undefined
   if (!sesion) {
     return (
       <Vacio
+        llena
         icono={CalendarCheck}
         titulo={sesionId ? 'No encontramos esa sesión' : 'No hay sesión para mostrar'}
-        accion={<Link to={ruta('/jugador/fisico')} className="text-sm font-semibold underline">Ver todas las sesiones</Link>}
+        accion={<Link to={ruta('/jugador/fisico')} className={claseBoton({ variante: 'contorno' })}>Ver todas las sesiones</Link>}
       >
         {sesionId ? 'Puede que tu profe haya cambiado el plan. Volvé a Físico y elegí la sesión de nuevo.' : 'Cuando tu profe cargue un plan nuevo, la próxima sesión aparece acá.'}
       </Vacio>

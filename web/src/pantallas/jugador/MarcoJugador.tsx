@@ -1,6 +1,7 @@
 import { CalendarCheck, Home, Library, PlaySquare, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { claseBoton } from '../../components/ui/button';
 import escudo from '../../../../public/escudo.png';
 import { PasosDeCuenta } from '../cuenta/PasosDeCuenta';
 import { GuiaDePrimerUso } from '../../guia/GuiaDePrimerUso';
@@ -151,7 +152,7 @@ function RequiereJugador({ children }: { children: ReactNode }) {
             children
           ) : (
             <Pagina>
-              <Vacio icono={Users} titulo="Esta cuenta no es de jugador" accion={<Link to="/hoy" className="text-sm font-semibold underline">Ir a Hoy</Link>}>
+              <Vacio llena icono={Users} titulo="Esta cuenta no es de jugador" accion={<Link to="/hoy" className={claseBoton({ variante: 'contorno' })}>Ir a Hoy</Link>}>
                 Tu profe te habilita desde el plantel. Si sos del cuerpo técnico, tu pantalla es Hoy.
               </Vacio>
             </Pagina>

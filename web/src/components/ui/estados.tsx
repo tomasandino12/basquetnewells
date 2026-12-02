@@ -2,8 +2,55 @@ import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { CargaLarga } from '../../interacciones/Cargadores';
 import { cn } from '../../lib/cn';
 
+type Icono = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+
+export type TamanoDeEstado = 'pantalla' | 'bloque' | 'seccion';
+
+interface EstadoProps {
+  icono: Icono;
+  titulo: string;
+  /** Qué pasó o qué falta, y qué hacer: un estado sin salida no ayuda. */
+  children: ReactNode;
+  /** El paso siguiente: un botón o un enlace. Va centrado debajo del texto. */
+  accion?: ReactNode;
+  /** `error` tiñe el ícono con el club y se anuncia (role="alert"); `neutro` es un vacío, que no es una falla. */
+  tono?: 'neutro' | 'error';
+  /**
+   * `pantalla`: ocupa el lugar de la pantalla entera, centrado en alto y ancho (el estado no se ve más chico que lo lleno).
+   * `bloque`: el contenido principal de una pestaña o una hoja. `seccion`: una parte de una pantalla que sigue en pie.
+   */
+  tamano?: TamanoDeEstado;
+  className?: string;
+}
+
+const MEDIDAS: Record<TamanoDeEstado, { caja: string; circulo: string; icono: string; titulo: string; texto: string; accion: string }> = {
+  pantalla: { caja: 'min-h-[min(60svh,34rem)] justify-center py-12', circulo: 'mb-6 size-20', icono: 'size-9', titulo: 'text-4xl', texto: 'mt-3 max-w-md text-base', accion: 'mt-8' },
+  bloque: { caja: 'py-10', circulo: 'mb-4 size-14', icono: 'size-7', titulo: 'text-3xl', texto: 'mt-2 max-w-sm text-sm', accion: 'mt-6' },
+  seccion: { caja: 'py-6', circulo: 'mb-3 size-11', icono: 'size-5', titulo: 'text-2xl', texto: 'mt-1.5 max-w-xs text-sm', accion: 'mt-4' },
+};
+
+/**
+ * La forma única de los estados (vacío, error, sesión vencida): ícono en un círculo, título grande,
+ * una explicación corta y la acción para seguir, todo centrado. Sin caja ni filete: el estado es la
+ * pantalla (o la sección), no un aviso pegado encima.
+ */
+export function EstadoDePantalla({ icono: Icono, titulo, children, accion, tono = 'neutro', tamano = 'bloque', className }: EstadoProps) {
+  const m = MEDIDAS[tamano];
+  const Titulo = tamano === 'pantalla' ? 'h2' : 'h3';
+  return (
+    <div role={tono === 'error' ? 'alert' : undefined} className={cn('flex w-full flex-col items-center px-4 text-center', m.caja, className)}>
+      <span className={cn('grid shrink-0 place-items-center rounded-full', m.circulo, tono === 'error' ? 'bg-club-cl text-club-texto' : 'bg-sup-2 text-gris')}>
+        <Icono aria-hidden className={m.icono} />
+      </span>
+      <Titulo className={cn('font-titulo leading-none font-semibold tracking-wide text-balance uppercase', m.titulo)}>{titulo}</Titulo>
+      <div className={cn('text-pretty text-gris', m.texto)}>{children}</div>
+      {accion && <div className={cn('flex flex-col items-center gap-3', m.accion)}>{accion}</div>}
+    </div>
+  );
+}
+
 interface VacioProps {
-  icono: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  icono: Icono;
   titulo: string;
   /** Qué falta y qué hacer: un vacío sin salida no ayuda. */
   children: ReactNode;
@@ -12,16 +59,11 @@ interface VacioProps {
   llena?: boolean;
 }
 
-export function Vacio({ icono: Icono, titulo, children, accion, llena = false }: VacioProps) {
+export function Vacio({ icono, titulo, children, accion, llena = false }: VacioProps) {
   return (
-    <div className={cn('flex flex-col items-center gap-2 px-4 py-10 text-center', llena && 'min-h-[60svh] w-full justify-center rounded-tarjeta border border-linea')}>
-      <span className="mb-1 grid size-12 place-items-center rounded-full bg-sup-2 text-gris">
-        <Icono aria-hidden className="size-6" />
-      </span>
-      <h3 className="font-titulo text-2xl leading-none font-semibold uppercase tracking-wide">{titulo}</h3>
-      <p className="max-w-xs text-sm text-gris">{children}</p>
-      {accion && <div className="mt-2">{accion}</div>}
-    </div>
+    <EstadoDePantalla icono={icono} titulo={titulo} accion={accion} tamano={llena ? 'pantalla' : 'bloque'}>
+      {children}
+    </EstadoDePantalla>
   );
 }
 

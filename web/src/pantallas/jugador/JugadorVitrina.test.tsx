@@ -192,7 +192,7 @@ describe('Vitrina real del jugador', () => {
     const lista = await screen.findByRole('tablist', { name: 'Secciones de Tu Carrera' });
     expect(within(lista).getByRole('tab', { name: 'Mi carta' }).getAttribute('aria-selected')).toBe('true');
     await userEvent.click(within(lista).getByRole('tab', { name: 'Mis gráficos' }));
-    expect(await screen.findByText('Todavía no hay nada para mostrar')).toBeTruthy();
+    expect(await screen.findByText('Tu progreso arranca acá')).toBeTruthy();
     expect(screen.queryByRole('article', { name: /Carta de/ })).toBeNull();
   });
 

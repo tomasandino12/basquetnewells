@@ -21,6 +21,7 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     obtenerSesionActual: async () => sesionInventada,
     iniciarSesion: async () => sesionInventada,
     cerrarSesion: async () => {},
+    refrescarSesion: async () => sesionInventada,
     crearCuenta: async () => ({ sesion: null, usuario: {} }),
     enviarRecuperacionDeClave: async () => {},
     cambiarClave: async () => {},

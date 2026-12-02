@@ -48,8 +48,8 @@ export function Entrar() {
   const google = useEntrarConGoogle();
   const desde = (useLocation().state as { desde?: string } | null)?.desde ?? '/';
   const falla = useFallaDeLaVuelta();
-  // Quien llega sin cuenta ve primero la portada; quien vuelve de un link vencido, directo el formulario (ahí se le explica).
-  const [modo, setModo] = useState<Modo>(falla ? 'entrar' : 'portada');
+  // Quien llega sin cuenta ve primero la portada; quien vuelve de un link vencido o se le venció la sesión, directo el formulario (ahí se le explica).
+  const [modo, setModo] = useState<Modo>(falla || sesion.vencida ? 'entrar' : 'portada');
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
@@ -129,6 +129,9 @@ export function Entrar() {
         </div>
 
         {falla && <Aviso tono="error" titulo="No pudimos abrir el link">{falla}</Aviso>}
+        {!falla && sesion.vencida && modo === 'entrar' && (
+          <Aviso titulo="Tu sesión venció">Pasa cada tanto, por seguridad. Entrá de nuevo y volvés a donde estabas.</Aviso>
+        )}
 
         {modo === 'entrar' && (
           <form onSubmit={enviarEntrar} className="flex flex-col gap-3">
