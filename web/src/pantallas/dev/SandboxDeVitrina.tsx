@@ -6,7 +6,7 @@ import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalo
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { NOMBRE_DEL_SLOT_DE_CARTA, SLOTS_DEL_ESCENARIO } from '../../vitrina/escenario';
-import { PersonalizarEscenario } from '../../vitrina/PersonalizarEscenario';
+import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
@@ -118,6 +118,28 @@ export function SandboxDeVitrina() {
 
   const { escalon, ovr } = ESCALONES[indice]!;
   const jugador = { ...JUGADOR_DE_PRUEBA, atributos: atributosDeOvr(ovr) };
+  const reflectores = reflectoresDeEscalon(escalon.calidad, escalon.division);
+  const carta = (
+    <CartaDeJugador
+      jugador={jugador}
+      foto={conFoto ? FOTO_DE_PRUEBA : null}
+      vivo={vivo}
+      merito={conMerito ? 'mano-caliente' : null}
+      dorso={
+        <DorsoDeCarta
+          ovr={ovr}
+          racha={dorsoVacio ? null : 4}
+          puntos={dorsoVacio ? null : 120}
+          reconocimientos={dorsoVacio ? [] : MEDALLAS_DE_PRUEBA}
+          hitos={dorsoVacio ? [] : hitosHasta(indice)}
+          sticker={dorsoVacio ? null : porId(escenario.carta)}
+        />
+      }
+      girada={girada}
+      alGirar={() => setGirada(!girada)}
+      className="h-full"
+    />
+  );
 
   return (
     <MotionConfig reducedMotion={reducido ? 'always' : 'user'}>
@@ -127,32 +149,18 @@ export function SandboxDeVitrina() {
           <h1 className="text-xl font-bold">{nombreDeEscalon(escalon)} · OVR {ovr}</h1>
         </header>
         <div className="mx-auto w-full max-w-md">
-          <EscenarioDeCarta
-            reflectores={reflectoresDeEscalon(escalon.calidad, escalon.division)}
-            fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null}
-            stickers={escenario.slots.map(porId)}
-            carta={
-              <CartaDeJugador
-                jugador={jugador}
-                foto={conFoto ? FOTO_DE_PRUEBA : null}
-                vivo={vivo}
-                merito={conMerito ? 'mano-caliente' : null}
-                dorso={
-                  <DorsoDeCarta
-                    ovr={ovr}
-                    racha={dorsoVacio ? null : 4}
-                    puntos={dorsoVacio ? null : 120}
-                    reconocimientos={dorsoVacio ? [] : MEDALLAS_DE_PRUEBA}
-                    hitos={dorsoVacio ? [] : hitosHasta(indice)}
-                    sticker={dorsoVacio ? null : porId(escenario.carta)}
-                  />
-                }
-                girada={girada}
-                alGirar={() => setGirada(!girada)}
-                className="h-full"
-              />
-            }
-          />
+          {personalizando ? (
+            <EditorDeEscenario
+              coleccion={coleccion}
+              reflectores={reflectores}
+              carta={carta}
+              // Guarda al toque, sin red: el editor es el mismo que en Tu Carrera.
+              alGuardar={async (elegido) => setEscenario(elegido)}
+              alTerminar={() => setPersonalizando(false)}
+            />
+          ) : (
+            <EscenarioDeCarta reflectores={reflectores} fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null} stickers={escenario.slots.map(porId)} carta={carta} />
+          )}
         </div>
 
         <details
@@ -207,14 +215,21 @@ export function SandboxDeVitrina() {
               />
             ))}
             <SelectorDeSticker id={`${id}-carta`} etiqueta={NOMBRE_DEL_SLOT_DE_CARTA} valor={escenario.carta} alCambiar={(v) => setEscenario({ ...escenario, carta: v })} />
-            <button type="button" className={CAMPO} onClick={() => setPersonalizando(true)}>Abrir «Personalizar escenario»</button>
+            <button
+              type="button"
+              className={CAMPO}
+              onClick={() => {
+                setGirada(false);
+                setPersonalizando(true);
+              }}
+            >
+              Personalizar escenario (arrastrar)
+            </button>
             <hr className="border-linea" />
             <Pendiente>Abrir sobre de A → B</Pendiente>
             <Pendiente>Girar → gajo N</Pendiente>
           </div>
         </details>
-        {/* Guarda al toque, sin red: la hoja es la misma que en Tu Carrera. */}
-        <PersonalizarEscenario abierta={personalizando} alCambiar={setPersonalizando} coleccion={coleccion} alGuardar={async (elegido) => setEscenario(elegido)} />
       </div>
     </MotionConfig>
   );

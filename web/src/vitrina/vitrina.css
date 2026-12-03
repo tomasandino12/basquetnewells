@@ -586,3 +586,30 @@
   transform: translateX(-50%);
 }
 .vt-dorso-slot[data-vacio] { border: .5cqw dashed color-mix(in srgb, var(--metal-mid) 70%, transparent); border-radius: 50%; }
+
+/* ---------- Personalizar escenario: los lugares donde se suelta un sticker ---------- */
+
+/* Punteado blanco sobre un velo oscuro: se lee igual sobre el crema, el parquet o el estadio. Sin animación: el
+   lugar que va a recibir el sticker se marca con el contorno lima, que aparece y desaparece. */
+.vt-destino {
+  border: 2px dashed rgba(255, 255, 255, .85);
+  background: rgba(0, 0, 0, .28);
+  color: #fff;
+  outline-offset: 2px;
+}
+.vt-destino:focus-visible { outline: 2px solid var(--tinta); }
+.vt-destino-activo { border-style: solid; }
+.vt-destino[data-encima] { outline: 3px solid var(--lima); }
+.vt-destino-rotulo {
+  position: absolute;
+  top: 100%;
+  margin-top: 2px;
+  font: 600 .6875rem/1 var(--font-mono, monospace);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  /* Pastilla oscura propia: el rótulo cae sobre cualquier fondo (o sobre el crema, sin fondo). */
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .65);
+  color: #fff;
+}

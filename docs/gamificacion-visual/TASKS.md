@@ -163,7 +163,7 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 **Commit:** `feat(vitrina): giro 3D de la carta con dorso de carrera`
 
 ### [x] TASK-06 · Escenario con slots y «Personalizar escenario» (SPEC §3)
-> **Nota:** con `reflectores`, `EscenarioDeCarta` sólo pone fondo si se lo pasan (null = como antes); sin ellos sigue el parquet por defecto del laboratorio. Los slots (`escenario.ts`, 14 % en los márgenes) no se animan. `PersonalizarEscenario` es de presentación (`alGuardar` devuelve una promesa): la pantalla le pasa `mutateAsync` y el sandbox un `setState`. `pesoMudanzaReact` sigue en 485 kB, igual que antes de esta task.
+> **Nota:** a pedido de Tomás (03/12), en vez de la `Hoja` con selectores es `EditorDeEscenario`: se arrastran los stickers de una bandeja a los 4 lugares fijos (el del dorso espera en la esquina de abajo a la izquierda mientras se edita), o se toca el sticker y después el lugar; sin migración, la base sigue igual. El arrastre es con pointer events propios (sin librería) y la lógica pura (`soltarSticker`, `destinoEn`) está en `escenario.ts`. Con `reflectores`, `EscenarioDeCarta` sólo pone fondo si se lo pasan. Un `sr-only` dentro de un carrusel con scroll necesita un padre `relative` (si no, ensancha la página). `pesoMudanzaReact` sigue en 485 kB, igual que antes de esta task.
 **Objetivo:** fondo y 3 stickers alrededor de la carta, más 1 en el dorso, guardados en la base.
 **Archivos:**
 - Nuevo `web/src/vitrina/escenario.ts` (`SLOTS_DEL_ESCENARIO` en %).

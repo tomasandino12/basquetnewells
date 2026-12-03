@@ -17,7 +17,7 @@ import { fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
-import { PersonalizarEscenario } from '../../vitrina/PersonalizarEscenario';
+import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
@@ -107,6 +107,30 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const [personalizando, setPersonalizando] = useState(false);
   const escenario = coleccion?.escenario;
   const porId = (id: string | null | undefined) => (id ? (stickerPorId(id) ?? null) : null);
+  // La misma carta va en el escenario y en el editor: así personalizar no cambia cómo se ve.
+  const cartaDeJugador = (datos: MiCarta, atributos: Atributos) => (
+    <CartaDeJugador
+      jugador={{ ...jugadorDeCarta, atributos }}
+      foto={fotoUrl}
+      edicion={datos.actual.edicion}
+      subiendo={subiendo}
+      vivo
+      merito={merito}
+      dorso={
+        <DorsoDeCarta
+          ovr={calcularOvr(atributos)}
+          racha={racha}
+          puntos={saldo}
+          reconocimientos={reconocimientos}
+          hitos={hitos.data ?? null}
+          sticker={porId(escenario?.carta)}
+        />
+      }
+      girada={girada}
+      alGirar={() => setGirada(!girada)}
+      className="h-full"
+    />
+  );
   const jugadorDeCarta = {
     nombre: ficha?.nombre ?? 'Jugador',
     // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
@@ -139,54 +163,44 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                     <>
                       {cambios && <AvisoDeCartaNueva cambios={cambios} />}
                       <div className="mx-auto w-full max-w-md">
-                        <EscenarioDeCarta
-                          reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
-                          fondo={escenario?.fondo ? fondoPorId(escenario.fondo) : null}
-                          stickers={escenario?.slots.map(porId) ?? []}
-                          carta={
-                            <CartaDeJugador
-                              jugador={{ ...jugadorDeCarta, atributos: mostradas }}
-                              foto={fotoUrl}
-                              edicion={datos.actual.edicion}
-                              subiendo={subiendo}
-                              vivo
-                              merito={merito}
-                              dorso={
-                                <DorsoDeCarta
-                                  ovr={calcularOvr(mostradas)}
-                                  racha={racha}
-                                  puntos={saldo}
-                                  reconocimientos={reconocimientos}
-                                  hitos={hitos.data ?? null}
-                                  sticker={porId(escenario?.carta)}
-                                />
-                              }
-                              girada={girada}
-                              alGirar={() => setGirada(!girada)}
-                              className="h-full"
-                            />
-                          }
-                        />
-                      </div>
-                      <div className="flex flex-wrap justify-center gap-2">
-                        <button type="button" aria-pressed={girada} onClick={() => setGirada(!girada)} className={BOTON_DE_CARTA}>
-                          <RefreshCcw aria-hidden className="size-4" />
-                          Dar vuelta
-                        </button>
-                        {coleccion && (
-                          <button type="button" onClick={() => setPersonalizando(true)} className={BOTON_DE_CARTA}>
-                            <Palette aria-hidden className="size-4" />
-                            Personalizar escenario
-                          </button>
+                        {coleccion && personalizando ? (
+                          <EditorDeEscenario
+                            coleccion={coleccion}
+                            reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
+                            carta={cartaDeJugador(datos, mostradas)}
+                            alGuardar={(elegido) => guardarEscenario.mutateAsync(elegido)}
+                            alTerminar={() => setPersonalizando(false)}
+                          />
+                        ) : (
+                          <EscenarioDeCarta
+                            reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
+                            fondo={escenario?.fondo ? fondoPorId(escenario.fondo) : null}
+                            stickers={escenario?.slots.map(porId) ?? []}
+                            carta={cartaDeJugador(datos, mostradas)}
+                          />
                         )}
                       </div>
-                      {coleccion && (
-                        <PersonalizarEscenario
-                          abierta={personalizando}
-                          alCambiar={setPersonalizando}
-                          coleccion={coleccion}
-                          alGuardar={(elegido) => guardarEscenario.mutateAsync(elegido)}
-                        />
+                      {!personalizando && (
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <button type="button" aria-pressed={girada} onClick={() => setGirada(!girada)} className={BOTON_DE_CARTA}>
+                            <RefreshCcw aria-hidden className="size-4" />
+                            Dar vuelta
+                          </button>
+                          {coleccion && (
+                            <button
+                              type="button"
+                              // Se edita de frente: los lugares rodean la cara, y el del dorso espera en la esquina.
+                              onClick={() => {
+                                setGirada(false);
+                                setPersonalizando(true);
+                              }}
+                              className={BOTON_DE_CARTA}
+                            >
+                              <Palette aria-hidden className="size-4" />
+                              Personalizar escenario
+                            </button>
+                          )}
+                        </div>
                       )}
                       <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
                     </>
