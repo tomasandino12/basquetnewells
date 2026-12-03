@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCargarRepositorio } from './contexto';
-import type { EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
+import type { EscenarioDelJugador, EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
 
 // Vista del jugador: una consulta por dato. La base entrega sólo lo suyo (mi_ficha, mi_plan, mi_progreso…),
 // así que las claves empiezan con «jugador» y se sueltan junto con el resto al salir de la cuenta.
@@ -148,6 +148,34 @@ export function useMisHitos(habilitada = true) {
     queryKey: ['jugador', 'hitos'],
     enabled: habilitada,
     queryFn: async () => (await cargar()).misHitosDeCarta(),
+  });
+}
+
+/**
+ * Lo que tiene de la colección (stickers y fondos de escenario) y su escenario (`mi_coleccion`, 0077). Lo calcula la
+ * base: la pantalla sólo ofrece lo que esto trae. Null si quien llama no es un jugador con cuenta.
+ */
+export function useMiColeccion() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'coleccion'],
+    queryFn: async () => (await cargar()).miColeccion(),
+  });
+}
+
+/**
+ * Guarda su escenario. La base devuelve la colección entera ya guardada y queda en memoria tal cual (se ve enseguida).
+ * Los errores llegan con su código en `message` (SLOTS_INVALIDOS, NO_EXISTE, NO_LO_TENES).
+ */
+export function useGuardarMiEscenario() {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (escenario: EscenarioDelJugador) => (await cargar()).guardarMiEscenario(escenario),
+    onSuccess: (coleccion) => {
+      if (coleccion) consultas.setQueryData(['jugador', 'coleccion'], coleccion);
+    },
+    onSettled: () => consultas.invalidateQueries({ queryKey: ['jugador', 'coleccion'] }),
   });
 }
 

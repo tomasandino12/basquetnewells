@@ -11,7 +11,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 03 Capa de mérito «Mano Caliente» | hecha (03/12) | ver `git log --grep=Mano` |
 | 04 Migración 0077 + repos | hecha (03/12), 0077 en prod y verificada (11/11) | ver `git log --grep=0077` |
 | 05 Giro 3D + dorso | hecha (03/12) | ver `git log --grep=giro` |
-| 06 Escenario con slots + Personalizar | pendiente | |
+| 06 Escenario con slots + Personalizar | hecha (03/12) | ver `git log --grep=slots` |
 | 07 Sobre de subida | pendiente | |
 | 08 Ruleta semanal | pendiente | |
 | 09 Créditos + cierre | pendiente | |
@@ -162,7 +162,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(vitrina): giro 3D de la carta con dorso de carrera`
 
-### [ ] TASK-06 · Escenario con slots y «Personalizar escenario» (SPEC §3)
+### [x] TASK-06 · Escenario con slots y «Personalizar escenario» (SPEC §3)
+> **Nota:** con `reflectores`, `EscenarioDeCarta` sólo pone fondo si se lo pasan (null = como antes); sin ellos sigue el parquet por defecto del laboratorio. Los slots (`escenario.ts`, 14 % en los márgenes) no se animan. `PersonalizarEscenario` es de presentación (`alGuardar` devuelve una promesa): la pantalla le pasa `mutateAsync` y el sandbox un `setState`. `pesoMudanzaReact` sigue en 485 kB, igual que antes de esta task.
 **Objetivo:** fondo y 3 stickers alrededor de la carta, más 1 en el dorso, guardados en la base.
 **Archivos:**
 - Nuevo `web/src/vitrina/escenario.ts` (`SLOTS_DEL_ESCENARIO` en %).

@@ -1,10 +1,12 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
-import type { HitoDeCarta, ReconocimientoPropio } from '../../datos/repositorio';
+import type { EscenarioDelJugador, HitoDeCarta, MiColeccion, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
-import { STICKERS } from '../../vitrina/catalogo';
+import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
+import { NOMBRE_DEL_SLOT_DE_CARTA, SLOTS_DEL_ESCENARIO } from '../../vitrina/escenario';
+import { PersonalizarEscenario } from '../../vitrina/PersonalizarEscenario';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
@@ -47,6 +49,10 @@ const FOTO_DE_PRUEBA = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"><circle cx="100" cy="78" r="44" fill="#d9c7b4"/><path d="M28 240c4-62 34-96 72-96s68 34 72 96z" fill="#1c1917"/><path d="M70 150h60l-8 90H78z" fill="#e30613"/></svg>',
 )}`;
 
+// En el sandbox se tiene todo: así se ve cualquier fondo y sticker, también los que sólo da la ruleta.
+const TODA_LA_COLECCION = { stickers: STICKERS.map((s) => s.id), fondos: FONDOS.map((f) => f.id) };
+const porId = (id: string | null) => (id ? (stickerPorId(id) ?? null) : null);
+
 /** Un control que llega en una task siguiente: se ve, pero apagado y con el aviso. */
 function Pendiente({ children }: { children: ReactNode }) {
   return (
@@ -61,6 +67,20 @@ function Pendiente({ children }: { children: ReactNode }) {
   );
 }
 
+function SelectorDeSticker({ id, etiqueta, valor, alCambiar }: { id: string; etiqueta: string; valor: string | null; alCambiar: (v: string | null) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-semibold">{etiqueta}</label>
+      <select id={id} className={CAMPO} value={valor ?? ''} onChange={(e) => alCambiar(e.target.value || null)}>
+        <option value="">Vacío</option>
+        {STICKERS.map((s) => (
+          <option key={s.id} value={s.id}>{s.nombre}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: boolean; alCambiar: (v: boolean) => void }) {
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm">
@@ -71,8 +91,8 @@ function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: bo
 }
 
 /**
- * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido, mérito y giro para ver
- * cada combinación sin datos reales. Los controles de las tasks siguientes (escenario, sobre, ruleta)
+ * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido, mérito, giro y escenario para ver
+ * cada combinación sin datos reales. Los controles de las tasks siguientes (sobre, ruleta)
  * ya están, apagados, para que el panel no cambie de forma task a task.
  */
 export function SandboxDeVitrina() {
@@ -86,6 +106,9 @@ export function SandboxDeVitrina() {
   const [conMerito, setConMerito] = useState(false);
   const [girada, setGirada] = useState(false);
   const [dorsoVacio, setDorsoVacio] = useState(false);
+  const [escenario, setEscenario] = useState<EscenarioDelJugador>({ fondo: null, carta: STICKERS[0]!.id, slots: [null, null, null] });
+  const [personalizando, setPersonalizando] = useState(false);
+  const coleccion: MiColeccion = { ...TODA_LA_COLECCION, escenario };
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
   useEffect(() => {
@@ -106,6 +129,8 @@ export function SandboxDeVitrina() {
         <div className="mx-auto w-full max-w-md">
           <EscenarioDeCarta
             reflectores={reflectoresDeEscalon(escalon.calidad, escalon.division)}
+            fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null}
+            stickers={escenario.slots.map(porId)}
             carta={
               <CartaDeJugador
                 jugador={jugador}
@@ -119,7 +144,7 @@ export function SandboxDeVitrina() {
                     puntos={dorsoVacio ? null : 120}
                     reconocimientos={dorsoVacio ? [] : MEDALLAS_DE_PRUEBA}
                     hitos={dorsoVacio ? [] : hitosHasta(indice)}
-                    sticker={dorsoVacio ? null : STICKERS[0]}
+                    sticker={dorsoVacio ? null : porId(escenario.carta)}
                   />
                 }
                 girada={girada}
@@ -158,11 +183,38 @@ export function SandboxDeVitrina() {
             <Casilla etiqueta="Mérito «Mano Caliente»" activo={conMerito} alCambiar={setConMerito} />
             <Casilla etiqueta="Dar vuelta" activo={girada} alCambiar={setGirada} />
             <Casilla etiqueta="Dorso vacío (sin hitos ni medallas)" activo={dorsoVacio} alCambiar={setDorsoVacio} />
-            <Pendiente>Fondo y slots del escenario</Pendiente>
+            <hr className="border-linea" />
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-fondo`} className="text-sm font-semibold">Fondo del escenario</label>
+              <select id={`${id}-fondo`} className={CAMPO} value={escenario.fondo ?? ''} onChange={(e) => setEscenario({ ...escenario, fondo: e.target.value || null })}>
+                <option value="">Sin fondo (sólo reflectores)</option>
+                {FONDOS.map((f) => (
+                  <option key={f.id} value={f.id}>{f.nombre}</option>
+                ))}
+              </select>
+            </div>
+            {SLOTS_DEL_ESCENARIO.map((slot, i) => (
+              <SelectorDeSticker
+                key={slot.id}
+                id={`${id}-${slot.id}`}
+                etiqueta={slot.nombre}
+                valor={escenario.slots[i] ?? null}
+                alCambiar={(v) => {
+                  const slots = [...escenario.slots] as EscenarioDelJugador['slots'];
+                  slots[i] = v;
+                  setEscenario({ ...escenario, slots });
+                }}
+              />
+            ))}
+            <SelectorDeSticker id={`${id}-carta`} etiqueta={NOMBRE_DEL_SLOT_DE_CARTA} valor={escenario.carta} alCambiar={(v) => setEscenario({ ...escenario, carta: v })} />
+            <button type="button" className={CAMPO} onClick={() => setPersonalizando(true)}>Abrir «Personalizar escenario»</button>
+            <hr className="border-linea" />
             <Pendiente>Abrir sobre de A → B</Pendiente>
             <Pendiente>Girar → gajo N</Pendiente>
           </div>
         </details>
+        {/* Guarda al toque, sin red: la hoja es la misma que en Tu Carrera. */}
+        <PersonalizarEscenario abierta={personalizando} alCambiar={setPersonalizando} coleccion={coleccion} alGuardar={async (elegido) => setEscenario(elegido)} />
       </div>
     </MotionConfig>
   );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, Flame, HelpCircle, RefreshCcw } from 'lucide-react';
+import { Award, Flame, HelpCircle, Palette, RefreshCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
@@ -10,12 +10,14 @@ import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
+import { fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
+import { PersonalizarEscenario } from '../../vitrina/PersonalizarEscenario';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
@@ -26,6 +28,8 @@ import { JugadorProgreso } from './JugadorProgreso';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
+const BOTON_DE_CARTA =
+  'inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-sup px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta';
 
 /**
  * Cómo suma cada stat, en una línea (≤ 10 palabras) detrás del «?». Resume las reglas de `src/data/carta.js`:
@@ -96,6 +100,13 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const asistencia = useMiAsistencia().data;
   const racha = asistencia && asistencia.length > 0 ? (vistaDeAsistencia(asistencia, 'ultimos', fechaLocal() as string).racha as number) : null;
   const reconocimientos = useMisReconocimientos().data ?? [];
+  // El escenario es decorado, como el mérito: si la colección no carga, la carta se ve como siempre (sólo reflectores)
+  // y no se ofrece personalizar. Un id que el catálogo no conoce no se dibuja.
+  const coleccion = useMiColeccion().data ?? null;
+  const guardarEscenario = useGuardarMiEscenario();
+  const [personalizando, setPersonalizando] = useState(false);
+  const escenario = coleccion?.escenario;
+  const porId = (id: string | null | undefined) => (id ? (stickerPorId(id) ?? null) : null);
   const jugadorDeCarta = {
     nombre: ficha?.nombre ?? 'Jugador',
     // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
@@ -130,6 +141,8 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                       <div className="mx-auto w-full max-w-md">
                         <EscenarioDeCarta
                           reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
+                          fondo={escenario?.fondo ? fondoPorId(escenario.fondo) : null}
+                          stickers={escenario?.slots.map(porId) ?? []}
                           carta={
                             <CartaDeJugador
                               jugador={{ ...jugadorDeCarta, atributos: mostradas }}
@@ -145,6 +158,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                                   puntos={saldo}
                                   reconocimientos={reconocimientos}
                                   hitos={hitos.data ?? null}
+                                  sticker={porId(escenario?.carta)}
                                 />
                               }
                               girada={girada}
@@ -154,15 +168,26 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                           }
                         />
                       </div>
-                      <button
-                        type="button"
-                        aria-pressed={girada}
-                        onClick={() => setGirada(!girada)}
-                        className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-sup px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
-                      >
-                        <RefreshCcw aria-hidden className="size-4" />
-                        Dar vuelta
-                      </button>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <button type="button" aria-pressed={girada} onClick={() => setGirada(!girada)} className={BOTON_DE_CARTA}>
+                          <RefreshCcw aria-hidden className="size-4" />
+                          Dar vuelta
+                        </button>
+                        {coleccion && (
+                          <button type="button" onClick={() => setPersonalizando(true)} className={BOTON_DE_CARTA}>
+                            <Palette aria-hidden className="size-4" />
+                            Personalizar escenario
+                          </button>
+                        )}
+                      </div>
+                      {coleccion && (
+                        <PersonalizarEscenario
+                          abierta={personalizando}
+                          alCambiar={setPersonalizando}
+                          coleccion={coleccion}
+                          alGuardar={(elegido) => guardarEscenario.mutateAsync(elegido)}
+                        />
+                      )}
                       <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
                     </>
                   )

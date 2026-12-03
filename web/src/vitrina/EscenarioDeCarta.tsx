@@ -1,31 +1,45 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../lib/cn';
-import { FONDO_POR_DEFECTO, type Fondo } from './catalogo';
+import { FONDO_POR_DEFECTO, type Fondo, type Sticker } from './catalogo';
+import { SLOTS_DEL_ESCENARIO } from './escenario';
+import { ImagenDeSticker } from './ImagenDeSticker';
 import { CARTA_EN_LIENZO, PROPORCION_DEL_LIENZO } from './lienzo';
 import type { Reflectores } from './reflectores';
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-  /** El fondo del escenario. Sin elegir, la cancha de parquet. */
-  fondo?: Fondo;
-  /** Si viene, el escenario no lleva fondo ni recuadro: la carta flota y la alumbran estos reflectores (Tu Carrera). */
+  /**
+   * El fondo del escenario. Sin reflectores, si no se elige es la cancha de parquet (el lienzo del laboratorio). Con
+   * reflectores, null o sin pasar es «sin fondo»: la carta flota y sólo la alumbran ellos, como antes de poder elegir.
+   */
+  fondo?: Fondo | null;
+  /** Los haces de luz del escalón (Tu Carrera). Van encima del fondo, si lo hay. */
   reflectores?: Reflectores;
   /** La carta: se ubica con las medidas de `lienzo.ts`, las mismas que usan las zonas protegidas de los stickers. */
   carta: ReactNode;
-  /** Lo que va encima (los stickers del lienzo). La Vitrina del jugador de la fase 2a no lleva nada. */
+  /** Los stickers de los 3 slots fijos, en el orden de `SLOTS_DEL_ESCENARIO`. Null es un slot vacío (no se dibuja). */
+  stickers?: readonly (Sticker | null)[];
+  /** Lo que va encima (los stickers del lienzo libre del laboratorio). */
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
 };
 
 /**
- * El escenario de la carta: el fondo y la carta ubicada en él, sin stickers ni gestos. Lo comparten la Vitrina
- * del jugador (que sólo lo muestra) y el lienzo del laboratorio (que le suma los stickers por encima), así el
- * lugar de la carta no puede desfasarse de las zonas protegidas.
+ * El escenario de la carta: el fondo, los reflectores, la carta ubicada en él y los slots de stickers. Lo comparten
+ * la Vitrina del jugador y el lienzo del laboratorio (que le suma los stickers libres por encima), así el lugar de
+ * la carta no puede desfasarse de las zonas protegidas.
  */
-export function EscenarioDeCarta({ fondo = FONDO_POR_DEFECTO, reflectores, carta, children, className, style, ref, ...resto }: Props) {
+export function EscenarioDeCarta({ fondo, reflectores, carta, stickers = [], children, className, style, ref, ...resto }: Props) {
+  const elegido = reflectores ? (fondo ?? null) : (fondo ?? FONDO_POR_DEFECTO);
   return (
     <div
       ref={ref}
-      className={cn('relative w-full overflow-hidden', reflectores ? 'vt-escenario-luz' : cn('rounded-[0.6875rem] border border-linea', fondo.clase), className)}
+      data-fondo-de-escenario={elegido?.id}
+      className={cn(
+        'relative w-full overflow-hidden',
+        reflectores && 'vt-escenario-luz',
+        elegido && cn('rounded-[0.6875rem] border border-linea', elegido.clase),
+        className,
+      )}
       style={{ aspectRatio: PROPORCION_DEL_LIENZO, ...style }}
       {...resto}
     >
@@ -36,6 +50,21 @@ export function EscenarioDeCarta({ fondo = FONDO_POR_DEFECTO, reflectores, carta
       >
         {carta}
       </div>
+      {SLOTS_DEL_ESCENARIO.map(({ id, rect }, i) => {
+        const sticker = stickers[i];
+        if (!sticker) return null;
+        // Quietos a propósito: el escenario rodea una carta que ya brilla y se inclina; otro movimiento compite con ella.
+        return (
+          <div
+            key={id}
+            data-slot={id}
+            className="pointer-events-none absolute"
+            style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.ancho}%`, height: `${rect.alto / PROPORCION_DEL_LIENZO}%` }}
+          >
+            <ImagenDeSticker sticker={sticker} />
+          </div>
+        );
+      })}
       {children}
     </div>
   );
