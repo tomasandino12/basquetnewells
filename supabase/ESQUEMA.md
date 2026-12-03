@@ -6,7 +6,8 @@
 jugador de `0029` y `0030`, los errores del cliente de `0031_error_cliente.sql` y
 las jugadas de `0035_jugadas.sql`. Además tienen sección propia las de la
 Vitrina: 0070 y 0071 (fase 1) y 0072 y 0073 (fase 2a: carta semanal, puntos y
-cierre de práctica). La última migración es `0073`.
+cierre de práctica), 0074–0075 (foto de la carta) y 0077 (colección y
+ruleta). La última migración es `0077`.
 
 Sin sección propia todavía (la fuente de verdad es la migración):
 - plan físico, 0020–0022;
@@ -389,6 +390,18 @@ La foto de la carta de la Vitrina la sube el propio jugador; el profe del plante
 - **Grants de 0074:** `execute` a `authenticated` en `subir_mi_foto`, `sacar_foto_de_carta`, `foto_de_carta_puede_ver` y `foto_de_carta_puede_subir` (revocado a `public` y `anon`); `fotos_de_carta_para_borrar` sólo a `service_role`; el sello, a nadie. Ninguno sobre tablas.
 - **Lecturas de 0075** (se aplica con 0074, en el mismo `db push`): **«tiene foto»** = no sacada, chico con pertenencia vigente en el club de la foto y archivo posterior a la última `subida_en` (lo mismo que deja ver las policies); lo cuenta la interna `foto_de_carta_vigente(p_jugador_id)` (sin grant). **`mi_foto_de_carta()`** (el chico; arranca por `mi_jugador()`, null sin cuenta; no abre ni escribe nada): `{ tieneFoto, subidaEn, proximoCambio }`; `proximoCambio` es la misma fecha que el `detail` de `FOTO_EN_PLAZO` y null cuando la puede cambiar ya (sin foto, pasados los 180 días o con la ventana abierta). **`fotos_del_plantel(p_plantel_id)`** (entrenador vigente del plantel; null a coordinador puro, otro profe y jugador, como `puntos_del_plantel`): `[{ jugadorId, tieneFoto }]` de los chicos con pertenencia vigente, **sin la ruta**: para verla se pide el enlace firmado. Grants: `execute` a `authenticated` en las dos (revocado a `public` y `anon`); ninguno sobre tablas.
 - Contratos: `tests/contratoFoto.test.js` (plazo, tope, tipo, bucket, ventana, ruta y códigos JS = SQL, también el plazo y la fecha de `mi_foto_de_carta`; tabla cerrada; sin delete), `tests/contratoAccesoJugador.test.js`; lógica pura en `tests/fotoDeCarta.test.js`. Verificación contra la base: `tests/verificarFoto.sql` (13 casos; el 12 y el 13 son de 0075). Rollback local: `tests/rollback0075.sql` y después `tests/rollback0074.sql`.
+
+### Colección, escenario y ruleta semanal: `giro_semanal`, `escenario_jugador` (0077)
+Los stickers y fondos de escenario que tiene cada jugador, lo que eligió para su Vitrina, la ruleta de la semana y los cambios de escalón de su carta (spec `docs/gamificacion-visual/SPEC.md` §3 y §4). Ids, gajos y meta: `src/data/coleccion.js`; el arte, `web/src/vitrina/catalogo.ts`.
+
+- Catálogo: dominios **`id_de_sticker`** (10 ids) e **`id_de_fondo`** (4); `coleccion_inicial()` (los 4 stickers comunes, `parquet` y `cancha-nocturna`) y `ruleta_gajos()` (8 gajos fijos: 2 de puntos, los 3 stickers raros, `estadio`, `corona`, `vestuario`; `aro-en-llamas` y `copa` reservados).
+- `giro_semanal`: `id`, `club_id`, `jugador_id` (FK compuesta a `jugador`), `lunes` (Argentina; siempre lunes), `gajo` 0–7, `premio_tipo` ∈ `puntos | sticker | fondo`, `premio_id` (null en puntos), `creado_en`. **Única `(jugador_id, lunes)`** y **única `(jugador_id, premio_tipo, premio_id)`** (nunca el mismo premio dos veces). **Sin grants ni policies.** El sello `sellar_giro_semanal`: no se edita (`GIRO_INMUTABLE`), no futuro, el premio es el de su gajo (`PREMIO_FUERA_DE_REGLA`).
+- `escenario_jugador`: PK `jugador_id`, `club_id`, `fondo_id` (`id_de_fondo`, null = sólo reflectores), `sticker_carta` (el slot del dorso) y `slot_alto_izq / slot_alto_der / slot_bajo_der` (`id_de_sticker`), `cambiado_en`. **Sin grants ni policies.** El sello: no cambia de dueño (`ESCENARIO_DE_OTRO`) y sólo lleva lo que el jugador tiene (`NO_LO_TENES`).
+- La colección **no se guarda**: `coleccion_de(jugador)` = lo inicial más los premios de sus giros.
+- Del jugador (todas arrancan por `mi_jugador()`, null sin cuenta vigente; el profe y el coordinador no leen nada): **`mi_coleccion()`** → `{ stickers, fondos, escenario: { fondo, carta, slots[3] } }`; **`guardar_mi_escenario(p_fondo, p_carta, p_slots)`** (`SLOTS_INVALIDOS`, `NO_EXISTE`, `NO_LO_TENES` antes de escribir; devuelve `mi_coleccion()`); **`ruleta_estado()`** → `{ disponible, entrenamientos, meta: 3, lunes, resultado }` (días con `vino = true` de la semana, por `carta_asistencia_dias`); **`girar_ruleta()`** → `{ gajo, premio: { tipo, id }, yaGirada }`: sortea con `random()`, idempotente por semana, `FALTAN_ENTRENAMIENTOS` con menos de 3; si el premio ya lo tiene elige otro gajo con uno nuevo, y con todo, puntos; **`mis_hitos_de_carta()`** → hasta 20 `{ lunes, ovr, calidad, division }` (la primera semana de `carta_semana` y cada cambio de escalón).
+- Libreta: motivo nuevo **`ruleta` (+5)**, referencia el lunes (uno por semana); 0077 reemplaza `puntos_por_motivo` y el check `movimiento_puntos_motivo_check`.
+- Internas (sin permiso para nadie): `coleccion_inicial`, `ruleta_gajos`, `coleccion_de`, `coleccion_tiene`, `ruleta_entrenamientos`, `ruleta_resultado`, `ruleta_estado_de` y `ruleta_girar` (reciben la fecha, para probarlas), y los sellos. **Grants de 0077:** `execute` a `authenticated` sólo en las cinco del jugador; ninguno sobre tablas.
+- Contratos: `tests/contratoColeccion.test.js` (ids, inicial, gajos, meta, errores y motivo JS = SQL; tablas cerradas; RPC por `mi_jugador()`), `tests/contratoAccesoJugador.test.js`, `tests/contratoPuntos.test.js`; repo en `tests/repoColeccion.test.js`. Verificación contra la base: `tests/verificarColeccion.sql` (11 casos).
 
 ## Políticas RLS
 

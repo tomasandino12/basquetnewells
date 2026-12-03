@@ -1,4 +1,5 @@
-import type { CartaDelJugador, Repositorio, Sesion } from './repositorio';
+import { ENTRENAMIENTOS_PARA_GIRAR, FONDOS_INICIALES, STICKERS_INICIALES } from '@datos/coleccion.js';
+import type { CartaDelJugador, MiColeccion, Repositorio, Sesion } from './repositorio';
 
 // Datos de mentira sin nada de pruebas (sin Testing Library): los usan las pruebas (renderDePrueba.tsx) y el laboratorio del jugador.
 export const sesionInventada: Sesion = { user: { id: 'u-1', email: 'profe@ejemplo.test' } };
@@ -13,6 +14,13 @@ export const cartaInventada = (cambios: Partial<CartaDelJugador> = {}): CartaDel
   calidad: 'bronce',
   division: 1,
   ...cambios,
+});
+
+/** La colección de quien arranca: lo inicial, sin escenario elegido. */
+export const coleccionInventada = (): MiColeccion => ({
+  stickers: [...STICKERS_INICIALES],
+  fondos: [...FONDOS_INICIALES],
+  escenario: { fondo: null, carta: null, slots: [null, null, null] },
 });
 
 /** Un repositorio de mentira: sesión abierta, un club y un par de planteles inventados. Cada prueba pisa lo que necesita. */
@@ -92,6 +100,12 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     // Sin puntos todavía: saldo en 0 y la libreta vacía.
     misPuntos: async () => ({ saldo: 0, movimientos: [] }),
     puntosDelPlantel: async () => [],
+    // Lo de cualquier jugador desde el arranque, sin escenario elegido y sin girar todavía.
+    miColeccion: async () => coleccionInventada(),
+    guardarMiEscenario: async (escenario) => ({ ...coleccionInventada(), escenario }),
+    estadoDeRuleta: async () => ({ disponible: false, entrenamientos: 0, meta: ENTRENAMIENTOS_PARA_GIRAR, lunes: '2026-11-30', resultado: null }),
+    girarRuleta: async () => ({ gajo: 0, premio: { tipo: 'puntos', id: null }, yaGirada: false }),
+    misHitosDeCarta: async () => [],
     // Sin foto todavía, ni de él ni de nadie del plantel.
     miFotoDeCarta: async () => ({ tieneFoto: false, subidaEn: null, proximoCambio: null }),
     subirMiFoto: async () => ({ subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }),

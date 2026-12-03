@@ -9,8 +9,8 @@ import { alturaDeSalto } from '../src/data/salto.js';
 const dias = (desde, vinos) => vinos.map((vino, i) => ({ fecha: `2026-11-${String(desde + i).padStart(2, '0')}`, vino }));
 
 test('puntos: los valores de la spec', () => {
-  assert.deepEqual({ ...PUNTOS_POR_MOTIVO }, { presente: 5, racha: 15, reconocimiento: 10, marca_personal: 15, volvio_de_lesion: 20 });
-  assert.deepEqual([...MOTIVOS], ['presente', 'racha', 'reconocimiento', 'marca_personal', 'volvio_de_lesion']);
+  assert.deepEqual({ ...PUNTOS_POR_MOTIVO }, { presente: 5, racha: 15, reconocimiento: 10, marca_personal: 15, volvio_de_lesion: 20, ruleta: 5 });
+  assert.deepEqual([...MOTIVOS], ['presente', 'racha', 'reconocimiento', 'marca_personal', 'volvio_de_lesion', 'ruleta']);
   assert.equal(RACHA_CADA, 5);
 });
 
@@ -86,6 +86,7 @@ test('textoDeMovimiento: las líneas de «Cómo los ganaste» de la spec', () =>
   assert.equal(textoDeMovimiento(m('marca_personal', { fecha: '2026-11-20', prueba: 'sprint' })), '+15 · Marca personal en sprint · 20/11');
   assert.equal(textoDeMovimiento(m('volvio_de_lesion', { fecha: '2026-11-18' })), '+20 · Volviste · 18/11');
   assert.equal(textoDeMovimiento(m('presente', { fecha: '2026-11-05' })), '+5 · Viniste a entrenar · 05/11');
+  assert.equal(textoDeMovimiento(m('ruleta', { fecha: '2026-12-03' })), '+5 · Ruleta de la semana · 03/12');
 });
 
 test('textoDeMovimiento: la vuelta de lesión no dice qué lesión fue, aunque llegue de más', () => {

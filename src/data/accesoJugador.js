@@ -1,6 +1,6 @@
 /*
  * Lista declarada de las funciones que las migraciones de la cuenta de jugador
- * (0029, 0030, 0068, 0070, 0071, 0072, 0073, 0074 y 0075) otorgan con `grant execute ... to authenticated`. Sin lógica.
+ * (0029, 0030, 0068, 0070, 0071, 0072, 0073, 0074, 0075 y 0077) otorgan con `grant execute ... to authenticated`. Sin lógica.
  *
  * El jugador comparte el rol `authenticated` con el cuerpo técnico, así que
  * todo lo que se otorga ahí lo puede ejecutar. Lo que lo frena no es el grant
@@ -17,7 +17,9 @@
  * `mis_preguntas_de_jugadas` (sin la correcta) y `mis_repasos`, de 0070;
  * `mis_reconocimientos` (sin autor) y `mis_misiones` (sin comentario), de 0071; `mis_puntos`
  * (saldo y últimos movimientos, sin autor ni lesión), de 0073; `mi_foto_de_carta` (si tiene
- * foto y desde cuándo la puede cambiar, sin la ruta y sin abrir una subida), de 0075.
+ * foto y desde cuándo la puede cambiar, sin la ruta y sin abrir una subida), de 0075; `mi_coleccion`
+ * (lo que tiene y su escenario), `ruleta_estado` (la ruleta de la semana) y `mis_hitos_de_carta` (los cambios
+ * de escalón de su carta), de 0077.
  */
 export const LECTURA_DEL_JUGADOR = [
   'mi_ficha',
@@ -32,6 +34,9 @@ export const LECTURA_DEL_JUGADOR = [
   'mis_misiones',
   'mis_puntos',
   'mi_foto_de_carta',
+  'mi_coleccion',
+  'ruleta_estado',
+  'mis_hitos_de_carta',
 ];
 
 /**
@@ -47,8 +52,13 @@ export const LECTURA_DEL_JUGADOR = [
  * `subir_mi_foto` (0074) abre la ventana para subir la foto de su carta a su
  * propia ruta del bucket privado: no recibe nada del cliente y el plazo de 180
  * días lo cuenta la base.
+ *
+ * `girar_ruleta` (0077) no recibe nada: el premio lo sortea la base, una vez por semana y con 3 entrenamientos.
+ * `guardar_mi_escenario` (0077) recibe ids del catálogo, y la base rechaza los que el jugador no tiene.
  */
-export const ESCRITURA_DEL_JUGADOR = ['marcar_practica', 'marcar_repaso', 'actualizar_mi_carta', 'subir_mi_foto'];
+export const ESCRITURA_DEL_JUGADOR = [
+  'marcar_practica', 'marcar_repaso', 'actualizar_mi_carta', 'subir_mi_foto', 'girar_ruleta', 'guardar_mi_escenario',
+];
 
 /** Las que usa quien todavía no tiene club, para pedir acceso. */
 export const ALTA_DEL_JUGADOR = ['clubes_para_solicitar', 'crear_solicitud_jugador', 'mi_solicitud_jugador'];

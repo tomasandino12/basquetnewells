@@ -16,6 +16,8 @@ export const PUNTOS_POR_MOTIVO = Object.freeze({
   reconocimiento: 10,
   marca_personal: 15,
   volvio_de_lesion: 20,
+  /** Un gajo de puntos de la ruleta semanal (0077): a lo sumo uno por semana. */
+  ruleta: 5,
 });
 
 /** Los motivos, en el orden del check de `movimiento_puntos.motivo`. */
@@ -147,6 +149,8 @@ function motivoEnPalabras(m) {
       return Object.hasOwn(PRUEBAS_EN_PALABRAS, m.prueba) ? `Marca personal en ${PRUEBAS_EN_PALABRAS[m.prueba]}` : 'Marca personal';
     case 'volvio_de_lesion':
       return 'Volviste';
+    case 'ruleta':
+      return 'Ruleta de la semana';
     default:
       return 'Puntos';
   }

@@ -529,7 +529,7 @@ export interface CartaDeJugadorDelPlantel extends CartaDelJugador {
  */
 export interface MovimientoDePuntos {
   fecha: string;
-  motivo: 'presente' | 'racha' | 'reconocimiento' | 'marca_personal' | 'volvio_de_lesion';
+  motivo: 'presente' | 'racha' | 'reconocimiento' | 'marca_personal' | 'volvio_de_lesion' | 'ruleta';
   puntos: number;
   tipo: string | null;
   prueba: 'tiro' | 'salto' | 'sprint' | 'yoyo' | null;
@@ -546,6 +546,49 @@ export interface MisPuntos {
 export interface SaldoDeJugadorDelPlantel {
   jugadorId: string;
   saldo: number;
+}
+
+/**
+ * Su escenario de la Vitrina (0077): el fondo (null es «sin fondo»: sólo los reflectores), el sticker del dorso de
+ * la carta y los 3 slots alrededor, en el orden de `SLOTS_DEL_ESCENARIO` (`@datos/coleccion.js`). Vacío es null.
+ */
+export interface EscenarioDelJugador {
+  fondo: string | null;
+  carta: string | null;
+  slots: [string | null, string | null, string | null];
+}
+
+/** Los ids que tiene (lo inicial más lo que le dio la ruleta; lo calcula la base) y su escenario. */
+export interface MiColeccion {
+  stickers: string[];
+  fondos: string[];
+  escenario: EscenarioDelJugador;
+}
+
+/** Un premio de la ruleta: `id` es null en un gajo de puntos. */
+export type PremioDeLaRuleta = { tipo: 'puntos'; id: null } | { tipo: 'sticker' | 'fondo'; id: string };
+
+/** Lo que salió: el índice del gajo (en `GAJOS_DE_LA_RULETA`) y su premio. */
+export interface ResultadoDeRuleta {
+  gajo: number;
+  premio: PremioDeLaRuleta;
+}
+
+/** La ruleta de esta semana: `disponible` es «puede girar ahora» (no giró y llegó a la meta). */
+export interface EstadoDeRuleta {
+  disponible: boolean;
+  entrenamientos: number;
+  meta: number;
+  lunes: string;
+  resultado: ResultadoDeRuleta | null;
+}
+
+/** Una semana en que la carta cambió de escalón (o la primera guardada). */
+export interface HitoDeCarta {
+  lunes: string;
+  ovr: number;
+  calidad: CalidadDeCarta;
+  division: 1 | 2 | 3 | null;
 }
 
 /** Si el jugador tiene foto en su carta y desde qué día la puede cambiar (`proximoCambio`, AAAA-MM-DD en hora de Argentina; null si ya puede). Sin la ruta del archivo. */
@@ -850,6 +893,16 @@ export interface Repositorio extends RepositorioCoord {
   cartaDeMisJugadores(plantelId: string): Promise<CartaDeJugadorDelPlantel[] | null>;
   /** El saldo de puntos de cada chico del plantel, sin movimientos. Null si quien llama no es entrenador del plantel (el coordinador puro no ve datos individuales). */
   puntosDelPlantel(plantelId: string): Promise<SaldoDeJugadorDelPlantel[] | null>;
+  /** Los stickers y fondos que tiene y su escenario. Null si no es un jugador con cuenta. */
+  miColeccion(): Promise<MiColeccion | null>;
+  /** Guarda su escenario y devuelve la colección. Los errores traen su código en `message`: SLOTS_INVALIDOS, NO_EXISTE o NO_LO_TENES. Null si no es un jugador con cuenta. */
+  guardarMiEscenario(escenario: EscenarioDelJugador): Promise<MiColeccion | null>;
+  /** La ruleta de esta semana. Null si no es un jugador con cuenta. */
+  estadoDeRuleta(): Promise<EstadoDeRuleta | null>;
+  /** Gira (lo sortea la base; otra vez la misma semana da lo mismo). Con menos de 3 entrenamientos, error FALTAN_ENTRENAMIENTOS. Null si no es un jugador con cuenta. */
+  girarRuleta(): Promise<(ResultadoDeRuleta & { yaGirada: boolean }) | null>;
+  /** La primera semana de su carta y cada cambio de escalón, de la más vieja a la más nueva. Null si no es un jugador con cuenta. */
+  misHitosDeCarta(): Promise<HitoDeCarta[] | null>;
   /** Qué chicos del plantel tienen foto de carta. Null si quien llama no es entrenador del plantel (coordinación pura no ve nada individual). */
   fotosDelPlantel(plantelId: string): Promise<FotoDeJugadorDelPlantel[] | null>;
   /** El profe saca la foto de un chico de su plantel (el chico puede subir otra en el momento). Devuelve si había una vigente. Lanza SIN_PERMISO si no es su chico. */

@@ -1,4 +1,5 @@
 import { Crown, Flame, Footprints, Hand, Rocket, Shield, Snowflake, Star, Target, Trophy, type LucideIcon } from 'lucide-react';
+import { FONDOS_DE_ESCENARIO, STICKERS as IDS_DE_STICKERS } from '@datos/coleccion.js';
 import type { RarezaDePremio } from './sobre';
 
 // Cada sticker es una imagen o, si todavía no hay arte, un ícono en una insignia: así se enchufan
@@ -10,25 +11,38 @@ export type Fondo = { id: string; nombre: string; rareza: RarezaDePremio; clase:
 
 export type Premio = { tipo: 'sticker'; item: Sticker } | { tipo: 'fondo'; item: Fondo };
 
-export const STICKERS: Sticker[] = [
-  { id: 'zapatillas', nombre: 'Zapatillas', rareza: 'comun', icono: Footprints },
-  { id: 'escudo', nombre: 'Escudo', rareza: 'comun', icono: Shield },
-  { id: 'triple', nombre: 'Triple', rareza: 'comun', icono: Target },
-  { id: 'tapon', nombre: 'Tapón', rareza: 'comun', icono: Hand },
-  { id: 'ice-in-my-veins', nombre: 'Ice in my veins', rareza: 'raro', icono: Snowflake },
-  { id: 'volcada', nombre: 'Volcada', rareza: 'raro', icono: Rocket },
-  { id: 'figura', nombre: 'Figura del partido', rareza: 'raro', icono: Star },
-  { id: 'aro-en-llamas', nombre: 'Aro en llamas', rareza: 'epico', icono: Flame },
-  { id: 'copa', nombre: 'Copa', rareza: 'epico', icono: Trophy },
-  { id: 'corona', nombre: 'Corona', rareza: 'epico', icono: Crown },
-];
+// Los ids y la rareza son de src/data/coleccion.js (el espejo de la base, 0077); acá sólo va el arte. Un id sin arte
+// rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado.
+type ArteDeSticker = Pick<Sticker, 'nombre' | 'icono' | 'imageUrl'>;
+const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
+  zapatillas: { nombre: 'Zapatillas', icono: Footprints },
+  escudo: { nombre: 'Escudo', icono: Shield },
+  triple: { nombre: 'Triple', icono: Target },
+  tapon: { nombre: 'Tapón', icono: Hand },
+  'ice-in-my-veins': { nombre: 'Ice in my veins', icono: Snowflake },
+  volcada: { nombre: 'Volcada', icono: Rocket },
+  figura: { nombre: 'Figura del partido', icono: Star },
+  'aro-en-llamas': { nombre: 'Aro en llamas', icono: Flame },
+  copa: { nombre: 'Copa', icono: Trophy },
+  corona: { nombre: 'Corona', icono: Crown },
+};
 
-export const FONDOS: Fondo[] = [
-  { id: 'parquet', nombre: 'Parquet clásico', rareza: 'comun', clase: 'vt-fondo-parquet' },
-  { id: 'cancha-nocturna', nombre: 'Cancha callejera nocturna', rareza: 'comun', clase: 'vt-fondo-nocturna' },
-  { id: 'estadio', nombre: 'Estadio rojo y negro', rareza: 'raro', clase: 'vt-fondo-estadio' },
-  { id: 'vestuario', nombre: 'Vestuario pro', rareza: 'epico', clase: 'vt-fondo-vestuario' },
-];
+const ARTE_DE_FONDO: Record<string, Pick<Fondo, 'nombre' | 'clase'>> = {
+  parquet: { nombre: 'Parquet clásico', clase: 'vt-fondo-parquet' },
+  'cancha-nocturna': { nombre: 'Cancha callejera nocturna', clase: 'vt-fondo-nocturna' },
+  estadio: { nombre: 'Estadio rojo y negro', clase: 'vt-fondo-estadio' },
+  vestuario: { nombre: 'Vestuario pro', clase: 'vt-fondo-vestuario' },
+};
+
+function arte<T>(tabla: Record<string, T>, id: string): T {
+  const a = tabla[id];
+  if (!a) throw new Error(`Falta el arte de "${id}" en catalogo.ts`);
+  return a;
+}
+
+export const STICKERS: Sticker[] = IDS_DE_STICKERS.map(({ id, rareza }) => ({ id, rareza, ...arte(ARTE_DE_STICKER, id) }));
+
+export const FONDOS: Fondo[] = FONDOS_DE_ESCENARIO.map(({ id, rareza }) => ({ id, rareza, ...arte(ARTE_DE_FONDO, id) }));
 
 // El escenario con el que arranca cualquier carta (la cancha de parquet): elegir otro es de la fase 2b.
 export const FONDO_POR_DEFECTO: Fondo = FONDOS[0];

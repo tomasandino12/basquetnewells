@@ -21,6 +21,12 @@ const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
 const sql = leer('supabase/migrations/0073_puntos_y_cierre.sql').replace(/--[^\n]*/g, '');
 const verificacion = leer('tests/verificarPuntos.sql');
 
+// Los motivos que sumaron migraciones posteriores: 0073 no los conoce, y el contrato de cada uno vive en el test de
+// su migración (`ruleta`: tests/contratoColeccion.test.js, 0077).
+const SUMADOS_DESPUES = ['ruleta'];
+const MOTIVOS_DE_0073 = MOTIVOS.filter((m) => !SUMADOS_DESPUES.includes(m));
+const PUNTOS_DE_0073 = Object.fromEntries(MOTIVOS_DE_0073.map((m) => [m, PUNTOS_POR_MOTIVO[m]]));
+
 /** El cuerpo de `create [or replace] function nombre(`, hasta el `$fn$;` que lo cierra. */
 function cuerpoDe(nombre) {
   const m = new RegExp(`create (or replace )?function ${nombre}\\(`).exec(sql);
@@ -37,16 +43,16 @@ function constante(nombre) {
   return valores;
 }
 
-test('los motivos del check de movimiento_puntos son MOTIVOS, en orden', () => {
+test('los motivos del check de movimiento_puntos de 0073 son MOTIVOS (sin los sumados después), en orden', () => {
   const m = sql.match(/motivo text not null check \(motivo in \(([^)]+)\)\)/);
   assert.ok(m, 'no encontré el check de motivo');
-  assert.deepEqual([...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]), [...MOTIVOS]);
+  assert.deepEqual([...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]), MOTIVOS_DE_0073);
 });
 
 test('puntos_por_motivo da los valores de PUNTOS_POR_MOTIVO', () => {
   const cuerpo = cuerpoDe('puntos_por_motivo');
   const enSql = Object.fromEntries([...cuerpo.matchAll(/when '([a-z_]+)' then (-?\d+)/g)].map((m) => [m[1], Number(m[2])]));
-  assert.deepEqual(enSql, { ...PUNTOS_POR_MOTIVO });
+  assert.deepEqual(enSql, PUNTOS_DE_0073);
 });
 
 test('el sello exige que los puntos sean los de su motivo y que una fila no se edite', () => {

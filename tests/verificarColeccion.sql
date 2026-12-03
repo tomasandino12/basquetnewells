@@ -1,0 +1,451 @@
+-- Verificación de 0077 (colección, escenario, ruleta semanal e hitos de la carta).
+-- Spec: docs/gamificacion-visual/SPEC.md (§3 y §4). Tasks: docs/gamificacion-visual/TASKS.md (TASK-04).
+--
+-- CÓMO SE CORRE: pegado entero en el SQL Editor de Supabase, como service
+-- role, DESPUÉS de aplicar 0077 (y 0072 y 0073, de las que depende).
+-- En la base local: docker exec -i <contenedor supabase_db_...> psql -U postgres < tests/verificarColeccion.sql
+--
+-- LOS RESULTADOS SALEN COMO TABLA, una fila por caso: OK, FALLA o "no corrió".
+--
+-- NO DEJA NADA. Crea usuarios, un plantel, fichas, asistencia y semanas de
+-- carta sintéticos (ZZTEST, dominio .invalid) dentro de un sub-bloque que al
+-- final se deshace a propósito con un SQLSTATE reservado. Ningún dato real de
+-- ningún menor entra ni sale de acá.
+--
+-- LAS FECHAS: L = el lunes de esta semana (Argentina). La ruleta se prueba con
+-- las internas que reciben la fecha (ruleta_estado_de, ruleta_girar) en semanas
+-- ya pasadas: la semana k arranca en L - 7k y se gira «el domingo» L - 7k + 6.
+--   A: presente lunes, martes y miércoles de las semanas 1 a 20. Gira las 20.
+--      Carta guardada de la semana 6 a la 1: todo en 40, 41 … 45 (OVR 40 a 45:
+--      Bronce I hasta la semana 2, Bronce II en la 1).
+--   B: presente sólo lunes y martes de la semana 1 (2 de 3: no gira). Nunca giró.
+-- La impersonación (role = authenticated + request.jwt.claims) es exactamente
+-- como PostgREST evalúa RLS para una sesión real.
+
+drop table if exists verificacion_coleccion;
+create temporary table verificacion_coleccion (
+  n integer primary key, caso text, estado text, detalle text
+);
+
+do $$
+declare
+  v_club uuid := '20000000-0000-0000-0000-000000000001';   -- club del piloto (como verificarPuntos)
+  v_rol_previo text := current_setting('role');
+  h date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  v_l date := date_trunc('week', h::timestamp)::date;
+  v_t uuid;
+
+  v_pl uuid := gen_random_uuid();   -- plantel de A y B
+  v_p  uuid := gen_random_uuid();   -- profe del plantel
+  v_c  uuid := gen_random_uuid();   -- coordinador puro
+  v_f  uuid := gen_random_uuid();   -- cuenta de familia de A
+  v_s  uuid := gen_random_uuid();   -- cuenta sin ningún vínculo
+  v_k1 uuid := gen_random_uuid();   -- cuenta de jugador de A
+  v_k2 uuid := gen_random_uuid();   -- cuenta de jugador de B
+
+  v_a uuid := gen_random_uuid();
+  v_b uuid := gen_random_uuid();
+
+  v_ent uuid;
+  v_dia date;
+  v_res jsonb;
+  v_res2 jsonb;
+  v_u uuid;
+  v_puntos_giros integer;
+  n integer;
+  m integer;
+  txt text;
+  rpcs text[] := array['ruleta_estado()', 'girar_ruleta()', 'mi_coleccion()',
+                       'guardar_mi_escenario(text, text, text[])', 'mis_hitos_de_carta()'];
+  internas text[] := array['sellar_giro_semanal()', 'sellar_escenario_jugador()', 'coleccion_inicial()', 'ruleta_gajos()',
+                           'coleccion_de(uuid)', 'coleccion_tiene(uuid, text, text)', 'ruleta_entrenamientos(uuid, date, date)',
+                           'ruleta_resultado(giro_semanal)', 'ruleta_estado_de(uuid, date)', 'ruleta_girar(uuid, date)',
+                           'puntos_por_motivo(text)'];
+  f text;
+
+  nombres text[] := array[
+    '1. Lo inicial: stickers comunes, parquet y cancha nocturna, escenario vacío',
+    '2. Con menos de 3 entrenamientos no se gira (FALTAN_ENTRENAMIENTOS) y no queda nada',
+    '3. Girar: el premio es el de su gajo y ruleta_estado_de lo muestra',
+    '4. Idempotente: dos giros en la misma semana devuelven lo mismo',
+    '5. Nunca un premio repetido mientras quede algo nuevo; con todo, puntos (+5, motivo ruleta)',
+    '6. guardar_mi_escenario: guarda lo que tiene; NO_LO_TENES, NO_EXISTE y SLOTS_INVALIDOS sin escribir',
+    '7. mis_hitos_de_carta: la primera semana y cada cambio de escalón',
+    '8. Quien no es jugador (profe, coordinador, familia, sin vínculo) recibe null',
+    '9. Cerrado a todos: nadie lee las tablas ni ejecuta las internas; las RPC, sólo authenticated',
+    '10. El sellado: un giro no se edita, su premio es el de su gajo, no se repite, no es futuro; el escenario sólo lleva lo que tiene',
+    '11. ruleta_estado(): la semana de hoy, con meta 3'
+  ];
+  estados  text[] := array_fill('no corrió'::text, array[11]);
+  detalles text[] := array_fill(''::text, array[11]);
+  falla_setup text := null;
+begin
+
+  begin
+
+    /* ---------- setup, como service role ---------- */
+
+    select temporada_id into v_t from plantel where club_id = v_club and categoria = 'U17M';
+    if v_t is null then
+      raise exception 'No encontré U17M en el club del piloto (de ahí saco la temporada).';
+    end if;
+
+    insert into plantel (id, club_id, temporada_id, categoria, categoria_codigo) values
+      (v_pl, v_club, v_t, 'ZZTEST COLECCION', 'U17M');
+
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
+                            raw_user_meta_data)
+    select u.id, '00000000-0000-0000-0000-000000000000'::uuid, 'authenticated', 'authenticated',
+           'zztest-coleccion-' || u.etiqueta || '@verificacion.invalid', now(), now(), now(),
+           jsonb_build_object('nombre', 'ZZTEST Nombre ' || u.etiqueta)
+    from (values (v_p,'p'), (v_c,'c'), (v_f,'f'), (v_s,'s'), (v_k1,'k1'), (v_k2,'k2')) as u(id, etiqueta);
+
+    insert into miembro_club (user_id, club_id, es_entrenador, es_coordinador) values
+      (v_p, v_club, true, false), (v_c, v_club, false, true);
+    insert into asignacion_plantel (miembro_club_user_id, miembro_club_club_id, plantel_id, origen) values
+      (v_p, v_club, v_pl, 'manual');
+
+    insert into jugador (id, club_id, nombre_clave, nombre_limpio) values
+      (v_a, v_club, 'ZZTEST COLECCION A', 'ZZTEST, COLECCION A'),
+      (v_b, v_club, 'ZZTEST COLECCION B', 'ZZTEST, COLECCION B');
+
+    insert into pertenencia (club_id, jugador_id, plantel_id, temporada_id, desde) values
+      (v_club, v_a, v_pl, v_t, v_l - 7 * 25), (v_club, v_b, v_pl, v_t, v_l - 7 * 25);
+
+    insert into cuenta_jugador (user_id, club_id, jugador_id, aprobado_por) values
+      (v_k1, v_club, v_a, v_p), (v_k2, v_club, v_b, v_p);
+    insert into vinculo_familia (user_id, club_id, jugador_id) values (v_f, v_club, v_a);
+
+    -- Los sellos de autoría leen auth.uid(): la asistencia se carga como el profe.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_p, 'role', 'authenticated')::text, true);
+
+    for k in 1..20 loop
+      for d in 0..2 loop
+        v_dia := v_l - 7 * k + d;
+        insert into entrenamiento (club_id, plantel_id, fecha) values (v_club, v_pl, v_dia) returning id into v_ent;
+        insert into asistencia (entrenamiento_id, jugador_id, club_id, estado) values (v_ent, v_a, v_club, 'presente');
+        if k = 1 and d < 2 then
+          insert into asistencia (entrenamiento_id, jugador_id, club_id, estado) values (v_ent, v_b, v_club, 'presente');
+        end if;
+      end loop;
+    end loop;
+
+    -- La carta de A: de la semana 6 a la 1, todo en 40 … 45.
+    for k in 0..5 loop
+      insert into carta_semana (jugador_id, club_id, lunes, con, tec, tir, tac, fis, act, xp)
+      values (v_a, v_club, v_l - 7 * (6 - k), 40 + k, 40 + k, 40 + k, 40 + k, 40 + k, 40 + k,
+              jsonb_build_object('CON', 0, 'TEC', 0, 'TIR', 0, 'TAC', 0, 'FIS', 0, 'ACT', 0));
+    end loop;
+
+
+    /* ---------- 1: lo inicial ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k2, 'role', 'authenticated')::text, true);
+    v_res := mi_coleccion();
+    perform set_config('role', v_rol_previo, true);
+    if v_res is null then
+      txt := 'B recibió null; ';
+    else
+      if v_res->'stickers' is distinct from '["escudo", "tapon", "triple", "zapatillas"]'::jsonb then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
+      if v_res->'fondos' is distinct from '["cancha-nocturna", "parquet"]'::jsonb then txt := txt || 'fondos: ' || (v_res->'fondos')::text || '; '; end if;
+      if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "slots": [null, null, null]}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
+      if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) <> array['escenario', 'fondos', 'stickers'] then txt := txt || 'trae claves de más; '; end if;
+    end if;
+    estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[1] := case when txt = '' then '4 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
+
+
+    /* ---------- 2: menos de 3 ---------- */
+
+    txt := '';
+    v_res := ruleta_estado_de(v_b, v_l - 7 + 6);
+    if (v_res->>'entrenamientos')::integer is distinct from 2 then txt := txt || 'B tiene ' || (v_res->>'entrenamientos') || ' entrenamientos (esperaba 2); '; end if;
+    if (v_res->>'disponible')::boolean is distinct from false then txt := txt || 'B aparece disponible; '; end if;
+    if v_res->'resultado' <> 'null'::jsonb then txt := txt || 'B tiene resultado; '; end if;
+    begin
+      v_res := ruleta_girar(v_b, v_l - 7 + 6);
+      txt := txt || 'B giró con 2: ' || v_res::text || '; ';
+    exception when others then
+      if sqlerrm <> 'FALTAN_ENTRENAMIENTOS' then txt := txt || 'girar con 2 dio ' || sqlerrm || '; '; end if;
+    end;
+    if exists (select 1 from giro_semanal where jugador_id = v_b) then txt := txt || 'quedó un giro de B; '; end if;
+    estados[2] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[2] := case when txt = '' then '2 de 3, no disponible, FALTAN_ENTRENAMIENTOS y nada guardado.' else txt end;
+
+
+    /* ---------- 3 y 4: girar e idempotencia ---------- */
+
+    txt := '';
+    v_res := ruleta_girar(v_a, v_l - 7 + 6);
+    if (v_res->>'yaGirada')::boolean is distinct from false then txt := txt || 'el primer giro dice yaGirada; '; end if;
+    if not exists (select 1 from ruleta_gajos() g
+                   where g.gajo = (v_res->>'gajo')::integer
+                     and g.premio_tipo = v_res->'premio'->>'tipo'
+                     and g.premio_id is not distinct from v_res->'premio'->>'id') then
+      txt := txt || 'el premio no es el de su gajo: ' || v_res::text || '; ';
+    end if;
+    v_res2 := ruleta_estado_de(v_a, v_l - 7 + 6);
+    if (v_res2->>'disponible')::boolean is distinct from false then txt := txt || 'después de girar sigue disponible; '; end if;
+    if (v_res2->>'entrenamientos')::integer is distinct from 3 then txt := txt || 'A tiene ' || (v_res2->>'entrenamientos') || ' entrenamientos; '; end if;
+    if v_res2->'resultado' is distinct from (v_res - 'yaGirada') then txt := txt || 'el estado no muestra el resultado; '; end if;
+    if (v_res2->>'lunes')::date is distinct from v_l - 7 then txt := txt || 'el lunes es ' || (v_res2->>'lunes') || '; '; end if;
+    estados[3] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[3] := case when txt = '' then 'Gajo ' || (v_res->>'gajo') || ': ' || (v_res->'premio')::text || '.' else txt end;
+
+    txt := '';
+    v_res2 := ruleta_girar(v_a, v_l - 7 + 6);
+    if (v_res2->>'yaGirada')::boolean is distinct from true then txt := txt || 'el segundo giro no dice yaGirada; '; end if;
+    if (v_res2 - 'yaGirada') is distinct from (v_res - 'yaGirada') then txt := txt || 'el segundo giro dio otra cosa: ' || v_res2::text || '; '; end if;
+    select count(*) into n from giro_semanal where jugador_id = v_a and lunes = v_l - 7;
+    if n <> 1 then txt := txt || 'hay ' || n || ' giros esa semana; '; end if;
+    select count(*) into n from movimiento_puntos where jugador_id = v_a and motivo = 'ruleta';
+    if n > 1 then txt := txt || 'hay ' || n || ' movimientos de ruleta; '; end if;
+    estados[4] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[4] := case when txt = '' then 'Mismo gajo y premio, yaGirada true, un solo giro.' else txt end;
+
+
+    /* ---------- 5: nunca repetido ---------- */
+
+    txt := '';
+    for k in 2..20 loop
+      v_res := ruleta_girar(v_a, v_l - 7 * k + 6);
+      if not exists (select 1 from ruleta_gajos() g
+                     where g.gajo = (v_res->>'gajo')::integer
+                       and g.premio_tipo = v_res->'premio'->>'tipo'
+                       and g.premio_id is not distinct from v_res->'premio'->>'id') then
+        txt := txt || 'semana ' || k || ': el premio no es el de su gajo; ';
+      end if;
+    end loop;
+    select count(*), count(distinct (premio_tipo, premio_id)) into n, m
+    from giro_semanal where jugador_id = v_a and premio_tipo <> 'puntos';
+    if n <> m then txt := txt || 'hay premios repetidos (' || n || ' giros, ' || m || ' distintos); '; end if;
+    if n <> 6 then txt := txt || 'en 20 giros salieron ' || n || ' premios (esperaba los 6); '; end if;
+    select count(*) into v_puntos_giros from giro_semanal where jugador_id = v_a and premio_tipo = 'puntos';
+    select count(*), coalesce(sum(puntos), 0) into n, m from movimiento_puntos where jugador_id = v_a and motivo = 'ruleta';
+    if n <> v_puntos_giros or m <> 5 * v_puntos_giros then
+      txt := txt || v_puntos_giros || ' giros de puntos dieron ' || n || ' movimientos y ' || m || ' puntos; ';
+    end if;
+    -- Ya tiene todo: un giro más (semana 21, con asistencia cargada acá) da puntos.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_p, 'role', 'authenticated')::text, true);
+    for d in 0..2 loop
+      insert into entrenamiento (club_id, plantel_id, fecha) values (v_club, v_pl, v_l - 7 * 21 + d) returning id into v_ent;
+      insert into asistencia (entrenamiento_id, jugador_id, club_id, estado) values (v_ent, v_a, v_club, 'presente');
+    end loop;
+    v_res := ruleta_girar(v_a, v_l - 7 * 21 + 6);
+    if v_res->'premio'->>'tipo' <> 'puntos' then txt := txt || 'con todo, salió ' || v_res::text || '; '; end if;
+    estados[5] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[5] := case when txt = '' then '6 premios distintos en 20 giros; ' || v_puntos_giros || ' de puntos con su movimiento; con todo, puntos.' else txt end;
+
+
+    /* ---------- 6: guardar el escenario ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
+    v_res := guardar_mi_escenario('vestuario', 'corona', array['figura', null, 'escudo']);
+    perform set_config('role', v_rol_previo, true);
+    if v_res->'escenario' is distinct from '{"fondo": "vestuario", "carta": "corona", "slots": ["figura", null, "escudo"]}'::jsonb then
+      txt := txt || 'A guardó y volvió ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
+    end if;
+
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k2, 'role', 'authenticated')::text, true);
+    begin
+      perform guardar_mi_escenario('vestuario', null, array[null, null, null]::text[]);
+      txt := txt || 'B guardó un fondo que no tiene; ';
+    exception when others then
+      if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'fondo ajeno dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      perform guardar_mi_escenario(null, 'corona', array[null, null, null]::text[]);
+      txt := txt || 'B guardó un sticker que no tiene; ';
+    exception when others then
+      if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'sticker ajeno dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      perform guardar_mi_escenario(null, null, array['inventado', null, null]);
+      txt := txt || 'B guardó un id inventado; ';
+    exception when others then
+      if sqlerrm <> 'NO_EXISTE' then txt := txt || 'id inventado dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      perform guardar_mi_escenario(null, null, array['escudo', null]);
+      txt := txt || 'B guardó 2 slots; ';
+    exception when others then
+      if sqlerrm <> 'SLOTS_INVALIDOS' then txt := txt || '2 slots dio ' || sqlerrm || '; '; end if;
+    end;
+    v_res := guardar_mi_escenario('parquet', null, array['escudo', 'escudo', null]);
+    perform set_config('role', v_rol_previo, true);
+    if v_res->'escenario' is distinct from '{"fondo": "parquet", "carta": null, "slots": ["escudo", "escudo", null]}'::jsonb then
+      txt := txt || 'B no pudo guardar lo suyo: ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
+    end if;
+    select count(*) into n from escenario_jugador where jugador_id in (v_a, v_b);
+    if n <> 2 then txt := txt || 'hay ' || n || ' escenarios (esperaba 2); '; end if;
+    estados[6] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[6] := case when txt = '' then 'A guardó vestuario y corona; B: NO_LO_TENES (fondo y sticker), NO_EXISTE, SLOTS_INVALIDOS; un sticker repetido vale.' else txt end;
+
+
+    /* ---------- 7: hitos ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
+    v_res := mis_hitos_de_carta();
+    perform set_config('role', v_rol_previo, true);
+    if v_res is distinct from jsonb_build_array(
+         jsonb_build_object('lunes', v_l - 42, 'ovr', 40, 'calidad', 'bronce', 'division', 1),
+         jsonb_build_object('lunes', v_l - 7, 'ovr', 45, 'calidad', 'bronce', 'division', 2)) then
+      txt := txt || 'A recibió ' || coalesce(v_res::text, 'null') || '; ';
+    end if;
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k2, 'role', 'authenticated')::text, true);
+    v_res := mis_hitos_de_carta();
+    perform set_config('role', v_rol_previo, true);
+    if v_res is distinct from '[]'::jsonb then txt := txt || 'B (sin carta) recibió ' || coalesce(v_res::text, 'null') || '; '; end if;
+    estados[7] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[7] := case when txt = '' then 'A: Bronce I (40) y Bronce II (45); B, sin carta: [].' else txt end;
+
+
+    /* ---------- 8: quien no es jugador ---------- */
+
+    txt := '';
+    foreach v_u in array array[v_p, v_c, v_f, v_s] loop
+      perform set_config('role', 'authenticated', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', v_u, 'role', 'authenticated')::text, true);
+      if ruleta_estado() is not null then txt := txt || v_u || ' recibió ruleta_estado; '; end if;
+      if girar_ruleta() is not null then txt := txt || v_u || ' giró; '; end if;
+      if mi_coleccion() is not null then txt := txt || v_u || ' recibió mi_coleccion; '; end if;
+      if guardar_mi_escenario(null, null, array[null, null, null]::text[]) is not null then txt := txt || v_u || ' guardó un escenario; '; end if;
+      if mis_hitos_de_carta() is not null then txt := txt || v_u || ' recibió hitos; '; end if;
+      perform set_config('role', v_rol_previo, true);
+    end loop;
+    select count(*) into n from escenario_jugador where jugador_id not in (v_a, v_b) and club_id = v_club
+      and cambiado_en > now() - interval '1 minute';
+    if n > 0 then txt := txt || 'quedaron escenarios de otros; '; end if;
+    estados[8] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[8] := case when txt = '' then 'Profe, coordinador, familia y sin vínculo: null en las 5 RPC.' else txt end;
+
+
+    /* ---------- 9: cerrado a todos ---------- */
+
+    txt := '';
+    foreach f in array array['giro_semanal', 'escenario_jugador'] loop
+      if has_table_privilege('authenticated', 'public.' || f, 'select')
+         or has_table_privilege('authenticated', 'public.' || f, 'insert')
+         or has_table_privilege('anon', 'public.' || f, 'select') then
+        txt := txt || f || ' tiene grants; ';
+      end if;
+    end loop;
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
+    begin
+      perform 1 from giro_semanal limit 1;
+      txt := txt || 'el jugador leyó giro_semanal; ';
+    exception when insufficient_privilege then null;
+    end;
+    perform set_config('role', v_rol_previo, true);
+    foreach f in array internas loop
+      if has_function_privilege('authenticated', 'public.' || f, 'execute')
+         or has_function_privilege('anon', 'public.' || f, 'execute') then
+        txt := txt || f || ' se puede ejecutar; ';
+      end if;
+    end loop;
+    foreach f in array rpcs loop
+      if not has_function_privilege('authenticated', 'public.' || f, 'execute') then txt := txt || f || ' no la ejecuta authenticated; '; end if;
+      if has_function_privilege('anon', 'public.' || f, 'execute') then txt := txt || f || ' la ejecuta anon; '; end if;
+    end loop;
+    estados[9] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[9] := case when txt = '' then 'Tablas sin grants, internas cerradas, RPC sólo para authenticated.' else txt end;
+
+
+    /* ---------- 10: el sellado ---------- */
+
+    txt := '';
+    begin
+      update giro_semanal set gajo = gajo where jugador_id = v_a;
+      txt := txt || 'dejó editar un giro; ';
+    exception when others then
+      if sqlerrm <> 'GIRO_INMUTABLE' then txt := txt || 'editar un giro dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      insert into giro_semanal (club_id, jugador_id, lunes, gajo, premio_tipo, premio_id)
+      values (v_club, v_b, v_l - 14, 0, 'sticker', 'corona');
+      txt := txt || 'dejó un premio que no es el de su gajo; ';
+    exception when others then
+      if sqlerrm <> 'PREMIO_FUERA_DE_REGLA' then txt := txt || 'premio ajeno al gajo dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      insert into giro_semanal (club_id, jugador_id, lunes, gajo, premio_tipo, premio_id)
+      values (v_club, v_a, v_l - 7 * 22, 2, 'fondo', 'estadio');
+      txt := txt || 'dejó un premio repetido; ';
+    exception when unique_violation then null;
+    when others then txt := txt || 'premio repetido dio ' || sqlerrm || '; ';
+    end;
+    begin
+      insert into giro_semanal (club_id, jugador_id, lunes, gajo, premio_tipo, premio_id)
+      values (v_club, v_b, v_l + 7, 0, 'puntos', null);
+      txt := txt || 'dejó un giro futuro; ';
+    exception when others then
+      if sqlerrm <> 'FECHA_FUTURA' then txt := txt || 'giro futuro dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      update escenario_jugador set slot_bajo_der = 'copa' where jugador_id = v_a;
+      txt := txt || 'dejó poner un sticker reservado; ';
+    exception when others then
+      if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'sticker reservado dio ' || sqlerrm || '; '; end if;
+    end;
+    begin
+      update escenario_jugador set jugador_id = v_b where jugador_id = v_a;
+      txt := txt || 'dejó pasar un escenario a otro; ';
+    exception when others then
+      if sqlerrm <> 'ESCENARIO_DE_OTRO' then txt := txt || 'cambiar de dueño dio ' || sqlerrm || '; '; end if;
+    end;
+    estados[10] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[10] := case when txt = '' then 'GIRO_INMUTABLE, PREMIO_FUERA_DE_REGLA, repetido (23505), FECHA_FUTURA, NO_LO_TENES y ESCENARIO_DE_OTRO.' else txt end;
+
+
+    /* ---------- 11: ruleta_estado() de hoy ---------- */
+
+    txt := '';
+    perform set_config('role', 'authenticated', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', v_k2, 'role', 'authenticated')::text, true);
+    v_res := ruleta_estado();
+    perform set_config('role', v_rol_previo, true);
+    if v_res is null then
+      txt := 'B recibió null; ';
+    else
+      if (select array_agg(k order by k) from jsonb_object_keys(v_res) k)
+         <> array['disponible', 'entrenamientos', 'lunes', 'meta', 'resultado'] then txt := txt || 'claves: ' || v_res::text || '; '; end if;
+      if (v_res->>'meta')::integer is distinct from 3 then txt := txt || 'meta ' || (v_res->>'meta') || '; '; end if;
+      if (v_res->>'lunes')::date is distinct from v_l then txt := txt || 'lunes ' || (v_res->>'lunes') || '; '; end if;
+      if (v_res->>'entrenamientos')::integer is distinct from 0 then txt := txt || 'B tiene entrenamientos esta semana; '; end if;
+    end if;
+    estados[11] := case when txt = '' then 'OK' else 'FALLA' end;
+    detalles[11] := case when txt = '' then v_res::text else txt end;
+
+    raise exception using errcode = 'ZY001', message = 'fin';
+
+  exception
+    when sqlstate 'ZY001' then
+      null;  -- salida normal: todo lo escrito arriba quedó deshecho
+    when others then
+      falla_setup := sqlerrm;
+  end;
+
+  perform set_config('role', v_rol_previo, true);
+
+  if falla_setup is not null then
+    insert into verificacion_coleccion values
+      (0, 'SETUP', 'ERROR', falla_setup || '  (los casos que no llegaron a correr dicen "no corrió")');
+  end if;
+
+  for i in 1..11 loop
+    insert into verificacion_coleccion values (i, nombres[i], estados[i], detalles[i]);
+  end loop;
+end $$;
+
+select n as "#", caso, estado, detalle
+from verificacion_coleccion
+order by n;
