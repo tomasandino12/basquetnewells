@@ -29,6 +29,8 @@ describe('menú de la app', () => {
         !c.startsWith('/jugador') &&
         // El portal del jugador con datos inventados cuelga del laboratorio: se abre con su propia ruta.
         !c.startsWith('/laboratorio/jugador') &&
+        // El sandbox de la carta existe sólo con `npm run dev` (import.meta.env.DEV, que Vitest también prende): no va al menú.
+        !c.startsWith('/dev/') &&
         // Los cuatro tests se abren desde Medir.
         !c.startsWith('/medir/') &&
         // Temporada, rubros y formularios se abren desde Profes, Finanzas y Familias (la barra de /coordinacion).

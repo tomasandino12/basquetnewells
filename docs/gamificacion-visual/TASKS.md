@@ -6,7 +6,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 
 | Task | Estado | Commit |
 |---|---|---|
-| 01 Setup + tokens + sandbox | pendiente | |
+| 01 Setup + tokens + sandbox | hecha (03/12) | ver `git log --grep=sandbox` |
 | 02 Tilt + acabados por calidad | pendiente | |
 | 03 Capa de mérito «Mano Caliente» | pendiente | |
 | 04 Migración 0077 + repos | pendiente | |
@@ -30,7 +30,8 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 
 ---
 
-### [ ] TASK-01 · Dependencias, tokens CSS y sandbox
+### [x] TASK-01 · Dependencias, tokens CSS y sandbox
+> **Nota:** el «movimiento reducido forzado» del sandbox es `MotionConfig`, que sólo alcanza a quien lee `useReducedMotionConfig` (no `useReducedMotion`, que usa hoy `CartaDeJugador`) ni a los `@media (prefers-reduced-motion)`: las tasks siguientes tienen que leer ese hook y espejarlo en un atributo para el CSS. `pesoMudanzaReact` ya fallaba antes (484 kB > 475) y `npm audit` marca `react-router` 7.18.4: los dos son previos y ajenos a esta task.
 **Objetivo:** dejar listas las librerías y las variables, y una ruta de desarrollo para previsualizar todo.
 **Antes (lo hace Tomás):**
 ```powershell

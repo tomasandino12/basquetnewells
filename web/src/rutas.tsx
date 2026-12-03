@@ -248,6 +248,11 @@ export const rutas: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pantallas/jugador/laboratorio/LaboratorioJugador')).LaboratorioJugador }),
     children: [{ element: <MarcoJugador />, children: [...pantallasDelJugador('/laboratorio/jugador'), { path: '/laboratorio/jugador', element: <Navigate to="/laboratorio/jugador/inicio" replace /> }] }],
   },
+  // El sandbox de la carta, sólo con `npm run dev`: en el armado de producción DEV es `false`, la rama se cae y el
+  // import dinámico no llega ni a generar su trozo (lo vigila un grep sobre web/dist).
+  ...(import.meta.env.DEV
+    ? [{ path: '/dev/vitrina', lazy: async () => ({ Component: (await import('./pantallas/dev/SandboxDeVitrina')).SandboxDeVitrina }) }]
+    : []),
 ];
 
 /**

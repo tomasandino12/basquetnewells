@@ -63,6 +63,72 @@
 }
 .vt-carta[data-rareza='sin-medir'] .vt-bisel-ext { stroke-dasharray: 16 8; }
 
+/* El material vivo de cada calidad (gamificación visual, SPEC §1–§2). Por ahora son sólo variables: nadie las lee
+   hasta la TASK-02, así ninguna carta cambia de aspecto. `--px`/`--py` (0–100 %) y `--pointer-from-center` (0–1)
+   son el puntero sobre la carta; `--tilt-x/y`, los grados de inclinación. Los valores de acá son los de reposo:
+   una carta sin `vivo` (miniaturas, Inicio) se queda en ellos. `isolation` encierra las mezclas (color-dodge,
+   overlay…) dentro de la carta: sin esto, el acabado se mezclaría con el escenario de atrás.
+   Los gradientes son propios: nada copiado de pokemon-cards-css (GPL-3.0). */
+.vt-carta {
+  --px: 50%;
+  --py: 50%;
+  --pointer-from-center: 0;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --acabado-base: #8F8B84;
+  --acabado-brillo: rgba(255, 255, 255, .35);
+  --acabado-borde: #D4D1CA;
+  --acabado-textura: none;
+  --acabado-mezcla-1: overlay;
+  --acabado-mezcla-2: soft-light;
+  isolation: isolate;
+}
+/* Bronce: grano mate sutil y un reflejo diagonal. */
+.vt-carta[data-rareza='bronce'] {
+  --acabado-base: #C6864C;
+  --acabado-brillo: rgba(255, 214, 170, .32);
+  --acabado-borde: #FCE1C2;
+  --acabado-textura: repeating-radial-gradient(circle at 30% 40%, rgba(255, 255, 255, .05) 0 .3cqw, transparent .3cqw .9cqw);
+  --acabado-mezcla-1: overlay;
+  --acabado-mezcla-2: soft-light;
+}
+/* Plata: metal cepillado (líneas finas) bajo un gradiente ancho y un radial. */
+.vt-carta[data-rareza='plata'] {
+  --acabado-base: #B8C4D4;
+  --acabado-brillo: rgba(236, 244, 255, .45);
+  --acabado-borde: #FFFFFF;
+  --acabado-textura: repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 .25cqw, rgba(0, 0, 0, .05) .25cqw .5cqw);
+  --acabado-mezcla-1: color-dodge;
+  --acabado-mezcla-2: hard-light;
+}
+/* Oro: dos capas de destellos cálidos que después se desplazan en sentidos opuestos. */
+.vt-carta[data-rareza='oro'] {
+  --acabado-base: #E8B630;
+  --acabado-brillo: rgba(255, 236, 160, .45);
+  --acabado-borde: #FFF7C2;
+  --acabado-textura: radial-gradient(circle, rgba(255, 240, 190, .35) 0 .35cqw, transparent .5cqw) 0 0 / 7cqw 7cqw;
+  --acabado-mezcla-1: overlay;
+  --acabado-mezcla-2: color-dodge;
+}
+/* Edición Club: bandas diagonales del color del club (de cada club, no un rojo fijo) con negro, más grano. */
+.vt-carta[data-rareza='club'] {
+  --acabado-base: var(--club);
+  --acabado-brillo: color-mix(in srgb, var(--club) 40%, rgba(255, 255, 255, .5));
+  --acabado-borde: color-mix(in srgb, var(--club) 55%, #fff);
+  --acabado-textura: repeating-linear-gradient(135deg, color-mix(in srgb, var(--club) 22%, transparent) 0 3cqw, rgba(0, 0, 0, .22) 3cqw 6cqw);
+  --acabado-mezcla-1: color-dodge;
+  --acabado-mezcla-2: soft-light;
+}
+/* Leyenda: polvo y líneas de cancha bajo un arcoíris. */
+.vt-carta[data-rareza='leyenda'] {
+  --acabado-base: #C084FC;
+  --acabado-brillo: rgba(204, 251, 241, .5);
+  --acabado-borde: #FDE68A;
+  --acabado-textura: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 .2cqw, transparent .2cqw 9cqw);
+  --acabado-mezcla-1: color-dodge;
+  --acabado-mezcla-2: color-burn;
+}
+
 .vt-acento { color: var(--acento); }
 .vt-texto { color: var(--texto); text-shadow: 0 .6cqw 0 rgba(0, 0, 0, .7); }
 .vt-texto-sub { color: var(--texto-sub); }

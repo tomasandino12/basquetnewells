@@ -239,8 +239,19 @@ test('la CSP del portal y del resto del sitio habilita los hosts de Analytics', 
 // otra, se desfasan sin que nada falle en local (la CSP la pone Vercel).
 test('la CSP amplia es igual a la estricta salvo por los hosts de Analytics', () => {
   const sinAnalytics = HOSTS_ANALYTICS.reduce((p, h) => p.split(` ${h}`).join(''), csp(RUTA_PORTAL));
-  // La de /app tiene además 'wasm-unsafe-eval' (recorte de la foto en el celular): es lo único que la separa.
-  assert.equal(sinAnalytics, csp(RUTA_APP).replace(" 'wasm-unsafe-eval'", ''));
+  // La de /app tiene además 'wasm-unsafe-eval' (recorte de la foto en el celular) y worker-src (el confetti de la
+  // Vitrina): es lo único que la separa.
+  assert.equal(sinAnalytics, csp(RUTA_APP).replace(" 'wasm-unsafe-eval'", '').replace(" worker-src 'self' blob:;", ''));
+});
+
+// canvas-confetti con `useWorker: true` arma su worker desde un blob: (gamificación visual, SPEC §1). Sin worker-src
+// rige script-src, que no deja blob:, y el sobre y la ruleta se rompen sólo en producción (la CSP la pone Vercel).
+// Va sólo en /app: el portal no tira confetti.
+test('/app permite workers blob: para el confetti', () => {
+  assert.deepEqual(directiva('worker-src'), ["'self'", 'blob:']);
+  for (const ruta of [RUTA_PORTAL, '/public/index.html', '/public/sw.js']) assert.equal(directiva('worker-src', ruta), null, ruta);
+  // El blob: va sólo en worker-src: script-src sigue sin él.
+  assert.ok(!directiva('script-src').includes('blob:'));
 });
 
 test('analitica.js reporta WhatsApp, inscripción, colaborar e Instagram con link_url y section', () => {
