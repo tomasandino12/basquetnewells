@@ -9,7 +9,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 01 Setup + tokens + sandbox | hecha (03/12) | ver `git log --grep=sandbox` |
 | 02 Tilt + acabados por calidad | hecha (03/12) | ver `git log --grep=tilt` |
 | 03 Capa de mérito «Mano Caliente» | hecha (03/12) | ver `git log --grep=Mano` |
-| 04 Migración 0077 + repos | hecha (03/12), **sin `db push`** | ver `git log --grep=0077` |
+| 04 Migración 0077 + repos | hecha (03/12), 0077 en prod y verificada (11/11) | ver `git log --grep=0077` |
 | 05 Giro 3D + dorso | pendiente | |
 | 06 Escenario con slots + Personalizar | pendiente | |
 | 07 Sobre de subida | pendiente | |
@@ -110,7 +110,7 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 **Commit:** `feat(vitrina): capa de mérito Mano Caliente con sello en TIR`
 
 ### [x] TASK-04 · Migración 0077 y repos (SPEC §3 catálogo, §4 contrato) — **Opus**
-> **Nota:** 0077 **no está aplicada**: falta backup + `db push` + `tests/verificarColeccion.sql` antes de que la UI llame a las RPC (mientras, `repositorioInventado` tiene las versiones de mentira). El `gajo` es el índice en `GAJOS_DE_LA_RULETA` y la base devuelve el gajo del premio que se lleva (si sorteó uno repetido, cambia de gajo): la ruleta tiene que frenar en ese. Los slots viajan como array de 3 en el orden de `SLOTS_DEL_ESCENARIO`; `escenario.fondo` null es «sólo reflectores». `catalogo.ts` tira al cargar si un id de `coleccion.js` no tiene arte. `MOTIVOS` suma `ruleta`, y `contratoPuntos` compara 0073 sin él.
+> **Nota:** 0077 aplicada en producción el 03/12 (backup del día) y `tests/verificarColeccion.sql` 11/11 OK; `repositorioInventado` tiene las versiones de mentira para las pruebas. El `gajo` es el índice en `GAJOS_DE_LA_RULETA` y la base devuelve el gajo del premio que se lleva (si sorteó uno repetido, cambia de gajo): la ruleta tiene que frenar en ese. Los slots viajan como array de 3 en el orden de `SLOTS_DEL_ESCENARIO`; `escenario.fondo` null es «sólo reflectores». `catalogo.ts` tira al cargar si un id de `coleccion.js` no tiene arte. `MOTIVOS` suma `ruleta`, y `contratoPuntos` compara 0073 sin él.
 **Objetivo:** que la base decida colección, escenario, ruleta e hitos.
 **Archivos:**
 - Nuevo `src/data/coleccion.js` (ids de stickers, fondos de escenario, slots y gajos; lo que se tiene desde el arranque).
