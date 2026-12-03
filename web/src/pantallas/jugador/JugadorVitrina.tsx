@@ -5,11 +5,12 @@ import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
+import { manoCaliente } from '@datos/merito.js';
 import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
@@ -82,6 +83,10 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const miFoto = useMiFotoDeCarta();
   const imagenDeFoto = useImagenDeFoto(claveDeMiFoto(ficha?.jugadorId, miFoto.data?.subidaEn), ficha?.clubId, ficha?.jugadorId, miFoto.data?.tieneFoto === true);
   const fotoUrl = useUrlDeBlob(imagenDeFoto.data);
+  // El mérito sale de las mismas sesiones de tiro que ya trae «Mis gráficos». Es decorado: si el progreso no carga,
+  // la carta se ve igual, sin mérito, y no se avisa nada.
+  const progreso = useMiProgreso();
+  const merito = manoCaliente(progreso.data?.progreso.tiro).activa ? 'mano-caliente' : null;
   const jugadorDeCarta = {
     nombre: ficha?.nombre ?? 'Jugador',
     // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
@@ -123,6 +128,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                               edicion={datos.actual.edicion}
                               subiendo={subiendo}
                               vivo
+                              merito={merito}
                               className="h-full"
                             />
                           }

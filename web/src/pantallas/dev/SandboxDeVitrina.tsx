@@ -52,8 +52,8 @@ function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: bo
 }
 
 /**
- * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático y movimiento reducido para ver
- * cada combinación sin datos reales. Los controles de las tasks siguientes (mérito, giro, escenario, sobre, ruleta)
+ * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido y mérito para ver
+ * cada combinación sin datos reales. Los controles de las tasks siguientes (giro, escenario, sobre, ruleta)
  * ya están, apagados, para que el panel no cambie de forma task a task.
  */
 export function SandboxDeVitrina() {
@@ -64,6 +64,7 @@ export function SandboxDeVitrina() {
   const [vivo, setVivo] = useState(true);
   // MotionConfig sólo alcanza a quien lee `useReducedMotionConfig`: las piezas nuevas tienen que leer ese, no el del sistema.
   const [reducido, setReducido] = useState(false);
+  const [conMerito, setConMerito] = useState(false);
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
   useEffect(() => {
@@ -84,7 +85,7 @@ export function SandboxDeVitrina() {
         <div className="mx-auto w-full max-w-md">
           <EscenarioDeCarta
             reflectores={reflectoresDeEscalon(escalon.calidad, escalon.division)}
-            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} vivo={vivo} className="h-full" />}
+            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} vivo={vivo} merito={conMerito ? 'mano-caliente' : null} className="h-full" />}
           />
         </div>
 
@@ -113,7 +114,7 @@ export function SandboxDeVitrina() {
             <Casilla etiqueta="Carta viva (tilt y brillos)" activo={vivo} alCambiar={setVivo} />
             <Casilla etiqueta="Forzar movimiento reducido" activo={reducido} alCambiar={setReducido} />
             <hr className="border-linea" />
-            <Pendiente>Mérito «Mano Caliente»</Pendiente>
+            <Casilla etiqueta="Mérito «Mano Caliente»" activo={conMerito} alCambiar={setConMerito} />
             <Pendiente>Dar vuelta</Pendiente>
             <Pendiente>Fondo y slots del escenario</Pendiente>
             <Pendiente>Abrir sobre de A → B</Pendiente>

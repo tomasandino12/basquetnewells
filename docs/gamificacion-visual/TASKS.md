@@ -8,7 +8,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 |---|---|---|
 | 01 Setup + tokens + sandbox | hecha (03/12) | ver `git log --grep=sandbox` |
 | 02 Tilt + acabados por calidad | hecha (03/12) | ver `git log --grep=tilt` |
-| 03 Capa de mérito «Mano Caliente» | pendiente | |
+| 03 Capa de mérito «Mano Caliente» | hecha (03/12) | ver `git log --grep=Mano` |
 | 04 Migración 0077 + repos | pendiente | |
 | 05 Giro 3D + dorso | pendiente | |
 | 06 Escenario con slots + Personalizar | pendiente | |
@@ -84,7 +84,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(vitrina): tilt 3D y acabado propio por calidad en la carta principal`
 
-### [ ] TASK-03 · Capa de mérito «Mano Caliente» (SPEC §2 mérito)
+### [x] TASK-03 · Capa de mérito «Mano Caliente» (SPEC §2 mérito)
+> **Nota:** `MERITOS` (en `CartaDeJugador.tsx`) mapea cada mérito a su stat, y la carta lo marca con `data-merito`. El sello va dentro del `<dt>`, junto a la sigla, así nunca pisa el número. La trama es una 4.ª capa mezclada (sobre las 3 del acabado), pero quieta: un mérito nuevo tiene que reusarla y no sumar otra. El borde late sólo con `vivo`, sin reducido y sin `data-pausa`.
 **Objetivo:** una hazaña de tiro que se ve sobre cualquier material.
 **Archivos:**
 - Nuevo `src/data/merito.js` (`manoCaliente(filasDeTiro)` → `{ activa, sesiones }`; reusa `esMuestraChica`).

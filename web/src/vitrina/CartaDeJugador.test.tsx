@@ -237,6 +237,31 @@ describe('CartaDeJugador', () => {
     expect(acabado.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('el mérito sella TIR junto a la sigla, sin tocar el número ni el material', () => {
+    render(<CartaDeJugador jugador={conOvr(48)} merito="mano-caliente" />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    // Sigue siendo Bronce: el mérito no cambia la calidad.
+    expect(carta.getAttribute('data-rareza')).toBe('bronce');
+    expect(carta.getAttribute('data-merito')).toBe('mano-caliente');
+    const tir = carta.querySelector('[data-stat="TIR"]') as HTMLElement;
+    const sello = tir.querySelector('[data-sello-de-merito]') as HTMLElement;
+    expect(sello.closest('dt')).not.toBeNull();
+    expect(within(tir).getByRole('img', { name: /Mano Caliente/ })).toBeTruthy();
+    expect(tir.querySelector('dd')?.textContent).toBe('48');
+    // Un solo sello, y la trama queda debajo del HUD como el acabado.
+    expect(carta.querySelectorAll('[data-sello-de-merito]')).toHaveLength(1);
+    const capa = carta.querySelector('[data-capa-de-merito]')!;
+    expect(capa.parentElement?.classList.contains('vt-escudo')).toBe(true);
+    expect(Boolean(capa.compareDocumentPosition(carta.querySelector('[data-zona="stats"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it('sin mérito no hay trama, borde ni sello', () => {
+    render(<CartaDeJugador jugador={conOvr(48)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.hasAttribute('data-merito')).toBe(false);
+    expect(carta.querySelector('[data-capa-de-merito], [data-borde-de-merito], [data-sello-de-merito]')).toBeNull();
+  });
+
   it('cuando el OVR cruza a otra división, el marco destella una vez; con la misma, no', () => {
     const { rerender } = render(<CartaDeJugador jugador={conOvr(58)} />);
     const carta = screen.getByLabelText(/^Carta de /);

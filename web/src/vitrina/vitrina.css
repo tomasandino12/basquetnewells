@@ -2,8 +2,9 @@
    doble bisel metálico por calidad, como las de FIFA y NBA 2K. El resto de la pantalla sigue los tokens de
    DESIGN.md. Los metálicos son decorado puro (no llevan datos del club), por eso son colores propios; el club
    entra por var(--club). La carta es oscura en los dos temas de la app: es un objeto, no una pantalla. Sólo se
-   anima transform y opacity. Los únicos bucles son los de la carta viva (el barrido de Plata y el borde de
-   Leyenda) y el pulso de los reflectores: se pausan fuera de pantalla y con movimiento reducido no corren. */
+   anima transform y opacity. Los únicos bucles son los de la carta viva (el barrido de Plata, el borde de
+   Leyenda y el pulso del mérito) y el pulso de los reflectores: se pausan fuera de pantalla y con movimiento
+   reducido no corren. */
 
 /* ---------- Carta ---------- */
 
@@ -239,7 +240,45 @@
    (el del sistema) y sin `data-reducido` (el forzado por MotionConfig en el sandbox). Van en el mismo selector y no en
    una regla de `animation: none` aparte, que perdería en especificidad. */
 .vt-carta[data-pausa] .vt-acabado *,
-.vt-carta[data-pausa] .vt-acabado *::before { animation-play-state: paused; }
+.vt-carta[data-pausa] .vt-acabado *::before,
+.vt-carta[data-pausa] .vt-merito-borde { animation-play-state: paused; }
+
+/* ---------- Mérito ---------- */
+
+/* Un mérito es una hazaña, no una calidad: va encima de cualquier material sin cambiarlo. Su color es brasa (rojo
+   anaranjado), lejos del dorado del Oro, y su firma es una trama cruzada a ±45°, que ningún acabado tiene: un Bronce
+   con mérito se lee Bronce «encendido», no Oro. La trama va en color-dodge, que sobre negro no aporta nada: se ve
+   sobre la foto y el fondo, y la placa oscura de los stats queda limpia. Es una capa más que las tres del acabado,
+   pero quieta (sólo se corre con el puntero, por transform). */
+.vt-carta { --merito: #FF4A1C; --merito-claro: #FFB08F; }
+.vt-merito {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 2.4cqw, color-mix(in srgb, var(--merito) 34%, transparent) 2.4cqw 2.85cqw),
+    repeating-linear-gradient(-45deg, transparent 0 2.4cqw, color-mix(in srgb, var(--merito) 34%, transparent) 2.4cqw 2.85cqw);
+  transform: translate(calc((var(--px) - 50%) * .05), calc((var(--py) - 50%) * .05));
+}
+/* El borde encendido: un filete brasa sobre el canal interior del bisel. Quieto, salvo en la carta viva sin
+   movimiento reducido, donde late (sólo opacity) y se pausa fuera de pantalla como los bucles del acabado. */
+.vt-merito-borde { stroke: var(--merito); opacity: .85; }
+@media (prefers-reduced-motion: no-preference) {
+  .vt-carta[data-vivo]:not([data-reducido]) .vt-merito-borde { animation: vt-pulso-de-merito 2.4s ease-in-out infinite; }
+}
+@keyframes vt-pulso-de-merito { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+/* El sello, al lado de la sigla de la stat que lo ganó: una llama clara sobre una pastilla brasa, legible sobre la
+   placa oscura de todas las calidades. */
+.vt-sello {
+  display: inline-grid;
+  place-items: center;
+  padding: .45cqw;
+  border-radius: 50%;
+  color: var(--merito-claro);
+  background: color-mix(in srgb, var(--merito) 24%, transparent);
+  box-shadow: 0 0 0 .25cqw color-mix(in srgb, var(--merito) 80%, transparent);
+}
 
 .vt-acento { color: var(--acento); }
 .vt-texto { color: var(--texto); text-shadow: 0 .6cqw 0 rgba(0, 0, 0, .7); }

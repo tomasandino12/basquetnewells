@@ -1,7 +1,7 @@
 import { createElement, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useReducedMotionConfig } from 'motion/react';
 import Tilt, { type OnMoveParams } from 'react-parallax-tilt';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Flame } from 'lucide-react';
 import { NOMBRE_DE_EDICION } from '@datos/carta.js';
 import escudoDelClub from '../../../public/escudo.png';
 import type { EdicionDeCarta } from '../datos/repositorio';
@@ -86,6 +86,15 @@ function Inclinacion({ activa, tilt, carta, children }: { activa: boolean; tilt:
   );
 }
 
+/**
+ * Los méritos: hazañas que van encima del material, sin importar la calidad (SPEC §2). Cada uno sella la stat que lo
+ * ganó. Hay como mucho uno activo a la vez. La cuenta es de `src/data/merito.js`; acá sólo cómo se ve.
+ */
+export const MERITOS = {
+  'mano-caliente': { stat: 'TIR', nombre: 'Mano Caliente', detalle: '4 sesiones de tiro seguidas arriba de tu promedio' },
+} as const satisfies Record<string, { stat: Atributo; nombre: string; detalle: string }>;
+export type Merito = keyof typeof MERITOS;
+
 type Props = {
   jugador: JugadorDeCarta;
   /** Edición especial de la semana (marco y etiqueta propios). Las stats son las mismas. */
@@ -104,6 +113,8 @@ type Props = {
    * los bucles de su calidad andan. Sin `vivo` (miniaturas, Inicio, lienzo) no escucha el puntero ni anima nada.
    */
   vivo?: boolean;
+  /** Un mérito activo: suma su trama, el pulso del borde (sólo en la carta viva) y el sello sobre su stat. */
+  merito?: Merito | null;
   className?: string;
 };
 
@@ -117,7 +128,7 @@ type Props = {
  * división (Plata II) salen sólo del OVR: no hay un campo aparte que pueda desfasarse. Cuando el OVR cruza a
  * otra división, la carta destella una vez.
  */
-export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, className }: Props) {
+export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, className }: Props) {
   // El de MotionConfig y no el del sistema: así el sandbox puede forzar el movimiento reducido.
   const reducido = useReducedMotionConfig() ?? false;
   const animada = vivo && !reducido;
@@ -154,6 +165,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
   const valores = ORDEN_DE_STATS.map((a) => jugador.atributos[a]).filter((v): v is number => v !== null);
   const maximo = valores.length ? Math.max(...valores) : null;
   const marcas = marcasDeDivision(escalon?.division ?? null);
+  const hazana = merito ? MERITOS[merito] : null;
 
   return (
     <div
@@ -171,6 +183,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
           data-fondo={arte.id}
           data-vivo={vivo || undefined}
           data-reducido={reducido || undefined}
+          data-merito={merito ?? undefined}
           className="vt-carta"
         >
           {/* El recorte del escudo, en coordenadas normalizadas: lo comparten las capas de adentro y el brillo. */}
@@ -214,6 +227,10 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
               <div className="vt-acabado-reflejo" />
               <div className="vt-acabado-extra" />
             </div>
+
+            {/* 2¾ · El mérito: una trama cruzada que se ve sobre cualquier material, también debajo del HUD. No cambia
+                el material: un Bronce con mérito sigue siendo Bronce. */}
+            {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
 
             {/* 3 · HUD: etiqueta de edición, OVR, escudo del club, nombre, y la placa de stats. */}
             {edicion && (
@@ -263,6 +280,12 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
                       {VALIDADOS_POR_EL_PROFE.includes(a) && (
                         <BadgeCheck role="img" aria-label="Validado por el profe" className="vt-acento size-[4cqw] shrink-0" strokeWidth={2.5} />
                       )}
+                      {/* El sello va junto a la sigla y no sobre el número: el valor se sigue leyendo entero. */}
+                      {hazana?.stat === a && (
+                        <span data-sello-de-merito className="vt-sello">
+                          <Flame role="img" aria-label={`${hazana.nombre}: ${hazana.detalle}`} className="size-[3.4cqw]" strokeWidth={2.75} />
+                        </span>
+                      )}
                     </dt>
                     <dd className="vt-stat-valor m-0 min-w-[2ch] text-right font-mono text-[9cqw] leading-none font-semibold tabular-nums">
                       {valor ?? (
@@ -299,6 +322,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
             <path d={BISEL_CANAL} stroke="#070608" strokeWidth={2.4} />
             <path d={BISEL_INTERIOR} stroke={`url(#${id}-int)`} strokeWidth={1.4} />
             {edicion && <path d={BISEL_INTERIOR} data-bisel-de-edicion className="vt-bisel-ed" strokeWidth={3.2} />}
+            {hazana && <path d={BISEL_INTERIOR} data-borde-de-merito className="vt-merito-borde" strokeWidth={2.2} />}
             {ADORNOS_DEL_BISEL.map((a) => (
               <path key={a.d} d={a.d} strokeWidth={a.ancho} opacity={a.opacidad} strokeLinecap="square" style={{ stroke: a.fuerte ? 'var(--metal-hi)' : 'var(--metal-mid)' }} />
             ))}
