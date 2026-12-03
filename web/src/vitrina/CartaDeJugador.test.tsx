@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MotionConfig } from 'motion/react';
 import { CartaDeJugador, ORDEN_DE_STATS } from './CartaDeJugador';
 import { fondoPorDefecto } from './fondos';
 import { ImagenDeSticker } from './ImagenDeSticker';
@@ -190,6 +191,50 @@ describe('CartaDeJugador', () => {
     expect(screen.getByLabelText(/^Carta de /).querySelector('[data-bisel-de-edicion]')).toBeNull();
     rerender(<CartaDeJugador jugador={conOvr(60)} edicion="en_llamas" />);
     expect(screen.getByLabelText(/^Carta de /).querySelector('[data-bisel-de-edicion]')).not.toBeNull();
+  });
+
+  it('sin vivo no inclina ni anima', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    fireEvent.mouseMove(carta, { clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(carta, { clientX: 10, clientY: 10 });
+    // Ni Tilt alrededor, ni marca de viva (de la que cuelgan los bucles del CSS), ni variables de puntero escritas.
+    expect(carta.closest('.vt-tilt')).toBeNull();
+    expect(carta.hasAttribute('data-vivo')).toBe(false);
+    expect(carta.style.getPropertyValue('--px')).toBe('');
+    expect(carta.style.transform).toBe('');
+  });
+
+  it('con vivo marca data-vivo', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} vivo />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.hasAttribute('data-vivo')).toBe(true);
+    expect(carta.closest('.vt-tilt')).not.toBeNull();
+  });
+
+  it('con vivo y movimiento reducido no inclina', () => {
+    render(
+      <MotionConfig reducedMotion="always">
+        <CartaDeJugador jugador={conOvr(60)} vivo />
+      </MotionConfig>,
+    );
+    const carta = screen.getByLabelText(/^Carta de /);
+    expect(carta.closest('.vt-tilt')).toBeNull();
+    expect(carta.hasAttribute('data-reducido')).toBe(true);
+  });
+
+  it('el acabado queda debajo del HUD', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} vivo />);
+    const carta = screen.getByLabelText(/^Carta de /);
+    const acabado = carta.querySelector('[data-acabado]') as HTMLElement;
+    expect(acabado).not.toBeNull();
+    // Adentro del escudo (recortado con él), después de la foto y antes de cada pieza del HUD: en el DOM, lo que
+    // viene después se pinta encima.
+    expect(acabado.parentElement?.classList.contains('vt-escudo')).toBe(true);
+    const sigue = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(sigue(carta.querySelector('[data-zona="foto"]')!, acabado)).toBe(true);
+    for (const zona of ['ovr', 'stats']) expect(sigue(acabado, carta.querySelector(`[data-zona="${zona}"]`)!)).toBe(true);
+    expect(acabado.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('cuando el OVR cruza a otra división, el marco destella una vez; con la misma, no', () => {

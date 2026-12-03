@@ -61,7 +61,6 @@ export function SandboxDeVitrina() {
   const [indice, setIndice] = useState(0);
   const [tema, setTema] = useState<Tema>(leerTema);
   const [conFoto, setConFoto] = useState(true);
-  // Lo lee la carta desde la TASK-02 (prop `vivo`); hasta entonces no cambia nada.
   const [vivo, setVivo] = useState(true);
   // MotionConfig sólo alcanza a quien lee `useReducedMotionConfig`: las piezas nuevas tienen que leer ese, no el del sistema.
   const [reducido, setReducido] = useState(false);
@@ -82,10 +81,10 @@ export function SandboxDeVitrina() {
           <p className="font-mono text-xs tracking-wide text-gris uppercase">Sandbox · sólo en desarrollo</p>
           <h1 className="text-xl font-bold">{nombreDeEscalon(escalon)} · OVR {ovr}</h1>
         </header>
-        <div className="mx-auto w-full max-w-md" data-vivo={vivo || undefined}>
+        <div className="mx-auto w-full max-w-md">
           <EscenarioDeCarta
             reflectores={reflectoresDeEscalon(escalon.calidad, escalon.division)}
-            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} className="h-full" />}
+            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} vivo={vivo} className="h-full" />}
           />
         </div>
 

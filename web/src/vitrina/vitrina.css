@@ -2,7 +2,8 @@
    doble bisel metálico por calidad, como las de FIFA y NBA 2K. El resto de la pantalla sigue los tokens de
    DESIGN.md. Los metálicos son decorado puro (no llevan datos del club), por eso son colores propios; el club
    entra por var(--club). La carta es oscura en los dos temas de la app: es un objeto, no una pantalla. Sólo se
-   anima transform y opacity, y nada queda en loop. */
+   anima transform y opacity. Los únicos bucles son los de la carta viva (el barrido de Plata y el borde de
+   Leyenda) y el pulso de los reflectores: se pausan fuera de pantalla y con movimiento reducido no corren. */
 
 /* ---------- Carta ---------- */
 
@@ -34,8 +35,10 @@
   color: var(--texto);
   /* La sombra sigue la forma del escudo (el recorte no la deja pasar por box-shadow). Es estática. */
   filter: drop-shadow(0 .6cqw 0 var(--metal-lip)) drop-shadow(0 3cqw 4cqw rgba(0, 0, 0, .5));
-  will-change: transform;
 }
+/* La carta viva va dentro de Tilt, que la inclina con transform. `pan-y`: el dedo sobre la carta la inclina de costado
+   pero el desplazamiento vertical de la pantalla sigue siendo del navegador (Tilt no llama a preventDefault). */
+.vt-tilt { width: 100%; height: 100%; touch-action: pan-y; transform-style: preserve-3d; }
 .vt-carta[data-rareza='bronce'] {
   --metal-hi: #FCE1C2; --metal-mid: #C6864C; --metal-dark: #5C3212; --metal-lip: #261206;
   --placa: #1B1008; --placa-2: #2A190C; --texto: #FFF7ED; --texto-sub: #DBC8B2; --acento: #F7C997;
@@ -63,8 +66,7 @@
 }
 .vt-carta[data-rareza='sin-medir'] .vt-bisel-ext { stroke-dasharray: 16 8; }
 
-/* El material vivo de cada calidad (gamificación visual, SPEC §1–§2). Por ahora son sólo variables: nadie las lee
-   hasta la TASK-02, así ninguna carta cambia de aspecto. `--px`/`--py` (0–100 %) y `--pointer-from-center` (0–1)
+/* El material vivo de cada calidad (gamificación visual, SPEC §1–§2). `--px`/`--py` (0–100 %) y `--pointer-from-center` (0–1)
    son el puntero sobre la carta; `--tilt-x/y`, los grados de inclinación. Los valores de acá son los de reposo:
    una carta sin `vivo` (miniaturas, Inicio) se queda en ellos. `isolation` encierra las mezclas (color-dodge,
    overlay…) dentro de la carta: sin esto, el acabado se mezclaría con el escenario de atrás.
@@ -128,6 +130,116 @@
   --acabado-mezcla-1: color-dodge;
   --acabado-mezcla-2: color-burn;
 }
+
+/* ---------- Acabado por calidad ---------- */
+
+/* Tres capas como mucho, recortadas con el escudo y debajo del HUD: la textura (mezcla 2), el reflejo que sigue al
+   puntero (mezcla 1) y una capa propia de cada calidad. Lo que se mueve con el puntero va por transform: las capas son
+   más grandes que la carta (inset negativo) para que el corrimiento nunca deje ver un borde. En reposo (sin `vivo`,
+   o con movimiento reducido) las variables quedan en 50 %: el material se ve, quieto. La división no cambia el
+   material: ya está en los rombos del bisel y en los reflectores. */
+.vt-acabado { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vt-acabado > * { position: absolute; inset: -12%; pointer-events: none; }
+.vt-acabado-textura {
+  background: var(--acabado-textura);
+  mix-blend-mode: var(--acabado-mezcla-2);
+  transform: translate(calc((var(--px) - 50%) * .06), calc((var(--py) - 50%) * .06));
+}
+.vt-acabado-reflejo {
+  mix-blend-mode: var(--acabado-mezcla-1);
+  opacity: calc(.7 + var(--pointer-from-center) * .3);
+  transform: translate(calc((var(--px) - 50%) * .3), calc((var(--py) - 50%) * .3));
+}
+.vt-acabado-extra { display: none; }
+/* Sin medir no tiene material: es la carta a la espera de sus números. */
+.vt-carta[data-rareza='sin-medir'] .vt-acabado { display: none; }
+
+/* Bronce: grano mate y un reflejo diagonal que sigue al puntero. Nada más: es el escalón de entrada. */
+.vt-carta[data-rareza='bronce'] .vt-acabado-reflejo {
+  background: linear-gradient(125deg, transparent 30%, var(--acabado-brillo) 48%, transparent 64%);
+}
+
+/* Plata: metal cepillado, un gradiente ancho que sigue al puntero y, en la carta viva, un barrido cada 6 s. */
+.vt-carta[data-rareza='plata'] .vt-acabado-reflejo {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 40%, rgba(220, 232, 248, .22), transparent 70%),
+    linear-gradient(105deg, transparent 22%, var(--acabado-brillo) 50%, transparent 78%);
+  opacity: calc(.45 + var(--pointer-from-center) * .3);
+}
+.vt-carta[data-rareza='plata'] .vt-acabado-extra {
+  display: block;
+  inset: 0;
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .28) 50%, transparent 60%);
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vt-carta[data-vivo]:not([data-reducido])[data-rareza='plata'] .vt-acabado-extra { animation: vt-barrido 6s var(--ease-salida, ease-out) infinite; }
+}
+/* Cruza en el primer 30 % y el resto del ciclo queda afuera, quieto: un destello de vez en cuando, no un vaivén. */
+@keyframes vt-barrido { from { transform: translateX(-100%); } 30%, to { transform: translateX(100%); } }
+
+/* Oro: dos tramas de destellos cálidos que se corren en sentidos opuestos según el puntero. */
+.vt-carta[data-rareza='oro'] .vt-acabado-reflejo {
+  background: radial-gradient(circle at 50% 45%, var(--acabado-brillo), transparent 46%);
+}
+.vt-carta[data-rareza='oro'] .vt-acabado-extra {
+  display: block;
+  mix-blend-mode: overlay;
+  background: radial-gradient(circle, rgba(255, 226, 140, .5) 0 .3cqw, transparent .45cqw) 3.5cqw 3.5cqw / 7cqw 7cqw;
+  transform: translate(calc((var(--px) - 50%) * -.08), calc((var(--py) - 50%) * -.08));
+}
+
+/* Edición Club: bandas diagonales del color del club con negro y una segunda diagonal opuesta con grano. */
+.vt-carta[data-rareza='club'] .vt-acabado-reflejo {
+  background: radial-gradient(circle at 50% 42%, var(--acabado-brillo), transparent 50%);
+  opacity: calc(.5 + var(--pointer-from-center) * .3);
+}
+.vt-carta[data-rareza='club'] .vt-acabado-extra {
+  display: block;
+  mix-blend-mode: color-dodge;
+  background:
+    repeating-radial-gradient(circle at 70% 30%, rgba(255, 255, 255, .04) 0 .25cqw, transparent .25cqw .8cqw),
+    repeating-linear-gradient(45deg, transparent 0 5cqw, rgba(255, 255, 255, .07) 5cqw 6cqw);
+  transform: translate(calc((var(--px) - 50%) * -.08), calc((var(--py) - 50%) * .08));
+}
+
+/* Leyenda: polvo y líneas de cancha con paralaje, un arcoíris que sigue al puntero y, en la carta viva, el borde
+   cónico que gira. El borde es una capa cuadrada que rota (transform) dentro de un marco enmascarado: lo que gira
+   nunca repinta un gradiente. */
+.vt-carta[data-rareza='leyenda'] .vt-acabado-textura {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .16) 0 .2cqw, transparent .35cqw) 0 0 / 5cqw 5cqw,
+    var(--acabado-textura);
+}
+.vt-carta[data-rareza='leyenda'] .vt-acabado-reflejo {
+  background: linear-gradient(115deg, transparent 18%, rgba(255, 110, 190, .2) 32%, rgba(110, 200, 255, .22) 44%, rgba(255, 236, 120, .2) 56%, rgba(120, 255, 190, .2) 68%, transparent 82%);
+}
+.vt-carta[data-rareza='leyenda'] .vt-acabado-extra {
+  display: block;
+  inset: 0;
+  padding: 2.4cqw;
+  mix-blend-mode: color-dodge;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.vt-carta[data-rareza='leyenda'] .vt-acabado-extra::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(rgba(255, 110, 190, .55), rgba(110, 200, 255, .55), rgba(255, 236, 120, .55), rgba(120, 255, 190, .55), rgba(255, 110, 190, .55));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vt-carta[data-vivo]:not([data-reducido])[data-rareza='leyenda'] .vt-acabado-extra::before { animation: vt-giro-del-borde 8s linear infinite; }
+}
+@keyframes vt-giro-del-borde { to { transform: rotate(1turn); } }
+
+/* La carta que no se ve no anima. Con movimiento reducido nada se mueve: los bucles sólo existen con `no-preference`
+   (el del sistema) y sin `data-reducido` (el forzado por MotionConfig en el sandbox). Van en el mismo selector y no en
+   una regla de `animation: none` aparte, que perdería en especificidad. */
+.vt-carta[data-pausa] .vt-acabado *,
+.vt-carta[data-pausa] .vt-acabado *::before { animation-play-state: paused; }
 
 .vt-acento { color: var(--acento); }
 .vt-texto { color: var(--texto); text-shadow: 0 .6cqw 0 rgba(0, 0, 0, .7); }
@@ -216,11 +328,13 @@
   filter: drop-shadow(0 0 2.4cqw color-mix(in srgb, var(--ed) 75%, transparent)) drop-shadow(0 3cqw 4cqw rgba(0, 0, 0, .5));
 }
 
-/* 5 · El reflejo: una franja diagonal fija (no se mueve con el puntero, sólo la carta se inclina). */
-.vt-capa-de-brillo { position: absolute; inset: 0; pointer-events: none; }
+/* 5 · El reflejo: una franja diagonal que se corre al revés del puntero, como la luz sobre una carta de verdad. En
+   reposo queda donde estuvo siempre. Es más grande que la carta para que el corrimiento no deje ver un borde. */
+.vt-capa-de-brillo { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .vt-brillo {
   position: absolute;
-  inset: 0;
+  inset: -15%;
+  transform: translate(calc((var(--px) - 50%) * -.2), calc((var(--py) - 50%) * -.2));
   background: linear-gradient(115deg, rgba(255, 255, 255, .3) 0%, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .12) 100%);
 }
 .vt-carta[data-rareza='club'] .vt-brillo { opacity: .7; }

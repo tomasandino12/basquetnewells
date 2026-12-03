@@ -122,6 +122,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                               foto={fotoUrl}
                               edicion={datos.actual.edicion}
                               subiendo={subiendo}
+                              vivo
                               className="h-full"
                             />
                           }

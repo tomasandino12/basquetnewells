@@ -7,7 +7,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | Task | Estado | Commit |
 |---|---|---|
 | 01 Setup + tokens + sandbox | hecha (03/12) | ver `git log --grep=sandbox` |
-| 02 Tilt + acabados por calidad | pendiente | |
+| 02 Tilt + acabados por calidad | hecha (03/12) | ver `git log --grep=tilt` |
 | 03 Capa de mérito «Mano Caliente» | pendiente | |
 | 04 Migración 0077 + repos | pendiente | |
 | 05 Giro 3D + dorso | pendiente | |
@@ -53,7 +53,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 **Tests:** `csp.test.js` › «/app permite workers blob: para el confetti»; si la prueba de rutas del menú se queja de `/dev/vitrina`, excluirla ahí por ser sólo de DEV, con comentario.
 **Commit:** `chore(vitrina): dependencias de efectos, tokens de acabado y sandbox de desarrollo`
 
-### [ ] TASK-02 · Tilt 3D y acabados por calidad (SPEC §1, §2 tabla)
+### [x] TASK-02 · Tilt 3D y acabados por calidad (SPEC §1, §2 tabla)
+> **Nota:** el tilt de `motion` se sacó del todo (sin `vivo` no hay listeners) y la carta lee `useReducedMotionConfig`, espejado en `data-reducido`; los bucles van bajo `@media (prefers-reduced-motion: no-preference)` y `:not([data-reducido])`, porque una regla aparte de `animation: none` pierde en especificidad. Prender o apagar `vivo` remonta el `<article>` (cambia el envoltorio Tilt), y el pulso de los reflectores no frena con el reducido forzado del sandbox (sólo con el del sistema).
 **Objetivo:** que cada calidad tenga su material vivo en la carta principal.
 **Archivos:**
 - `web/src/vitrina/CartaDeJugador.tsx`:
