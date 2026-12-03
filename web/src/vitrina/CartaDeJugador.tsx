@@ -115,6 +115,14 @@ type Props = {
   vivo?: boolean;
   /** Un mérito activo: suma su trama, el pulso del borde (sólo en la carta viva) y el sello sobre su stat. */
   merito?: Merito | null;
+  /**
+   * El dorso (`DorsoDeCarta`). Con él, la carta tiene dos caras y gira 180° con `girada`; sin él, es una sola cara,
+   * como siempre. La cara que no se ve queda `inert`: ni el foco ni el lector de pantalla llegan a ella.
+   */
+  dorso?: ReactNode;
+  girada?: boolean;
+  /** Tocar la carta viva la da vuelta. El teclado usa el botón «Dar vuelta» de la pantalla, que dice si está girada. */
+  alGirar?: () => void;
   className?: string;
 };
 
@@ -128,7 +136,7 @@ type Props = {
  * división (Plata II) salen sólo del OVR: no hay un campo aparte que pueda desfasarse. Cuando el OVR cruza a
  * otra división, la carta destella una vez.
  */
-export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, className }: Props) {
+export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, dorso, girada = false, alGirar, className }: Props) {
   // El de MotionConfig y no el del sistema: así el sandbox puede forzar el movimiento reducido.
   const reducido = useReducedMotionConfig() ?? false;
   const animada = vivo && !reducido;
@@ -167,177 +175,213 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
   const marcas = marcasDeDivision(escalon?.division ?? null);
   const hazana = merito ? MERITOS[merito] : null;
 
-  return (
-    <div
-      className={cn('vt-marco', className)}
-      style={{ aspectRatio: `${CARTA_EN_LIENZO.ancho} / ${CARTA_EN_LIENZO.alto}` }}
-      onTouchCancel={animada ? alCancelarToque : undefined}
-    >
-      <Inclinacion activa={animada} tilt={tilt} carta={carta}>
-        <article
-          ref={carta}
-          aria-label={`Carta de ${jugador.nombre}`}
-          data-rareza={escalon?.calidad ?? 'sin-medir'}
-          data-division={escalon?.division ?? undefined}
-          data-edicion={edicion ?? undefined}
-          data-fondo={arte.id}
-          data-vivo={vivo || undefined}
-          data-reducido={reducido || undefined}
-          data-merito={merito ?? undefined}
-          className="vt-carta"
-        >
-          {/* El recorte del escudo, en coordenadas normalizadas: lo comparten las capas de adentro y el brillo. */}
-          <svg width="0" height="0" aria-hidden className="pointer-events-none absolute">
-            <defs>
-              <clipPath id={`${id}-recorte`} clipPathUnits="objectBoundingBox">
-                <path d={RECORTE_DEL_ESCUDO} />
-              </clipPath>
-            </defs>
-          </svg>
+  const frente = (
+    <Inclinacion activa={animada} tilt={tilt} carta={carta}>
+      <article
+        ref={carta}
+        aria-label={`Carta de ${jugador.nombre}`}
+        data-rareza={escalon?.calidad ?? 'sin-medir'}
+        data-division={escalon?.division ?? undefined}
+        data-edicion={edicion ?? undefined}
+        data-fondo={arte.id}
+        data-vivo={vivo || undefined}
+        data-reducido={reducido || undefined}
+        data-merito={merito ?? undefined}
+        className="vt-carta"
+      >
+        {/* El recorte del escudo, en coordenadas normalizadas: lo comparten las capas de adentro y el brillo. */}
+        <svg width="0" height="0" aria-hidden className="pointer-events-none absolute">
+          <defs>
+            <clipPath id={`${id}-recorte`} clipPathUnits="objectBoundingBox">
+              <path d={RECORTE_DEL_ESCUDO} />
+            </clipPath>
+          </defs>
+        </svg>
 
-          <div className="vt-escudo" style={{ clipPath: recorte }}>
-            {/* 1 · Fondo: el degradado, la trama nítida y el fundido hacia la placa de abajo. */}
-            <div aria-hidden data-fondo-de-carta={arte.id} className="vt-arte" style={{ background: degradadoDeFondo(arte) }}>
-              <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
-                {arte.formas.map((forma, i) => createElement(forma.tipo, { key: i, ...forma.atributos }))}
-              </svg>
-              <div className="vt-arte-fundido" />
-            </div>
+        <div className="vt-escudo" style={{ clipPath: recorte }}>
+          {/* 1 · Fondo: el degradado, la trama nítida y el fundido hacia la placa de abajo. */}
+          <div aria-hidden data-fondo-de-carta={arte.id} className="vt-arte" style={{ background: degradadoDeFondo(arte) }}>
+            <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
+              {arte.formas.map((forma, i) => createElement(forma.tipo, { key: i, ...forma.atributos }))}
+            </svg>
+            <div className="vt-arte-fundido" />
+          </div>
 
-            {/* 2 · Foto del jugador o, sin foto, el monograma con sus iniciales. */}
-            <div data-zona="foto" className="absolute flex items-center justify-center" style={ubicar(FOTO_EN_CARTA)}>
-              {foto ? (
-                <img src={foto} alt="" data-foto draggable={false} decoding="async" referrerPolicy="no-referrer" className="vt-foto" />
-              ) : (
-                <div data-monograma className="relative grid aspect-square w-[62%] place-items-center">
-                  <svg aria-hidden viewBox="0 0 180 180" fill="none" className="absolute inset-0 size-full">
-                    <polygon points="90,8 160,48 160,132 90,172 20,132 20,48" className="vt-monograma-fondo" strokeWidth={2.5} />
-                    <polygon points="90,18 150,53 150,127 90,162 30,127 30,53" fill="none" stroke="#fff" strokeOpacity={0.24} strokeWidth={1} />
-                  </svg>
-                  <span aria-hidden className="vt-monograma relative font-titulo text-[18cqw] leading-none font-bold tracking-[.04em]">{iniciales(jugador.nombre)}</span>
-                </div>
-              )}
-            </div>
-
-            {/* 2½ · El acabado de la calidad: textura, reflejo que sigue al puntero y una capa propia de cada calidad
-                (el barrido de Plata, los destellos opuestos del Oro…). Va debajo del HUD, así nombre, OVR y stats no se
-                mezclan con él. Las recetas están en vitrina.css. */}
-            <div aria-hidden data-acabado className="vt-acabado">
-              <div className="vt-acabado-textura" />
-              <div className="vt-acabado-reflejo" />
-              <div className="vt-acabado-extra" />
-            </div>
-
-            {/* 2¾ · El mérito: una trama cruzada que se ve sobre cualquier material, también debajo del HUD. No cambia
-                el material: un Bronce con mérito sigue siendo Bronce. */}
-            {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
-
-            {/* 3 · HUD: etiqueta de edición, OVR, escudo del club, nombre, y la placa de stats. */}
-            {edicion && (
-              <p data-etiqueta-de-edicion className="vt-etiqueta absolute left-1/2 -translate-x-1/2 rounded-[1.2cqw] px-[3cqw] py-[.8cqw] font-titulo text-[3.8cqw] leading-none font-bold tracking-[.14em] whitespace-nowrap uppercase" style={{ top: '4.2%' }}>
-                {NOMBRE_DE_EDICION[edicion]}
-              </p>
-            )}
-
-            <div data-zona="ovr" className="vt-riel absolute flex flex-col items-center text-center" style={ubicar(OVR_EN_CARTA)}>
-              <div role="group" aria-label={ovr === null ? 'OVR sin medir' : `OVR ${ovr}`} className="flex flex-col items-center">
-                {ovr === null ? (
-                  <span aria-hidden className="vt-ovr font-mono text-[13cqw] leading-none font-semibold tabular-nums">—</span>
-                ) : (
-                  <span className="vt-ovr font-mono text-[15cqw] leading-none font-semibold tabular-nums">{ovr}</span>
-                )}
-                <span aria-hidden className="vt-acento font-titulo text-[3.8cqw] leading-none font-bold tracking-[.22em] uppercase">OVR</span>
+          {/* 2 · Foto del jugador o, sin foto, el monograma con sus iniciales. */}
+          <div data-zona="foto" className="absolute flex items-center justify-center" style={ubicar(FOTO_EN_CARTA)}>
+            {foto ? (
+              <img src={foto} alt="" data-foto draggable={false} decoding="async" referrerPolicy="no-referrer" className="vt-foto" />
+            ) : (
+              <div data-monograma className="relative grid aspect-square w-[62%] place-items-center">
+                <svg aria-hidden viewBox="0 0 180 180" fill="none" className="absolute inset-0 size-full">
+                  <polygon points="90,8 160,48 160,132 90,172 20,132 20,48" className="vt-monograma-fondo" strokeWidth={2.5} />
+                  <polygon points="90,18 150,53 150,127 90,162 30,127 30,53" fill="none" stroke="#fff" strokeOpacity={0.24} strokeWidth={1} />
+                </svg>
+                <span aria-hidden className="vt-monograma relative font-titulo text-[18cqw] leading-none font-bold tracking-[.04em]">{iniciales(jugador.nombre)}</span>
               </div>
-              <i aria-hidden className="vt-hilo my-[1.2cqw] h-[.5cqw] w-[10cqw]" />
-              <span className="vt-texto w-full truncate font-titulo text-[4cqw] leading-none font-bold tracking-[.08em] uppercase">{jugador.posicion}</span>
-              <i aria-hidden className="my-[1.2cqw] h-px w-[7cqw] bg-white/30" />
-              <span className="vt-acento w-full truncate font-titulo text-[3.4cqw] leading-none font-semibold tracking-[.1em] uppercase">
-                {escalon ? nombreDeEscalon(escalon) : 'Sin medir'}
-              </span>
-            </div>
-
-            <div aria-hidden className="vt-escudo-del-club absolute flex items-center justify-center" style={{ right: '6%', top: '9.5%', width: '14%', aspectRatio: '1' }}>
-              {escudo && <img src={escudo} alt="" draggable={false} decoding="async" className="size-[78%] object-contain" />}
-            </div>
-
-            <p className="vt-texto absolute truncate text-center font-titulo text-[8.2cqw] leading-none font-bold tracking-[.07em] uppercase" style={{ left: '8%', width: '84%', top: '56%' }}>
-              {jugador.nombre}
-            </p>
-            {jugador.arquetipo && (
-              <p className="vt-cinta absolute left-1/2 max-w-[84%] -translate-x-1/2 truncate px-[4cqw] py-[1cqw] text-center font-titulo text-[3.6cqw] leading-none font-bold tracking-[.2em] uppercase" style={{ top: '63%' }}>
-                <span className="vt-acento">{jugador.arquetipo}</span>
-              </p>
             )}
-
-            <dl data-placa-de-stats data-zona="stats" className="vt-placa absolute m-0 grid grid-cols-2 grid-rows-3 content-center gap-x-[3cqw]" style={ubicar(STATS_EN_CARTA)}>
-              {ORDEN_DE_STATS.map((a) => {
-                const valor = jugador.atributos[a];
-                return (
-                  <div key={a} data-stat={a} className="vt-stat relative flex flex-row-reverse items-center justify-center gap-[2cqw]" data-maximo={valor !== null && valor === maximo ? '' : undefined}>
-                    <dt className="vt-texto-sub flex items-center gap-[.8cqw] font-titulo text-[4.4cqw] leading-none font-bold tracking-[.14em] uppercase">
-                      <span aria-hidden>{a}</span>
-                      <span className="sr-only">{NOMBRE_DE_ATRIBUTO[a]}</span>
-                      {VALIDADOS_POR_EL_PROFE.includes(a) && (
-                        <BadgeCheck role="img" aria-label="Validado por el profe" className="vt-acento size-[4cqw] shrink-0" strokeWidth={2.5} />
-                      )}
-                      {/* El sello va junto a la sigla y no sobre el número: el valor se sigue leyendo entero. */}
-                      {hazana?.stat === a && (
-                        <span data-sello-de-merito className="vt-sello">
-                          <Flame role="img" aria-label={`${hazana.nombre}: ${hazana.detalle}`} className="size-[3.4cqw]" strokeWidth={2.75} />
-                        </span>
-                      )}
-                    </dt>
-                    <dd className="vt-stat-valor m-0 min-w-[2ch] text-right font-mono text-[9cqw] leading-none font-semibold tabular-nums">
-                      {valor ?? (
-                        <>
-                          <span aria-hidden>—</span>
-                          <span className="sr-only">sin medir</span>
-                        </>
-                      )}
-                    </dd>
-                    {subiendo?.stat === a && <SubidaDeStat cuanto={subiendo.cuanto} ms={msDeSubida} />}
-                  </div>
-                );
-              })}
-            </dl>
           </div>
 
-          {/* 4 · Bisel: el doble borde metálico de la calidad, sus adornos y las marcas de la división. */}
-          <svg data-bisel viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} fill="none" aria-hidden className="vt-bisel">
-            <defs>
-              <linearGradient id={`${id}-ext`} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" style={{ stopColor: 'var(--metal-hi)' }} />
-                <stop offset="28%" style={{ stopColor: 'var(--metal-mid)' }} />
-                <stop offset="52%" style={{ stopColor: 'var(--metal-hi)' }} />
-                <stop offset="78%" style={{ stopColor: 'var(--metal-dark)' }} />
-                <stop offset="100%" style={{ stopColor: 'var(--metal-mid)' }} />
-              </linearGradient>
-              <linearGradient id={`${id}-int`} x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" style={{ stopColor: 'var(--metal-hi)', stopOpacity: 0.95 }} />
-                <stop offset="50%" style={{ stopColor: 'var(--metal-mid)', stopOpacity: 0.45 }} />
-                <stop offset="100%" style={{ stopColor: 'var(--metal-hi)', stopOpacity: 0.88 }} />
-              </linearGradient>
-            </defs>
-            <path d={BISEL_EXTERIOR} className="vt-bisel-ext" stroke={`url(#${id}-ext)`} strokeWidth={6.5} strokeLinejoin="miter" />
-            <path d={BISEL_CANAL} stroke="#070608" strokeWidth={2.4} />
-            <path d={BISEL_INTERIOR} stroke={`url(#${id}-int)`} strokeWidth={1.4} />
-            {edicion && <path d={BISEL_INTERIOR} data-bisel-de-edicion className="vt-bisel-ed" strokeWidth={3.2} />}
-            {hazana && <path d={BISEL_INTERIOR} data-borde-de-merito className="vt-merito-borde" strokeWidth={2.2} />}
-            {ADORNOS_DEL_BISEL.map((a) => (
-              <path key={a.d} d={a.d} strokeWidth={a.ancho} opacity={a.opacidad} strokeLinecap="square" style={{ stroke: a.fuerte ? 'var(--metal-hi)' : 'var(--metal-mid)' }} />
-            ))}
-            {marcas.map((puntos) => (
-              <polygon key={puntos} points={puntos} data-marca-de-division strokeWidth={0.9} style={{ fill: 'var(--metal-hi)', stroke: 'var(--metal-lip)' }} />
-            ))}
-          </svg>
-
-          {/* 5 · Brillo: el reflejo fijo y, al cambiar de división, el destello. Con la forma del escudo. */}
-          <div aria-hidden className="vt-capa-de-brillo" style={{ clipPath: recorte }}>
-            <div className="vt-brillo" />
-            {destellos > 0 && <div key={destellos} data-destello className="vt-destello" />}
+          {/* 2½ · El acabado de la calidad: textura, reflejo que sigue al puntero y una capa propia de cada calidad
+              (el barrido de Plata, los destellos opuestos del Oro…). Va debajo del HUD, así nombre, OVR y stats no se
+              mezclan con él. Las recetas están en vitrina.css. */}
+          <div aria-hidden data-acabado className="vt-acabado">
+            <div className="vt-acabado-textura" />
+            <div className="vt-acabado-reflejo" />
+            <div className="vt-acabado-extra" />
           </div>
-        </article>
-      </Inclinacion>
+
+          {/* 2¾ · El mérito: una trama cruzada que se ve sobre cualquier material, también debajo del HUD. No cambia
+              el material: un Bronce con mérito sigue siendo Bronce. */}
+          {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
+
+          {/* 3 · HUD: etiqueta de edición, OVR, escudo del club, nombre, y la placa de stats. */}
+          {edicion && (
+            <p data-etiqueta-de-edicion className="vt-etiqueta absolute left-1/2 -translate-x-1/2 rounded-[1.2cqw] px-[3cqw] py-[.8cqw] font-titulo text-[3.8cqw] leading-none font-bold tracking-[.14em] whitespace-nowrap uppercase" style={{ top: '4.2%' }}>
+              {NOMBRE_DE_EDICION[edicion]}
+            </p>
+          )}
+
+          <div data-zona="ovr" className="vt-riel absolute flex flex-col items-center text-center" style={ubicar(OVR_EN_CARTA)}>
+            <div role="group" aria-label={ovr === null ? 'OVR sin medir' : `OVR ${ovr}`} className="flex flex-col items-center">
+              {ovr === null ? (
+                <span aria-hidden className="vt-ovr font-mono text-[13cqw] leading-none font-semibold tabular-nums">—</span>
+              ) : (
+                <span className="vt-ovr font-mono text-[15cqw] leading-none font-semibold tabular-nums">{ovr}</span>
+              )}
+              <span aria-hidden className="vt-acento font-titulo text-[3.8cqw] leading-none font-bold tracking-[.22em] uppercase">OVR</span>
+            </div>
+            <i aria-hidden className="vt-hilo my-[1.2cqw] h-[.5cqw] w-[10cqw]" />
+            <span className="vt-texto w-full truncate font-titulo text-[4cqw] leading-none font-bold tracking-[.08em] uppercase">{jugador.posicion}</span>
+            <i aria-hidden className="my-[1.2cqw] h-px w-[7cqw] bg-white/30" />
+            <span className="vt-acento w-full truncate font-titulo text-[3.4cqw] leading-none font-semibold tracking-[.1em] uppercase">
+              {escalon ? nombreDeEscalon(escalon) : 'Sin medir'}
+            </span>
+          </div>
+
+          <div aria-hidden className="vt-escudo-del-club absolute flex items-center justify-center" style={{ right: '6%', top: '9.5%', width: '14%', aspectRatio: '1' }}>
+            {escudo && <img src={escudo} alt="" draggable={false} decoding="async" className="size-[78%] object-contain" />}
+          </div>
+
+          <p className="vt-texto absolute truncate text-center font-titulo text-[8.2cqw] leading-none font-bold tracking-[.07em] uppercase" style={{ left: '8%', width: '84%', top: '56%' }}>
+            {jugador.nombre}
+          </p>
+          {jugador.arquetipo && (
+            <p className="vt-cinta absolute left-1/2 max-w-[84%] -translate-x-1/2 truncate px-[4cqw] py-[1cqw] text-center font-titulo text-[3.6cqw] leading-none font-bold tracking-[.2em] uppercase" style={{ top: '63%' }}>
+              <span className="vt-acento">{jugador.arquetipo}</span>
+            </p>
+          )}
+
+          <dl data-placa-de-stats data-zona="stats" className="vt-placa absolute m-0 grid grid-cols-2 grid-rows-3 content-center gap-x-[3cqw]" style={ubicar(STATS_EN_CARTA)}>
+            {ORDEN_DE_STATS.map((a) => {
+              const valor = jugador.atributos[a];
+              return (
+                <div key={a} data-stat={a} className="vt-stat relative flex flex-row-reverse items-center justify-center gap-[2cqw]" data-maximo={valor !== null && valor === maximo ? '' : undefined}>
+                  <dt className="vt-texto-sub flex items-center gap-[.8cqw] font-titulo text-[4.4cqw] leading-none font-bold tracking-[.14em] uppercase">
+                    <span aria-hidden>{a}</span>
+                    <span className="sr-only">{NOMBRE_DE_ATRIBUTO[a]}</span>
+                    {VALIDADOS_POR_EL_PROFE.includes(a) && (
+                      <BadgeCheck role="img" aria-label="Validado por el profe" className="vt-acento size-[4cqw] shrink-0" strokeWidth={2.5} />
+                    )}
+                    {/* El sello va junto a la sigla y no sobre el número: el valor se sigue leyendo entero. */}
+                    {hazana?.stat === a && (
+                      <span data-sello-de-merito className="vt-sello">
+                        <Flame role="img" aria-label={`${hazana.nombre}: ${hazana.detalle}`} className="size-[3.4cqw]" strokeWidth={2.75} />
+                      </span>
+                    )}
+                  </dt>
+                  <dd className="vt-stat-valor m-0 min-w-[2ch] text-right font-mono text-[9cqw] leading-none font-semibold tabular-nums">
+                    {valor ?? (
+                      <>
+                        <span aria-hidden>—</span>
+                        <span className="sr-only">sin medir</span>
+                      </>
+                    )}
+                  </dd>
+                  {subiendo?.stat === a && <SubidaDeStat cuanto={subiendo.cuanto} ms={msDeSubida} />}
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+
+        {/* 4 · Bisel: el doble borde metálico de la calidad, sus adornos y las marcas de la división. */}
+        <svg data-bisel viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} fill="none" aria-hidden className="vt-bisel">
+          <defs>
+            <linearGradient id={`${id}-ext`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style={{ stopColor: 'var(--metal-hi)' }} />
+              <stop offset="28%" style={{ stopColor: 'var(--metal-mid)' }} />
+              <stop offset="52%" style={{ stopColor: 'var(--metal-hi)' }} />
+              <stop offset="78%" style={{ stopColor: 'var(--metal-dark)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--metal-mid)' }} />
+            </linearGradient>
+            <linearGradient id={`${id}-int`} x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style={{ stopColor: 'var(--metal-hi)', stopOpacity: 0.95 }} />
+              <stop offset="50%" style={{ stopColor: 'var(--metal-mid)', stopOpacity: 0.45 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--metal-hi)', stopOpacity: 0.88 }} />
+            </linearGradient>
+          </defs>
+          <path d={BISEL_EXTERIOR} className="vt-bisel-ext" stroke={`url(#${id}-ext)`} strokeWidth={6.5} strokeLinejoin="miter" />
+          <path d={BISEL_CANAL} stroke="#070608" strokeWidth={2.4} />
+          <path d={BISEL_INTERIOR} stroke={`url(#${id}-int)`} strokeWidth={1.4} />
+          {edicion && <path d={BISEL_INTERIOR} data-bisel-de-edicion className="vt-bisel-ed" strokeWidth={3.2} />}
+          {hazana && <path d={BISEL_INTERIOR} data-borde-de-merito className="vt-merito-borde" strokeWidth={2.2} />}
+          {ADORNOS_DEL_BISEL.map((a) => (
+            <path key={a.d} d={a.d} strokeWidth={a.ancho} opacity={a.opacidad} strokeLinecap="square" style={{ stroke: a.fuerte ? 'var(--metal-hi)' : 'var(--metal-mid)' }} />
+          ))}
+          {marcas.map((puntos) => (
+            <polygon key={puntos} points={puntos} data-marca-de-division strokeWidth={0.9} style={{ fill: 'var(--metal-hi)', stroke: 'var(--metal-lip)' }} />
+          ))}
+        </svg>
+
+        {/* 5 · Brillo: el reflejo fijo y, al cambiar de división, el destello. Con la forma del escudo. */}
+        <div aria-hidden className="vt-capa-de-brillo" style={{ clipPath: recorte }}>
+          <div className="vt-brillo" />
+          {destellos > 0 && <div key={destellos} data-destello className="vt-destello" />}
+        </div>
+      </article>
+    </Inclinacion>
+  );
+
+  const marco = {
+    style: { aspectRatio: `${CARTA_EN_LIENZO.ancho} / ${CARTA_EN_LIENZO.alto}` },
+    onTouchCancel: animada ? alCancelarToque : undefined,
+  };
+  if (dorso === undefined) {
+    return (
+      <div className={cn('vt-marco', className)} {...marco}>
+        {frente}
+      </div>
+    );
+  }
+
+  // Las dos caras comparten el lugar y gira el conjunto (`.vt-giro`); con movimiento reducido no gira: se funden.
+  // El dorso usa el mismo recorte del escudo (sus defs viven en el frente, que sigue en el documento aunque no se vea).
+  return (
+    <div className={cn('vt-marco vt-marco-con-dorso', className)} {...marco}>
+      <div
+        data-giro
+        data-girada={girada || undefined}
+        data-reducido={reducido || undefined}
+        className={cn('vt-giro', vivo && alGirar && 'cursor-pointer')}
+        onClick={vivo ? alGirar : undefined}
+      >
+        <div data-cara="frente" className="vt-cara vt-cara-frente" inert={girada}>
+          {frente}
+        </div>
+        <div data-cara="dorso" className="vt-cara vt-cara-dorso" inert={!girada}>
+          <div role="group" aria-label={`Dorso de la carta de ${jugador.nombre}`} data-rareza={escalon?.calidad ?? 'sin-medir'} className="vt-carta">
+            <div className="vt-escudo" style={{ clipPath: recorte }}>
+              {dorso}
+            </div>
+            <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} fill="none" aria-hidden className="vt-bisel">
+              <path d={BISEL_EXTERIOR} stroke="var(--metal-mid)" strokeWidth={6.5} strokeLinejoin="miter" />
+              <path d={BISEL_CANAL} stroke="#070608" strokeWidth={2.4} />
+              <path d={BISEL_INTERIOR} stroke="var(--metal-hi)" strokeOpacity={0.7} strokeWidth={1.4} />
+            </svg>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

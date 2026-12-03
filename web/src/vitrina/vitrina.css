@@ -519,3 +519,70 @@
 .vt-luz-pulso { animation: vt-luz-pulso 3.2s ease-in-out infinite; }
 @keyframes vt-luz-pulso { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .vt-luz-pulso { animation: none; } }
+
+/* El giro de la carta (SPEC §2): frente y dorso comparten el lugar y gira el conjunto 180° en Y. Cada cara esconde su
+   espalda (`backface-visibility`), y la que no se ve además es `inert` (CartaDeJugador). Con movimiento reducido
+   (`data-reducido`, que espeja el del sistema y el forzado del sandbox) no gira: las caras se funden. El giro es
+   sólo `transform` y el fundido sólo `opacity`. */
+.vt-marco-con-dorso { --dur-vuelta: 560ms; perspective: 1400px; }
+.vt-giro { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.vt-cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.vt-cara-dorso { transform: rotateY(180deg); }
+.vt-giro[data-girada] { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .vt-giro:not([data-reducido]) { transition: transform var(--dur-vuelta) var(--ease-salida, ease-out); }
+}
+.vt-giro[data-reducido] { transform: none; }
+.vt-giro[data-reducido] .vt-cara { transform: none; backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity var(--dur-2, 200ms) ease-out; }
+.vt-giro[data-reducido]:not([data-girada]) .vt-cara-dorso,
+.vt-giro[data-reducido][data-girada] .vt-cara-frente { opacity: 0; }
+
+/* El dorso: la placa oscura de la calidad, con la letra de la calidad encima (el mismo par que mide fondos.test.ts
+   para la placa del frente). Un filete del metal arriba, como el reverso de una figurita. */
+.vt-dorso {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--metal-mid) 22%, transparent), transparent 18%),
+    linear-gradient(180deg, var(--placa-2), var(--placa));
+}
+.vt-dorso-contenido {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 9%;
+  bottom: 21%;
+  display: flex;
+  flex-direction: column;
+  gap: 3.6cqw;
+  overflow: hidden;
+}
+.vt-dorso-titulo {
+  margin: 0;
+  color: var(--acento);
+  font-family: var(--font-titulo, inherit);
+  font-size: 4.4cqw;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.vt-dorso-chip {
+  padding: 1cqw 2.4cqw;
+  border-radius: 999px;
+  color: var(--texto);
+  font-size: 4.8cqw;
+  line-height: 1.1;
+  background: color-mix(in srgb, var(--metal-dark) 55%, var(--placa));
+  box-shadow: inset 0 0 0 .3cqw color-mix(in srgb, var(--metal-mid) 60%, transparent);
+}
+/* El lugar del sticker, en la punta del escudo. Vacío, un círculo punteado: «acá va algo». */
+.vt-dorso-slot {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  width: 16%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.vt-dorso-slot[data-vacio] { border: .5cqw dashed color-mix(in srgb, var(--metal-mid) 70%, transparent); border-radius: 50%; }

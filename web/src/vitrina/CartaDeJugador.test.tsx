@@ -262,6 +262,44 @@ describe('CartaDeJugador', () => {
     expect(carta.querySelector('[data-capa-de-merito], [data-borde-de-merito], [data-sello-de-merito]')).toBeNull();
   });
 
+  it('la cara oculta queda inert', () => {
+    const dorso = <p>Dorso de prueba</p>;
+    const { rerender } = render(<CartaDeJugador jugador={conOvr(60)} dorso={dorso} />);
+    const cara = (c: string) => document.querySelector(`[data-cara="${c}"]`) as HTMLElement;
+    expect(cara('frente').hasAttribute('inert')).toBe(false);
+    expect(cara('dorso').hasAttribute('inert')).toBe(true);
+    rerender(<CartaDeJugador jugador={conOvr(60)} dorso={dorso} girada />);
+    expect(cara('frente').hasAttribute('inert')).toBe(true);
+    expect(cara('dorso').hasAttribute('inert')).toBe(false);
+    expect(document.querySelector('[data-giro]')!.hasAttribute('data-girada')).toBe(true);
+  });
+
+  it('sin dorso es una sola cara, como siempre', () => {
+    render(<CartaDeJugador jugador={conOvr(60)} vivo />);
+    expect(document.querySelector('[data-giro]')).toBeNull();
+    expect(document.querySelector('[data-cara]')).toBeNull();
+  });
+
+  it('la carta viva gira al tocarla; la estática no', () => {
+    let vueltas = 0;
+    const alGirar = () => vueltas++;
+    const { rerender } = render(<CartaDeJugador jugador={conOvr(60)} dorso={<p>Dorso</p>} alGirar={alGirar} />);
+    fireEvent.click(screen.getByLabelText(/^Carta de /));
+    expect(vueltas).toBe(0);
+    rerender(<CartaDeJugador jugador={conOvr(60)} dorso={<p>Dorso</p>} alGirar={alGirar} vivo />);
+    fireEvent.click(screen.getByLabelText(/^Carta de /));
+    expect(vueltas).toBe(1);
+  });
+
+  it('con movimiento reducido el giro se marca para fundirse', () => {
+    render(
+      <MotionConfig reducedMotion="always">
+        <CartaDeJugador jugador={conOvr(60)} dorso={<p>Dorso</p>} girada vivo />
+      </MotionConfig>,
+    );
+    expect(document.querySelector('[data-giro]')!.hasAttribute('data-reducido')).toBe(true);
+  });
+
   it('cuando el OVR cruza a otra división, el marco destella una vez; con la misma, no', () => {
     const { rerender } = render(<CartaDeJugador jugador={conOvr(58)} />);
     const carta = screen.getByLabelText(/^Carta de /);

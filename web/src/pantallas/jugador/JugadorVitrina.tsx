@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, Flame, HelpCircle } from 'lucide-react';
+import { Award, Flame, HelpCircle, RefreshCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
@@ -10,10 +10,11 @@ import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import { claveDeMiFoto, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
+import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
@@ -87,6 +88,14 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   // la carta se ve igual, sin mérito, y no se avisa nada.
   const progreso = useMiProgreso();
   const merito = manoCaliente(progreso.data?.progreso.tiro).activa ? 'mano-caliente' : null;
+  // El dorso: los hitos se piden la primera vez que la da vuelta. Puntos, racha y medallas son las mismas consultas
+  // que los bloques de abajo (React Query las comparte). Lo que no cargó no se muestra: no se inventa un 0.
+  const [girada, setGirada] = useState(false);
+  const hitos = useMisHitos(girada);
+  const saldo = useMisPuntos().data?.saldo ?? null;
+  const asistencia = useMiAsistencia().data;
+  const racha = asistencia && asistencia.length > 0 ? (vistaDeAsistencia(asistencia, 'ultimos', fechaLocal() as string).racha as number) : null;
+  const reconocimientos = useMisReconocimientos().data ?? [];
   const jugadorDeCarta = {
     nombre: ficha?.nombre ?? 'Jugador',
     // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
@@ -129,11 +138,31 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                               subiendo={subiendo}
                               vivo
                               merito={merito}
+                              dorso={
+                                <DorsoDeCarta
+                                  ovr={calcularOvr(mostradas)}
+                                  racha={racha}
+                                  puntos={saldo}
+                                  reconocimientos={reconocimientos}
+                                  hitos={hitos.data ?? null}
+                                />
+                              }
+                              girada={girada}
+                              alGirar={() => setGirada(!girada)}
                               className="h-full"
                             />
                           }
                         />
                       </div>
+                      <button
+                        type="button"
+                        aria-pressed={girada}
+                        onClick={() => setGirada(!girada)}
+                        className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-sup px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
+                      >
+                        <RefreshCcw aria-hidden className="size-4" />
+                        Dar vuelta
+                      </button>
                       <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
                     </>
                   )

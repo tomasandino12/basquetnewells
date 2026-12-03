@@ -10,7 +10,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 02 Tilt + acabados por calidad | hecha (03/12) | ver `git log --grep=tilt` |
 | 03 Capa de mérito «Mano Caliente» | hecha (03/12) | ver `git log --grep=Mano` |
 | 04 Migración 0077 + repos | hecha (03/12), 0077 en prod y verificada (11/11) | ver `git log --grep=0077` |
-| 05 Giro 3D + dorso | pendiente | |
+| 05 Giro 3D + dorso | hecha (03/12) | ver `git log --grep=giro` |
 | 06 Escenario con slots + Personalizar | pendiente | |
 | 07 Sobre de subida | pendiente | |
 | 08 Ruleta semanal | pendiente | |
@@ -135,7 +135,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(db): colección, escenario, ruleta semanal e hitos de la carta (0077)`
 
-### [ ] TASK-05 · Giro 3D y dorso (SPEC §2 giro)
+### [x] TASK-05 · Giro 3D y dorso (SPEC §2 giro)
+> **Nota:** el estado `girada` es controlado (`girada` + `alGirar`), porque el botón vive en la pantalla; el teclado gira por ese botón (la carta no es foco). Sin `dorso` la carta queda de una sola cara, igual que antes. El dorso toma `sticker` (un `Sticker`) pero hoy va vacío: TASK-06 lo conecta con `escenario.carta`. Con la carta de 216 px (375 px de pantalla) el dorso entra justo: 3 hitos y 2 filas de medallas; más tipos de medalla recortan el final. `useMisHitos(girada)` pide la RPC recién al dar vuelta.
 **Objetivo:** dar vuelta la carta y ver la historia del jugador.
 **Archivos:**
 - Nuevo `web/src/vitrina/DorsoDeCarta.tsx` (resumen, medallas, hitos, slot de sticker).

@@ -139,6 +139,19 @@ export function useMisReconocimientos() {
 }
 
 /**
+ * Los hitos de su carta (`mis_hitos_de_carta`, 0077): la primera semana y cada cambio de escalón. Se piden recién
+ * cuando da vuelta la carta (`habilitada`): el dorso es lo único que los usa. Ya pedidos, quedan en memoria.
+ */
+export function useMisHitos(habilitada = true) {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'hitos'],
+    enabled: habilitada,
+    queryFn: async () => (await cargar()).misHitosDeCarta(),
+  });
+}
+
+/**
  * Marca el repaso de hoy. Resuelve `{ acerto, yaHoy }` (o null si no es un jugador con cuenta o la jugada no
  * es suya): la pantalla muestra si acertó con eso. Al terminar se invalida la lista de repasos, también si
  * falló: un reintento con `yaHoy` pasa por el mismo camino. La carta no se invalida: la actualiza la base una vez por

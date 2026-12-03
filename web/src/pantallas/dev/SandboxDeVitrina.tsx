@@ -1,6 +1,9 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
+import type { HitoDeCarta, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
+import { STICKERS } from '../../vitrina/catalogo';
+import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
@@ -22,6 +25,22 @@ const DESVIOS = [3, -2, 2, -3, 1, -1];
 function atributosDeOvr(ovr: number): Atributos {
   return Object.fromEntries(ATRIBUTOS.map((a, i) => [a, Math.min(99, ovr + (ovr >= 45 ? DESVIOS[i]! : 0))])) as Atributos;
 }
+
+// Los hitos del dorso: un escalón por semana, desde Bronce I hasta el elegido (como si hubiera subido de a uno).
+const hitosHasta = (indice: number): HitoDeCarta[] =>
+  ESCALONES.slice(0, indice + 1).map(({ escalon, ovr }, i) => ({
+    lunes: new Date(Date.UTC(2026, 2, 2 + i * 14)).toISOString().slice(0, 10),
+    ovr,
+    calidad: escalon.calidad,
+    division: escalon.division,
+  }));
+
+const MEDALLAS_DE_PRUEBA: ReconocimientoPropio[] = [
+  { fecha: '2026-11-20', tipo: 'esfuerzo', mensaje: null },
+  { fecha: '2026-11-13', tipo: 'esfuerzo', mensaje: null },
+  { fecha: '2026-11-06', tipo: 'defensa', mensaje: null },
+  { fecha: '2026-10-30', tipo: 'companerismo', mensaje: null },
+];
 
 // Una silueta propia (no es un menor real): alcanza para ver cómo queda la foto entre el fondo y el HUD.
 const FOTO_DE_PRUEBA = `data:image/svg+xml,${encodeURIComponent(
@@ -52,8 +71,8 @@ function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: bo
 }
 
 /**
- * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido y mérito para ver
- * cada combinación sin datos reales. Los controles de las tasks siguientes (giro, escenario, sobre, ruleta)
+ * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido, mérito y giro para ver
+ * cada combinación sin datos reales. Los controles de las tasks siguientes (escenario, sobre, ruleta)
  * ya están, apagados, para que el panel no cambie de forma task a task.
  */
 export function SandboxDeVitrina() {
@@ -65,6 +84,8 @@ export function SandboxDeVitrina() {
   // MotionConfig sólo alcanza a quien lee `useReducedMotionConfig`: las piezas nuevas tienen que leer ese, no el del sistema.
   const [reducido, setReducido] = useState(false);
   const [conMerito, setConMerito] = useState(false);
+  const [girada, setGirada] = useState(false);
+  const [dorsoVacio, setDorsoVacio] = useState(false);
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
   useEffect(() => {
@@ -85,7 +106,27 @@ export function SandboxDeVitrina() {
         <div className="mx-auto w-full max-w-md">
           <EscenarioDeCarta
             reflectores={reflectoresDeEscalon(escalon.calidad, escalon.division)}
-            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} vivo={vivo} merito={conMerito ? 'mano-caliente' : null} className="h-full" />}
+            carta={
+              <CartaDeJugador
+                jugador={jugador}
+                foto={conFoto ? FOTO_DE_PRUEBA : null}
+                vivo={vivo}
+                merito={conMerito ? 'mano-caliente' : null}
+                dorso={
+                  <DorsoDeCarta
+                    ovr={ovr}
+                    racha={dorsoVacio ? null : 4}
+                    puntos={dorsoVacio ? null : 120}
+                    reconocimientos={dorsoVacio ? [] : MEDALLAS_DE_PRUEBA}
+                    hitos={dorsoVacio ? [] : hitosHasta(indice)}
+                    sticker={dorsoVacio ? null : STICKERS[0]}
+                  />
+                }
+                girada={girada}
+                alGirar={() => setGirada(!girada)}
+                className="h-full"
+              />
+            }
           />
         </div>
 
@@ -115,7 +156,8 @@ export function SandboxDeVitrina() {
             <Casilla etiqueta="Forzar movimiento reducido" activo={reducido} alCambiar={setReducido} />
             <hr className="border-linea" />
             <Casilla etiqueta="Mérito «Mano Caliente»" activo={conMerito} alCambiar={setConMerito} />
-            <Pendiente>Dar vuelta</Pendiente>
+            <Casilla etiqueta="Dar vuelta" activo={girada} alCambiar={setGirada} />
+            <Casilla etiqueta="Dorso vacío (sin hitos ni medallas)" activo={dorsoVacio} alCambiar={setDorsoVacio} />
             <Pendiente>Fondo y slots del escenario</Pendiente>
             <Pendiente>Abrir sobre de A → B</Pendiente>
             <Pendiente>Girar → gajo N</Pendiente>
