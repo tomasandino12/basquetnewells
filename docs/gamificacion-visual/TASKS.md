@@ -1,0 +1,251 @@
+# Gamificación visual: TASKS
+
+Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** la sección de la spec que nombra la task, hacerla, verificar, commitear y `/clear`.
+
+## Estado
+
+| Task | Estado | Commit |
+|---|---|---|
+| 01 Setup + tokens + sandbox | pendiente | |
+| 02 Tilt + acabados por calidad | pendiente | |
+| 03 Capa de mérito «Mano Caliente» | pendiente | |
+| 04 Migración 0077 + repos | pendiente | |
+| 05 Giro 3D + dorso | pendiente | |
+| 06 Escenario con slots + Personalizar | pendiente | |
+| 07 Sobre de subida | pendiente | |
+| 08 Ruleta semanal | pendiente | |
+| 09 Créditos + cierre | pendiente | |
+
+## Protocolo de cada task
+
+1. En `pruebas`: `git merge main` antes de empezar.
+2. **No instalar paquetes:** si falta uno, se le pide a Tomás con nombre, versión y para qué.
+3. Verificar:
+   - `npm --prefix web test`
+   - `npm --prefix web run check`
+   - `npm --prefix web run build`
+   - `npm run test:q`
+   - Mirar en `/dev/vitrina` (o en `/laboratorio/jugador`) en tema **claro crema y oscuro `#121212`**, a 375 px y a 1280 px.
+4. Marcar la fila de Estado, commitear (el mensaje sugerido, en español) y sugerir `/clear`.
+
+---
+
+### [ ] TASK-01 · Dependencias, tokens CSS y sandbox
+**Objetivo:** dejar listas las librerías y las variables, y una ruta de desarrollo para previsualizar todo.
+**Antes (lo hace Tomás):**
+```powershell
+cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm install -D @types/canvas-confetti@1.9.0; cd ..
+```
+**Archivos:**
+- `web/src/vitrina/vitrina.css`: los tokens `--acabado-*` por `data-rareza`, y `--px`, `--py`, `--pointer-from-center` y `--tilt-x/y` con sus valores de reposo, más `isolation: isolate` en `.vt-carta`.
+- Nuevo `web/src/pantallas/dev/SandboxDeVitrina.tsx`.
+- `web/src/rutas.tsx`: `/dev/vitrina` sólo si `import.meta.env.DEV`.
+- `vercel.json`: `worker-src 'self' blob:` en `/app/:path*`.
+- `tests/csp.test.js`.
+
+**Depende de:** nada (sólo la instalación).
+**Aceptación:**
+- El panel cambia escalón (11), tema, foto, vivo/estático y movimiento reducido. Los controles de las tasks siguientes quedan como `disabled`, con el texto «próxima task».
+- `web/dist` no contiene `SandboxDeVitrina`: verificarlo con un grep después del build.
+- Ninguna carta cambia de aspecto todavía.
+
+**Tests:** `csp.test.js` › «/app permite workers blob: para el confetti»; si la prueba de rutas del menú se queja de `/dev/vitrina`, excluirla ahí por ser sólo de DEV, con comentario.
+**Commit:** `chore(vitrina): dependencias de efectos, tokens de acabado y sandbox de desarrollo`
+
+### [ ] TASK-02 · Tilt 3D y acabados por calidad (SPEC §1, §2 tabla)
+**Objetivo:** que cada calidad tenga su material vivo en la carta principal.
+**Archivos:**
+- `web/src/vitrina/CartaDeJugador.tsx`:
+  - Prop `vivo`.
+  - Con `vivo`, envolver con `Tilt`, que escribe las variables de puntero en `onMove`. Sin `vivo`, nada.
+  - Capa `.vt-acabado` dentro de `.vt-escudo`, entre la foto y el HUD.
+  - `.vt-brillo` pasa a seguir a `--px`/`--py`.
+- `web/src/vitrina/vitrina.css`: las 5 recetas (mezclas de la tabla), los 2 bucles con su pausa y `@media (prefers-reduced-motion)`.
+- Nuevo `web/src/vitrina/usePausaFueraDePantalla.ts`: IntersectionObserver más `visibilitychange`; pone `data-pausa` en la carta.
+- `JugadorVitrina.tsx`: la carta principal con `vivo`.
+- `DESIGN.md`: las excepciones de bucle de la vitrina.
+
+**Depende de:** 01.
+**Aceptación:**
+- En el sandbox se distinguen las 5 calidades.
+- Los stats se leen igual que antes: `fondos.test.ts` sigue verde.
+- En el celular el scroll vertical no se traba sobre la carta.
+- Con movimiento reducido, nada se mueve.
+- Sin `vivo` no hay listeners ni animaciones.
+- Sin `feTurbulence`.
+- Los reflectores (que ya existen) se ven en los 12 casos del sandbox.
+
+**Tests:** `CartaDeJugador.test.tsx`:
+- «sin vivo no inclina ni anima»
+- «con vivo marca data-vivo»
+- «el acabado queda debajo del HUD»
+
+**Commit:** `feat(vitrina): tilt 3D y acabado propio por calidad en la carta principal`
+
+### [ ] TASK-03 · Capa de mérito «Mano Caliente» (SPEC §2 mérito)
+**Objetivo:** una hazaña de tiro que se ve sobre cualquier material.
+**Archivos:**
+- Nuevo `src/data/merito.js` (`manoCaliente(filasDeTiro)` → `{ activa, sesiones }`; reusa `esMuestraChica`).
+- `tests/merito.test.js`.
+- `CartaDeJugador.tsx`: prop `merito`, capa `.vt-merito` (trama ±45° en `color-dodge`, pulso del borde) y sello sobre `data-stat="TIR"`.
+- `vitrina.css`.
+- `JugadorVitrina.tsx`: lee `useMiProgreso`.
+- El toggle del sandbox.
+
+**Depende de:** 02.
+**Aceptación:**
+- Un Bronce con mérito no parece Oro.
+- El sello no tapa el número.
+- Con movimiento reducido no hay pulso.
+
+**Tests:** `merito.test.js`:
+- «4 seguidas sobre el promedio propio → activa»
+- «una debajo corta la racha»
+- «las de muestra chica no cuentan»
+- «con menos de 3 previas no hay promedio»
+
+**Commit:** `feat(vitrina): capa de mérito Mano Caliente con sello en TIR`
+
+### [ ] TASK-04 · Migración 0077 y repos (SPEC §3 catálogo, §4 contrato) — **Opus**
+**Objetivo:** que la base decida colección, escenario, ruleta e hitos.
+**Archivos:**
+- Nuevo `src/data/coleccion.js` (ids de stickers, fondos de escenario, slots y gajos; lo que se tiene desde el arranque).
+- `web/src/vitrina/catalogo.ts`: pasa a leer los ids de ahí.
+- `src/data/puntos.js`: motivo `ruleta`.
+- `supabase/migrations/0077_coleccion_y_ruleta.sql` (skill `/nueva-migracion`).
+- Nuevo `src/data/repos/coleccion.js` (`miColeccion`, `guardarMiEscenario`, `estadoDeRuleta`, `girarRuleta`, `misHitosDeCarta`, con mappers `…DesdeFila`), más su línea en `src/data/repositorio.js`.
+- `web/src/datos/repositorio.ts` y `repositorioInventado.ts`: los tipos y las versiones inventadas.
+- `tests/verificarColeccion.sql`.
+
+**Depende de:** nada de UI (puede ir antes si se prefiere).
+**Aceptación:**
+- La migración sigue el patrón de 0072/0073: sin grants, con sellado y RPC por `mi_jugador()`.
+- Dos `girar_ruleta()` en la misma semana devuelven lo mismo.
+- Con < 3 entrenamientos no se gira.
+- Nunca hay premio repetido mientras quede algo nuevo.
+- **Antes del `db push`: preguntar si se corrió `npm run backup`.** El push lo confirma Tomás.
+
+**Tests:**
+- `contratoColeccion.test.js`: «ids de SQL = coleccion.js», «gajos iguales en los dos lados», «motivo ruleta en puntos.js y en la migración».
+- `repoColeccion.test.js`: «mapea a camelCase y conserva null», «null si no es jugador».
+
+**Commit:** `feat(db): colección, escenario, ruleta semanal e hitos de la carta (0077)`
+
+### [ ] TASK-05 · Giro 3D y dorso (SPEC §2 giro)
+**Objetivo:** dar vuelta la carta y ver la historia del jugador.
+**Archivos:**
+- Nuevo `web/src/vitrina/DorsoDeCarta.tsx` (resumen, medallas, hitos, slot de sticker).
+- `CartaDeJugador.tsx`: prop `dorso` y estado `girada`.
+- `vitrina.css` (`backface-visibility`, `inert`).
+- `JugadorVitrina.tsx`: botón «Dar vuelta».
+- `web/src/datos/consultasJugador.ts`: `useMisHitos`.
+- El sandbox.
+
+**Depende de:** 02, 04.
+**Aceptación:**
+- Gira con el botón, tocando la carta y con el teclado.
+- Sólo la cara visible es accesible.
+- Sin hitos, lo dice; no inventa.
+- Con movimiento reducido es un fundido.
+
+**Tests:** `DorsoDeCarta.test.tsx`:
+- «muestra medallas por tipo»
+- «sin hitos muestra el vacío»
+
+`CartaDeJugador.test.tsx`:
+- «la cara oculta queda inert»
+
+**Commit:** `feat(vitrina): giro 3D de la carta con dorso de carrera`
+
+### [ ] TASK-06 · Escenario con slots y «Personalizar escenario» (SPEC §3)
+**Objetivo:** fondo y 3 stickers alrededor de la carta, más 1 en el dorso, guardados en la base.
+**Archivos:**
+- Nuevo `web/src/vitrina/escenario.ts` (`SLOTS_DEL_ESCENARIO` en %).
+- `EscenarioDeCarta.tsx`: fondo y reflectores a la vez, y los slots.
+- Nuevo `web/src/vitrina/PersonalizarEscenario.tsx` (`Hoja`).
+- `consultasJugador.ts`: `useMiColeccion` y la mutación de guardar.
+- `JugadorVitrina.tsx`.
+- El sandbox.
+
+**Depende de:** 04, 05.
+**Aceptación:**
+- Ningún slot pisa la carta, ni a 375 px ni a 1280 px.
+- Sólo se ofrece lo que se tiene.
+- Las miniaturas son estáticas.
+- Si falla el guardado, se avisa con `mensajeAlGuardar`.
+
+**Tests:**
+- `escenario.test.ts`: «los slots no tocan CARTA_EN_LIENZO ni ZONAS_PROTEGIDAS».
+- `PersonalizarEscenario.test.tsx`: «sólo lista lo que tiene», «guarda los ids elegidos».
+
+**Commit:** `feat(vitrina): escenario personalizable con slots de stickers`
+
+### [ ] TASK-07 · Sobre de subida de nivel (SPEC §4 sobre)
+**Objetivo:** abrir un sobre al cruzar un corte real de OVR.
+**Archivos:**
+- Nuevo `web/src/vitrina/SobreDeSubida.tsx`.
+- Nuevo `web/src/vitrina/confeti.ts`: `import()` dinámico y `create` con `useWorker`.
+- `vitrina.css`: variantes y zigzag.
+- `JugadorVitrina.tsx`: se abre con `cambios.nuevoEscalon`.
+- El sandbox: «A → B».
+- `tests/pesoMudanzaReact.test.js`: los trozos nuevos.
+
+**Depende de:** 02, 05.
+**Aceptación:**
+- Arrastrar menos del 70 % vuelve. Pasarlo rasga. «Abrir» siempre funciona.
+- El OVR cuenta de A a B y recién ahí sale el confetti.
+- No sale dos veces por el mismo cruce.
+- Con movimiento reducido: revelado directo, sin confetti.
+- El confetti no está en la entrada.
+
+**Tests:** `SobreDeSubida.test.tsx`:
+- «el botón Abrir revela la carta»
+- «la variante sale del escalón nuevo»
+- «con movimiento reducido no llama al confetti»
+
+**Commit:** `feat(vitrina): sobre de subida de nivel con rasgado y conteo de OVR`
+
+### [ ] TASK-08 · Ruleta semanal (SPEC §4 ruleta)
+**Objetivo:** el premio de la semana con 3 entrenamientos, decidido por la base.
+**Archivos:**
+- Nuevo `web/src/vitrina/ruleta.ts` (`anguloFinal(gajo, total, vueltas)`).
+- Nuevo `web/src/vitrina/RuletaSemanal.tsx` (SVG de 8 gajos, lista de premios, `role="status"`).
+- `consultasJugador.ts`: `useEstadoDeRuleta` y `useGirarRuleta`.
+- `JugadorVitrina.tsx`: bloque «Ruleta de la semana» con el avance «2 de 3 entrenamientos».
+- El sandbox.
+
+**Depende de:** 04, 07 (para el confetti).
+**Aceptación:**
+- Frena en el centro del gajo que dijo la base.
+- Ya girada, muestra el resultado sin girar.
+- Sin 3 entrenamientos, el botón aparece apagado y dice cuánto falta.
+- Sin estética de casino.
+- Con movimiento reducido no gira.
+
+**Tests:**
+- `ruleta.test.ts`: «el ángulo cae en el centro de cada gajo», «siempre da vueltas completas antes».
+- `RuletaSemanal.test.tsx`: «anuncia el premio», «apagada con menos de 3».
+
+**Commit:** `feat(vitrina): ruleta semanal en SVG con resultado del servidor`
+
+### [ ] TASK-09 · Créditos y cierre (SPEC §6)
+**Objetivo:** cumplir las licencias y cerrar el plan.
+**Archivos:**
+- Nuevo `web/src/vitrina/creditos.ts`.
+- Nuevo `web/src/pantallas/jugador/JugadorCreditos.tsx`.
+- `rutas.tsx`: `${base}/creditos`.
+- Enlace al pie de `JugadorRecursos.tsx`.
+- `DESIGN.md`: un párrafo de la vitrina.
+- La tabla de Estado.
+
+**Depende de:** 01–08.
+**Aceptación:**
+- Se ve cada dependencia de runtime con su licencia, y los assets CC BY con su autor.
+- No queda nada de `pokemon-cards-css`: grep de `simey` y `poke-holo` en `web/src` vacío.
+- Toda la suite está en verde.
+
+**Tests:** `creditos.test.ts`:
+- «toda dependency de web/package.json está acreditada»
+- «cada asset CC BY tiene autor y enlace»
+
+**Commit:** `docs(vitrina): pantalla de créditos y licencias en Recursos`
