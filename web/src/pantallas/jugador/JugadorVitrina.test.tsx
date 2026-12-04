@@ -204,10 +204,12 @@ describe('Vitrina real del jugador', () => {
     expect(within(barra).getByRole('link', { name: 'Tu Carrera' }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('es personal: sin tienda, sobres, stickers ni compartir', async () => {
+  // Stickers, sobre y ruleta son de la Vitrina desde la gamificación visual (SPEC §3 y §4): lo que sigue sin estar es
+  // comprar, compartir y compararse con otros.
+  it('es personal: sin tienda, compartir ni ranking', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
-    expect(screen.queryByText(/tienda|sobre|sticker|compartir|ranking/i)).toBeNull();
+    expect(screen.queryByText(/tienda|compartir|ranking/i)).toBeNull();
   });
 
   it('si la carta no carga, avisa ahí y el resto de la pantalla se ve igual', async () => {

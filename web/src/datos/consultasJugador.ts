@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCargarRepositorio } from './contexto';
-import type { EscenarioDelJugador, EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
+import type { EscenarioDelJugador, EstadoDeRuleta, EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
 
 // Vista del jugador: una consulta por dato. La base entrega sólo lo suyo (mi_ficha, mi_plan, mi_progreso…),
 // así que las claves empiezan con «jugador» y se sueltan junto con el resto al salir de la cuenta.
@@ -341,3 +341,40 @@ export function useSubirMiFoto(jugadorId: string | undefined) {
 
 /** La clave de la imagen de la propia foto: con la fecha de la subida, para no confundir una foto con la anterior. */
 export const claveDeMiFoto = (jugadorId: string | undefined, subidaEn: string | null | undefined) => ['jugador', 'foto', 'imagen', jugadorId, subidaEn] as const;
+
+/**
+ * La ruleta de esta semana (`ruleta_estado`, 0077): cuántos entrenamientos lleva, si puede girar y, si ya giró, qué
+ * le salió. Con staleTime 0: si el profe tomó asistencia con la Vitrina abierta, al volver ya ve que puede girar.
+ * Null si quien llama no es un jugador con cuenta.
+ */
+export function useEstadoDeRuleta() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'ruleta'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).estadoDeRuleta(),
+  });
+}
+
+/**
+ * Gira la ruleta: el gajo y el premio los decide la base (`girar_ruleta`). El resultado queda en el estado de la
+ * ruleta al toque (la pantalla ya lo está animando), y se refrescan lo que el premio cambia: la colección (sticker o
+ * fondo) y los puntos. Los errores llegan con su código en `message` (FALTAN_ENTRENAMIENTOS).
+ */
+export function useGirarRuleta() {
+  const cargar = useCargarRepositorio();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async () => (await cargar()).girarRuleta(),
+    onSuccess: (salio) => {
+      if (!salio) return;
+      const resultado = { gajo: salio.gajo, premio: salio.premio };
+      consultas.setQueryData<EstadoDeRuleta | null>(['jugador', 'ruleta'], (previo) => (previo ? { ...previo, disponible: false, resultado } : previo));
+    },
+    onSettled: () => {
+      void consultas.invalidateQueries({ queryKey: ['jugador', 'ruleta'] });
+      void consultas.invalidateQueries({ queryKey: ['jugador', 'coleccion'] });
+      void consultas.invalidateQueries({ queryKey: ['jugador', 'puntos'] });
+    },
+  });
+}

@@ -13,7 +13,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 05 Giro 3D + dorso | hecha (03/12) | ver `git log --grep=giro` |
 | 06 Escenario con slots + Personalizar | hecha (03/12) | ver `git log --grep=slots` |
 | 07 Sobre de subida | hecha (03/12) | ver `git log --grep=sobre` |
-| 08 Ruleta semanal | pendiente | |
+| 08 Ruleta semanal | hecha (04/12) | ver `git log --grep=ruleta` |
 | 09 Créditos + cierre | pendiente | |
 
 ## Protocolo de cada task
@@ -212,7 +212,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(vitrina): sobre de subida de nivel con rasgado y conteo de OVR`
 
-### [ ] TASK-08 · Ruleta semanal (SPEC §4 ruleta)
+### [x] TASK-08 · Ruleta semanal (SPEC §4 ruleta)
+> **Nota:** `useEstadoDeRuleta` y `useGirarRuleta` viven en `consultasJugador.ts`, que va en el trozo de entrada: `pesoMudanzaReact` pasó de 485 a 486 kB (485,9). El test viejo «es personal» de `JugadorVitrina.test.tsx` ya no prohíbe «sticker» ni «sobre» (la ruleta los nombra): sigue vigilando tienda, compartir y ranking.
 **Objetivo:** el premio de la semana con 3 entrenamientos, decidido por la base.
 **Archivos:**
 - Nuevo `web/src/vitrina/ruleta.ts` (`anguloFinal(gajo, total, vueltas)`).

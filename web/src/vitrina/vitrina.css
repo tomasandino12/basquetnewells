@@ -704,3 +704,13 @@
 @media (prefers-reduced-motion: reduce) { .vt-sobre-luz { display: none; } }
 .vt-sobre[data-reducido] .vt-sobre-luz { display: none; }
 .vt-sobre[data-reducido] .vt-sobre-tira { cursor: default; }
+
+/* Ruleta semanal: el filete del gajo que salió aparece una sola vez (sólo opacidad) y queda quieto. Nada parpadea:
+   señala el premio, no festeja como una tragamonedas. */
+@media (prefers-reduced-motion: no-preference) {
+  .vt-ruleta-ganador:not([data-reducido]) { animation: vt-ruleta-ganador 400ms var(--ease-salida, ease-out) both; }
+}
+@keyframes vt-ruleta-ganador {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

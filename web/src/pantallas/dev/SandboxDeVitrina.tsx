@@ -1,12 +1,13 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { FONDOS_INICIALES, STICKERS_INICIALES } from '@datos/coleccion.js';
-import type { EscenarioDelJugador, HitoDeCarta, MiColeccion, ReconocimientoPropio } from '../../datos/repositorio';
+import { ENTRENAMIENTOS_PARA_GIRAR, FONDOS_INICIALES, GAJOS_DE_LA_RULETA, STICKERS_INICIALES } from '@datos/coleccion.js';
+import type { EscenarioDelJugador, EstadoDeRuleta, HitoDeCarta, MiColeccion, PremioDeLaRuleta, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
+import { RuletaSemanal, nombreDePremio } from '../../vitrina/RuletaSemanal';
 import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
@@ -68,20 +69,6 @@ const ESCENARIO_DE_PRUEBA: EscenarioDelJugador = {
 };
 const porId = (id: string | null) => (id ? (stickerPorId(id) ?? null) : null);
 
-/** Un control que llega en una task siguiente: se ve, pero apagado y con el aviso. */
-function Pendiente({ children }: { children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      disabled
-      className="flex min-h-11 w-full cursor-not-allowed items-center justify-between gap-2 rounded-[0.375rem] border border-dashed border-linea px-2 text-left text-sm text-gris"
-    >
-      <span>{children}</span>
-      <span className="font-mono text-[0.6875rem] tracking-wide uppercase">próxima task</span>
-    </button>
-  );
-}
-
 function SelectorDeSticker({ id, etiqueta, valor, alCambiar }: { id: string; etiqueta: string; valor: string | null; alCambiar: (v: string | null) => void }) {
   return (
     <div className="flex flex-col gap-1">
@@ -107,8 +94,7 @@ function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: bo
 
 /**
  * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido, mérito, giro y escenario para ver
- * cada combinación sin datos reales. Los controles de las tasks siguientes (ruleta)
- * ya están, apagados, para que el panel no cambie de forma task a task.
+ * cada combinación sin datos reales, más el sobre de subida y la ruleta (con el gajo que «devuelve la base» elegido a mano).
  */
 export function SandboxDeVitrina() {
   const id = useId();
@@ -125,6 +111,19 @@ export function SandboxDeVitrina() {
   const [personalizando, setPersonalizando] = useState(false);
   const [todoDesbloqueado, setTodoDesbloqueado] = useState(true);
   const [conSobre, setConSobre] = useState(false);
+  // La ruleta: el gajo que «decide la base», cuántos entrenamientos lleva y si ya giró. Cambiar algo la arranca de cero.
+  const [gajo, setGajo] = useState(5);
+  const [entrenamientos, setEntrenamientos] = useState(ENTRENAMIENTOS_PARA_GIRAR);
+  const [yaGirada, setYaGirada] = useState(false);
+  const [vueltaDeRuleta, setVueltaDeRuleta] = useState(0);
+  const premioDelGajo = GAJOS_DE_LA_RULETA[gajo] as PremioDeLaRuleta;
+  const estadoDeRuleta: EstadoDeRuleta = {
+    disponible: !yaGirada && entrenamientos >= ENTRENAMIENTOS_PARA_GIRAR,
+    entrenamientos,
+    meta: ENTRENAMIENTOS_PARA_GIRAR,
+    lunes: '2026-11-30',
+    resultado: yaGirada ? { gajo, premio: premioDelGajo } : null,
+  };
   const coleccion: MiColeccion = { ...(todoDesbloqueado ? TODA_LA_COLECCION : COLECCION_INICIAL), escenario };
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
@@ -181,6 +180,16 @@ export function SandboxDeVitrina() {
             <EscenarioDeCarta reflectores={reflectores} fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null} stickers={escenario.stickers} carta={carta} />
           )}
         </div>
+
+        <section aria-labelledby={`${id}-ruleta`} className="mx-auto mt-8 flex w-full max-w-md flex-col gap-3">
+          <h2 id={`${id}-ruleta`} className="font-titulo text-2xl leading-none font-semibold">Ruleta de la semana</h2>
+          <RuletaSemanal
+            key={`${vueltaDeRuleta}-${gajo}-${entrenamientos}-${yaGirada}`}
+            estado={estadoDeRuleta}
+            // Una espera corta, como la de la red: el giro arranca recién con el gajo en la mano.
+            alGirar={() => new Promise((listo) => setTimeout(() => listo({ gajo, premio: premioDelGajo, yaGirada: false }), 400))}
+          />
+        </section>
 
         {anterior && (
           <SobreDeSubida
@@ -249,7 +258,27 @@ export function SandboxDeVitrina() {
             <button type="button" className={CAMPO} disabled={!anterior} onClick={() => setConSobre(true)}>
               {anterior ? `Abrir sobre: ${nombreDeEscalon(anterior.escalon)} → ${nombreDeEscalon(escalon)}` : 'Abrir sobre (elegí un escalón más alto)'}
             </button>
-            <Pendiente>Girar → gajo N</Pendiente>
+            <hr className="border-linea" />
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-gajo`} className="text-sm font-semibold">Girar → gajo que devuelve la base</label>
+              <select id={`${id}-gajo`} className={CAMPO} value={gajo} onChange={(e) => setGajo(Number.parseInt(e.target.value, 10))}>
+                {GAJOS_DE_LA_RULETA.map((g, i) => (
+                  <option key={i} value={i}>{`${i} · ${nombreDePremio(g as PremioDeLaRuleta)}`}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-entrenamientos`} className="text-sm font-semibold">Entrenamientos de la semana</label>
+              <select id={`${id}-entrenamientos`} className={CAMPO} value={entrenamientos} onChange={(e) => setEntrenamientos(Number.parseInt(e.target.value, 10))}>
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+            <Casilla etiqueta="Ya girada esta semana" activo={yaGirada} alCambiar={setYaGirada} />
+            <button type="button" className={CAMPO} onClick={() => setVueltaDeRuleta(vueltaDeRuleta + 1)}>
+              Volver a girar (ruleta nueva)
+            </button>
           </div>
         </details>
       </div>
