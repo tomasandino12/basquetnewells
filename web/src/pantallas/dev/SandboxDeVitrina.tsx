@@ -7,6 +7,7 @@ import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { NOMBRE_DEL_SLOT_DE_CARTA, SLOTS_DEL_ESCENARIO } from '../../vitrina/escenario';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
+import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
@@ -92,7 +93,7 @@ function Casilla({ etiqueta, activo, alCambiar }: { etiqueta: string; activo: bo
 
 /**
  * El sandbox de la carta: un panel flotante cambia escalón, tema, foto, vivo/estático, movimiento reducido, mérito, giro y escenario para ver
- * cada combinación sin datos reales. Los controles de las tasks siguientes (sobre, ruleta)
+ * cada combinación sin datos reales. Los controles de las tasks siguientes (ruleta)
  * ya están, apagados, para que el panel no cambie de forma task a task.
  */
 export function SandboxDeVitrina() {
@@ -108,6 +109,7 @@ export function SandboxDeVitrina() {
   const [dorsoVacio, setDorsoVacio] = useState(false);
   const [escenario, setEscenario] = useState<EscenarioDelJugador>({ fondo: null, carta: STICKERS[0]!.id, slots: [null, null, null] });
   const [personalizando, setPersonalizando] = useState(false);
+  const [conSobre, setConSobre] = useState(false);
   const coleccion: MiColeccion = { ...TODA_LA_COLECCION, escenario };
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
@@ -119,6 +121,8 @@ export function SandboxDeVitrina() {
   const { escalon, ovr } = ESCALONES[indice]!;
   const jugador = { ...JUGADOR_DE_PRUEBA, atributos: atributosDeOvr(ovr) };
   const reflectores = reflectoresDeEscalon(escalon.calidad, escalon.division);
+  // El sobre va del escalón anterior al elegido (A → B): el cruce más chico posible, el que más se va a ver.
+  const anterior = indice > 0 ? ESCALONES[indice - 1]! : null;
   const carta = (
     <CartaDeJugador
       jugador={jugador}
@@ -162,6 +166,16 @@ export function SandboxDeVitrina() {
             <EscenarioDeCarta reflectores={reflectores} fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null} stickers={escenario.slots.map(porId)} carta={carta} />
           )}
         </div>
+
+        {anterior && (
+          <SobreDeSubida
+            abierto={conSobre}
+            desde={anterior.ovr}
+            hasta={ovr}
+            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} />}
+            alCerrar={() => setConSobre(false)}
+          />
+        )}
 
         <details
           open
@@ -226,7 +240,9 @@ export function SandboxDeVitrina() {
               Personalizar escenario (arrastrar)
             </button>
             <hr className="border-linea" />
-            <Pendiente>Abrir sobre de A → B</Pendiente>
+            <button type="button" className={CAMPO} disabled={!anterior} onClick={() => setConSobre(true)}>
+              {anterior ? `Abrir sobre: ${nombreDeEscalon(anterior.escalon)} → ${nombreDeEscalon(escalon)}` : 'Abrir sobre (elegí un escalón más alto)'}
+            </button>
             <Pendiente>Girar → gajo N</Pendiente>
           </div>
         </details>

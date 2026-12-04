@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { sumarDias } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
@@ -338,11 +338,29 @@ describe('carta que progresa', () => {
     abrirCon(
       cartaInventada({ lunes: '2026-11-23', stats: { CON: 60, TEC: 60, TIR: 59, TAC: 58, FIS: 58, ACT: 58 }, ovr: 59, calidad: 'plata', division: 2 }),
     );
+    // Cruzó un corte: primero sale el sobre. Con movimiento reducido, sólo «Abrir» y el revelado directo.
+    const sobre = await screen.findByRole('dialog', { name: 'Subiste de escalón' });
+    fireEvent.click(within(sobre).getByRole('button', { name: 'Abrir' }));
+    expect(within(sobre).getByRole('status').textContent).toContain('Pasaste a Plata II');
+    fireEvent.click(within(sobre).getByRole('button', { name: 'Listo' }));
     const carta = await cartaDeLaPantalla();
     expect(screen.getByText('Pasaste a Plata II')).toBeTruthy();
     expect(screen.getByText('Constancia +2, Técnica +2, Tiro +1')).toBeTruthy();
     expect(carta.getAttribute('data-rareza')).toBe('plata');
     expect(carta.getAttribute('data-division')).toBe('2');
+  });
+
+  it('el sobre sale una sola vez por cruce', async () => {
+    ajustes.reducido = true;
+    recordarVista(todas(58));
+    const nueva = cartaInventada({ lunes: '2026-11-23', stats: { CON: 60, TEC: 60, TIR: 59, TAC: 58, FIS: 58, ACT: 58 }, ovr: 59, calidad: 'plata', division: 2 });
+    abrirCon(nueva);
+    expect(await screen.findByRole('dialog', { name: 'Subiste de escalón' })).toBeTruthy();
+    // Al volver a entrar, la última carta vista ya es la nueva: no hay cruce que festejar.
+    cleanup();
+    abrirCon(nueva);
+    await cartaDeLaPantalla();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('edición especial muestra su etiqueta', async () => {

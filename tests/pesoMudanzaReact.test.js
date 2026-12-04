@@ -47,6 +47,10 @@ import { gzipSync } from 'node:zlib';
  * dinámico): el celular no los baja al abrir la app ni al abrir la Vitrina, así que no cuentan. El modelo (16 MB) ni
  * siquiera es JavaScript: está en /recorte y sólo se pide al elegir una foto. Otra prueba, abajo, vigila todo eso.
  *
+ * 03/12 (sobre de subida): el sobre va en el trozo de la Vitrina, y `canvas-confetti` (~4 kB comprimido) es un trozo
+ * aparte que el sobre baja recién al festejar (import dinámico en vitrina/confeti.ts): no cuenta, y la prueba de abajo
+ * vigila que la entrada no lo traiga.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -58,9 +62,11 @@ const LECTOR_XLSX = /^xlsx-/;
 const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta|LaboratorioJugador)-/;
 // Subir la foto: la pantalla, el recorte (MediaPipe) y el cargador de su wasm. Se bajan recién al tocar «Subir mi foto» y elegir una foto.
 const FOTO = /^(SubirFoto|recorte|vision_wasm_internal|fotoDeCarta)-/;
+// El confetti del sobre (y de la ruleta): se baja recién cuando hay algo que festejar.
+const CONFETI = /^confetti\.module-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
@@ -111,4 +117,17 @@ test('el recorte de la foto (MediaPipe, su wasm y el modelo) sólo se baja al el
   assert.ok(/ImageSegmenter/.test(leer(/^recorte-.*\.js$/)));
   assert.ok(existsSync('web/dist/recorte/selfie_multiclass_256x256.tflite'), 'el modelo se publica junto a la app');
   assert.ok(archivos.some((a) => /^vision_wasm_internal-.*\.wasm$/.test(a)), 'el .wasm se publica junto a la app');
+});
+
+test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
+  const archivos = readdirSync(DIST);
+  const leer = (patron) => archivos.filter((a) => patron.test(a)).map((a) => readFileSync(join(DIST, a), 'utf8')).join('\n');
+  assert.equal(archivos.filter((a) => /^confetti\.module-.*\.js$/.test(a)).length, 1, 'el confetti es un trozo aparte');
+  assert.ok(!/confetti/i.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga el confetti');
+  const entrada = leer(/^index-.*\.js$/);
+  assert.ok(!/confetti\.module-/.test(entrada), 'la entrada no nombra el trozo del confetti');
+  assert.ok(!/transferControlToOffscreen/.test(entrada), 'la entrada no trae el código de canvas-confetti');
+  const vitrina = leer(/^JugadorVitrina-.*\.js$/);
+  assert.ok(!/from\s*["']\.\/confetti\.module-/.test(vitrina), 'la Vitrina no importa el confetti de entrada');
+  assert.ok(/import\(["'`]\.\/confetti\.module-/.test(vitrina), 'la Vitrina abre el confetti con un import dinámico');
 });

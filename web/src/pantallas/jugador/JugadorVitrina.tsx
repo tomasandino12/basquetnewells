@@ -18,6 +18,7 @@ import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
+import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
@@ -105,6 +106,11 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const coleccion = useMiColeccion().data ?? null;
   const guardarEscenario = useGuardarMiEscenario();
   const [personalizando, setPersonalizando] = useState(false);
+  // El sobre sale cuando la carta cruzó un corte de calidad desde la última vez que se vio en este celular. `cambios` se
+  // mira una sola vez y la carta de hoy queda guardada: al volver a entrar ya no hay cruce, así no sale dos veces.
+  const [sobreCerrado, setSobreCerrado] = useState(false);
+  const ovrDesde = cambios?.nuevoEscalon ? calcularOvr(cambios.desde) : null;
+  const ovrHasta = actual ? calcularOvr(actual.stats) : null;
   const escenario = coleccion?.escenario;
   const porId = (id: string | null | undefined) => (id ? (stickerPorId(id) ?? null) : null);
   // La misma carta va en el escenario y en el editor: así personalizar no cambia cómo se ve.
@@ -147,6 +153,16 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
       </header>
 
       {/* «Mis gráficos» es una pestaña de acá, no un enlace al final: es lo primero que un jugador busca para ver cómo viene. */}
+      {ovrDesde !== null && ovrHasta !== null && actual && (
+        <SobreDeSubida
+          abierto={!sobreCerrado}
+          desde={ovrDesde}
+          hasta={ovrHasta}
+          carta={<CartaDeJugador jugador={{ ...jugadorDeCarta, atributos: actual.stats }} foto={fotoUrl} edicion={actual.edicion} />}
+          alCerrar={() => setSobreCerrado(true)}
+        />
+      )}
+
       <Pestanas defaultValue={inicial} className="mt-4">
         <ListaPestanas aria-label="Secciones de Tu Carrera">
           <Pestana value="carta">Mi carta</Pestana>

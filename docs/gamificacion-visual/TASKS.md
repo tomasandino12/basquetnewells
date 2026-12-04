@@ -12,7 +12,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 04 Migración 0077 + repos | hecha (03/12), 0077 en prod y verificada (11/11) | ver `git log --grep=0077` |
 | 05 Giro 3D + dorso | hecha (03/12) | ver `git log --grep=giro` |
 | 06 Escenario con slots + Personalizar | hecha (03/12) | ver `git log --grep=slots` |
-| 07 Sobre de subida | pendiente | |
+| 07 Sobre de subida | hecha (03/12) | ver `git log --grep=sobre` |
 | 08 Ruleta semanal | pendiente | |
 | 09 Créditos + cierre | pendiente | |
 
@@ -186,7 +186,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(vitrina): escenario personalizable con slots de stickers`
 
-### [ ] TASK-07 · Sobre de subida de nivel (SPEC §4 sobre)
+### [x] TASK-07 · Sobre de subida de nivel (SPEC §4 sobre)
+> **Nota:** `useReducedMotionConfig` fuera de un `MotionConfig` vale «never» (ignora el sistema): el sobre lee `useReducedMotion() || useReducedMotionConfig()` y la ruleta tiene que hacer lo mismo (la carta de TASK-02 sólo lee el segundo: hoy en la app real no ve el reducido del sistema en JS). `lanzarConfeti(canvas, colores)` de `confeti.ts` guarda la instancia por canvas (el worker toma el canvas una sola vez); el trozo sale como `confetti.module-*.js`. Con escalón nuevo, `useSubidasDeLaCarta` no hace la secuencia de +1: festeja el sobre. `pesoMudanzaReact` sigue en 485 kB.
 **Objetivo:** abrir un sobre al cruzar un corte real de OVR.
 **Archivos:**
 - Nuevo `web/src/vitrina/SobreDeSubida.tsx`.

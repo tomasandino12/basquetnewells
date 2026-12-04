@@ -30,7 +30,7 @@ type Mirada = { cambios: CambiosDeCarta | null };
  * - Mira **una sola vez** (cuando ya se sabe quién es el jugador y llegó la carta) qué cambió desde la última
  *   carta que vio este celular, y guarda la de hoy para la próxima. Si cambió, las stats que subieron se ven con
  *   su número viejo y suben **de a una**, en el orden de la carta: aparece el +1, y al terminar el número cambia.
- * - Con `reducido` (movimiento reducido) no hay secuencia: se ven los números nuevos de entrada, y el aviso en
+ * - Con `reducido` (movimiento reducido) o con escalón nuevo (lo festeja el sobre) no hay secuencia: se ven los números nuevos de entrada, y el aviso en
  *   texto lo da quien llama con `cambios`.
  * - Sin jugador (ficha que no cargó) no hay con qué comparar ni dónde guardar: se ve la carta tal cual.
  */
@@ -62,7 +62,9 @@ export function useSubidasDeLaCarta({
   }, [listo, jugadorId, actual]);
 
   const cambios = mirada?.cambios ?? null;
-  const secuencia = !reducido && cambios ? cambios.subieron : [];
+  // Si cruzó un corte de calidad, el festejo es el sobre (`SobreDeSubida`, que cuenta el OVR): los +1 no se repiten
+  // detrás de él, y al cerrarlo la carta ya está con los valores nuevos.
+  const secuencia = !reducido && cambios && !cambios.nuevoEscalon ? cambios.subieron : [];
 
   useEffect(() => {
     if (paso >= secuencia.length) return;
