@@ -1,5 +1,6 @@
 import { BookOpen, ExternalLink, Play } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { esEnlaceWeb } from '@datos/enlaces.js';
 import { idDeYoutube } from '@datos/youtube.js';
 import { AyudaContextual } from '../../components/ui/ayuda';
@@ -13,6 +14,7 @@ import type { RecursoDelJugador } from '../../datos/repositorio';
 import { enlaceBoton } from '../../fisico/estilos';
 import { fechaCorta } from '../../fisico/plan';
 import { cn } from '../../lib/cn';
+import { useRutaJugador } from './prefijo';
 
 /**
  * Lo que le mandó el profe, sin nada más: ni cuántos otros lo recibieron ni si lo miró. El jugador ve la lista,
@@ -22,6 +24,7 @@ import { cn } from '../../lib/cn';
  */
 export function JugadorRecursos() {
   const recursos = useMisRecursos();
+  const ruta = useRutaJugador();
   return (
     <>
       <header className="flex min-w-0 items-center gap-1">
@@ -49,6 +52,14 @@ export function JugadorRecursos() {
           }
         </Consulta>
       </div>
+      <footer className="mt-10 border-t border-linea pt-3">
+        <Link
+          to={ruta('/jugador/creditos')}
+          className="inline-flex min-h-11 items-center rounded-sm text-sm text-gris underline underline-offset-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta [@media(hover:hover)]:hover:text-tinta"
+        >
+          Créditos y licencias
+        </Link>
+      </footer>
     </>
   );
 }

@@ -162,6 +162,8 @@ function pantallasDelJugador(base: string): RouteObject[] {
     { path: `${base}/vitrina`, element: <Navigate to={`${base}/carrera`} replace /> },
     { path: `${base}/carrera`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
     { path: `${base}/recursos`, element: <JugadorRecursos /> },
+    // Créditos y licencias: se entra desde el pie de Recursos, casi nadie la abre, así que se baja sólo al entrar.
+    { path: `${base}/creditos`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorCreditos')).JugadorCreditos }) },
     { path: `${base}/sesion`, element: <JugadorSesion /> },
     { path: `${base}/sesion/:sesionId`, element: <JugadorSesion /> },
   ];

@@ -199,6 +199,16 @@ describe('vista del jugador', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('Recursos: el pie lleva a Créditos, con cada librería y su licencia', async () => {
+    const u = userEvent.setup();
+    const { router } = renderConDatos(rutas, { repo: jugador({ obtenerMisRecursos: async () => [] }), ruta: '/jugador/recursos' });
+    await u.click(await screen.findByRole('link', { name: 'Créditos y licencias' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Créditos' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/jugador/creditos');
+    expect(screen.getByRole('link', { name: /^react-parallax-tilt/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^canvas-confetti/ }).closest('li')?.textContent).toMatch(/ISC/);
+  });
+
   it('Jugadas: lista con el tipo en cada tarjeta, sin autor, y tocar una la abre a pantalla completa', async () => {
     const u = userEvent.setup();
     renderConDatos(rutas, {

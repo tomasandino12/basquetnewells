@@ -14,7 +14,7 @@ Spec: `docs/gamificacion-visual/SPEC.md`. Una task por sesión: leer **sólo** l
 | 06 Escenario con slots + Personalizar | hecha (03/12) | ver `git log --grep=slots` |
 | 07 Sobre de subida | hecha (03/12) | ver `git log --grep=sobre` |
 | 08 Ruleta semanal | hecha (04/12) | ver `git log --grep=ruleta` |
-| 09 Créditos + cierre | pendiente | |
+| 09 Créditos + cierre | hecha (04/12) | ver `git log --grep=créditos` |
 
 ## Protocolo de cada task
 
@@ -236,7 +236,8 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 
 **Commit:** `feat(vitrina): ruleta semanal en SVG con resultado del servidor`
 
-### [ ] TASK-09 · Créditos y cierre (SPEC §6)
+### [x] TASK-09 · Créditos y cierre (SPEC §6)
+> **Nota:** no se usa ningún asset CC BY (ni game-icons ni Figma): la pantalla lista las 13 dependencias y las fuentes y el modelo de recorte con sus autores; la licencia de cada librería se compara con su `package.json` en node_modules. El trozo lazy de Créditos queda fuera de `pesoMudanzaReact` (sigue en 486 kB, fallo previo).
 **Objetivo:** cumplir las licencias y cerrar el plan.
 **Archivos:**
 - Nuevo `web/src/vitrina/creditos.ts`.

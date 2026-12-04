@@ -51,6 +51,9 @@ import { gzipSync } from 'node:zlib';
  * aparte que el sobre baja recién al festejar (import dinámico en vitrina/confeti.ts): no cuenta, y la prueba de abajo
  * vigila que la entrada no lo traiga.
  *
+ * 04/12 (créditos): la pantalla de créditos y licencias (/jugador/creditos, ~2 kB) es un trozo aparte (import dinámico
+ * en rutas.tsx) que se baja sólo al abrirla desde el pie de Recursos: no cuenta. El enlace del pie sí (~0,4 kB).
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -64,9 +67,11 @@ const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCa
 const FOTO = /^(SubirFoto|recorte|vision_wasm_internal|fotoDeCarta)-/;
 // El confetti del sobre (y de la ruleta): se baja recién cuando hay algo que festejar.
 const CONFETI = /^confetti\.module-/;
+// Créditos y licencias: se baja recién al abrirla desde el pie de Recursos.
+const CREDITOS = /^JugadorCreditos-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !CREDITOS.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
