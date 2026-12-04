@@ -24,17 +24,17 @@ beforeEach(() => {
   llamadas = [];
 });
 
-const PEGADO = { instanceId: 'p-1', stickerId: 'escudo', xPct: 12.5, yPct: 80.25, rotation: -7, scale: 1.1, zIndex: 1 };
+const PEGADO = { instanceId: 'p-1', stickerId: 'bandera', xPct: 12.5, yPct: 80.25, rotation: -7, scale: 1.1, zIndex: 1 };
 
 test('mapea a camelCase y conserva null', async () => {
   responderRpc({
-    stickers: ['escudo', 'figura'],
+    stickers: ['bandera', 'figura'],
     fondos: ['parquet'],
     escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: '12.5', extra: 1 }], jugador_id: 'j-1', cambiado_en: 'x' },
     club_id: 'c-1',
   });
   assert.deepEqual(await miColeccion(), {
-    stickers: ['escudo', 'figura'],
+    stickers: ['bandera', 'figura'],
     fondos: ['parquet'],
     escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: 12.5 }] },
   });
@@ -69,7 +69,7 @@ test('mapea a camelCase y conserva null', async () => {
 });
 
 test('un escenario sin guardar llega con stickers [] (nunca undefined) y uno roto se deja afuera', async () => {
-  responderRpc({ stickers: ['escudo'], fondos: [], escenario: { fondo: null, carta: null, stickers: null } });
+  responderRpc({ stickers: ['bandera'], fondos: [], escenario: { fondo: null, carta: null, stickers: null } });
   assert.deepEqual((await miColeccion()).escenario, { fondo: null, carta: null, stickers: [] });
   responderRpc({ stickers: [], fondos: [] });
   assert.deepEqual(await miColeccion(), { stickers: [], fondos: [], escenario: { fondo: null, carta: null, stickers: [] } });
@@ -78,7 +78,7 @@ test('un escenario sin guardar llega con stickers [] (nunca undefined) y uno rot
 });
 
 test('guardarMiEscenario manda fondo, carta y los stickers pegados (sólo sus 7 claves) y devuelve la colección', async () => {
-  responderRpc({ stickers: ['escudo'], fondos: ['parquet'], escenario: { fondo: 'parquet', carta: null, stickers: [PEGADO] } });
+  responderRpc({ stickers: ['bandera'], fondos: ['parquet'], escenario: { fondo: 'parquet', carta: null, stickers: [PEGADO] } });
   const r = await guardarMiEscenario({ fondo: 'parquet', carta: undefined, stickers: [{ ...PEGADO, arrastrando: true }] });
   assert.deepEqual(llamadas[0], {
     nombre: 'guardar_mi_escenario',

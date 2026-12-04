@@ -50,10 +50,10 @@ declare
   v_dia date;
   v_res jsonb;
   v_res2 jsonb;
-  -- Un sticker pegado válido (escudo es inicial): los casos de la sección 6 lo rompen de a una cosa.
-  v_pegado jsonb := '{"instanceId": "p-1", "stickerId": "escudo", "xPct": 12.5, "yPct": 80.25, "rotation": -7, "scale": 1.1, "zIndex": 1}';
+  -- Un sticker pegado válido (bandera es inicial): los casos de la sección 6 lo rompen de a una cosa.
+  v_pegado jsonb := '{"instanceId": "p-1", "stickerId": "bandera", "xPct": 12.5, "yPct": 80.25, "rotation": -7, "scale": 1.1, "zIndex": 1}';
   v_pegados_a jsonb := '[{"instanceId": "a-1", "stickerId": "figura", "xPct": 4.75, "yPct": 50, "rotation": 9.5, "scale": 0.8, "zIndex": 2},
-                         {"instanceId": "a-2", "stickerId": "escudo", "xPct": 95, "yPct": 0, "rotation": -45, "scale": 1.3, "zIndex": 1}]';
+                         {"instanceId": "a-2", "stickerId": "bandera", "xPct": 95, "yPct": 0, "rotation": -45, "scale": 1.3, "zIndex": 1}]';
   v_u uuid;
   v_puntos_giros integer;
   n integer;
@@ -153,13 +153,13 @@ begin
       txt := 'B recibió null; ';
     else
       if v_res->'stickers' is distinct from (select jsonb_agg(c.id order by c.id) from coleccion_inicial() c where c.tipo = 'sticker')
-         or jsonb_array_length(v_res->'stickers') <> 26 then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
+         or jsonb_array_length(v_res->'stickers') <> 23 then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
       if v_res->'fondos' is distinct from '["cancha-nocturna", "parquet"]'::jsonb then txt := txt || 'fondos: ' || (v_res->'fondos')::text || '; '; end if;
       if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "stickers": []}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
       if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) <> array['escenario', 'fondos', 'stickers'] then txt := txt || 'trae claves de más; '; end if;
     end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[1] := case when txt = '' then '26 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
+    detalles[1] := case when txt = '' then '23 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
 
 
     /* ---------- 2: menos de 3 ---------- */

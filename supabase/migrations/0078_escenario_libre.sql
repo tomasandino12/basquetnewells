@@ -1,5 +1,5 @@
 -- ESCENARIO LIBRE: los stickers se pegan donde el jugador quiera alrededor de
--- su carta, sin los 3 lugares fijos de 0077, y el catálogo pasa de 10 a 40
+-- su carta, sin los 3 lugares fijos de 0077, y el catálogo pasa de 10 a 38
 -- stickers (los troquelados de public/stickers).
 --
 -- Antes de aplicar: npm run backup (docs/guias/BACKUP.md). Necesita 0077
@@ -22,6 +22,9 @@
 --   * Los 30 stickers nuevos: los comunes se tienen desde el arranque; los
 --     raros y épicos quedan reservados (STICKERS_RESERVADOS) hasta que haya
 --     logros que los den. La ruleta no cambia.
+--   * Salen `escudo` y `tapon` (de 0077, comunes, no están en la ruleta): un
+--     dorso o un slot que los tuviera queda vacío antes de achicar el dominio.
+--     `zapatillas` sigue con el mismo id y otro dibujo.
 --
 -- Sigue igual que en 0077: escenario_jugador sin grants ni policies, el
 -- jugador entra sólo por RPC que arrancan por mi_jugador(), y el sello frena
@@ -37,8 +40,18 @@ end $$;
 
 
 /* =====================================================================
-   1. El catálogo: 40 stickers
+   1. El catálogo: 38 stickers
    ===================================================================== */
+
+-- Lo que sale del catálogo se despega primero: el check nuevo del dominio se
+-- valida contra las columnas que ya lo usan. Los slots se vacían igual más
+-- abajo, cuando se borran.
+update public.escenario_jugador
+set sticker_carta = case when sticker_carta in ('escudo', 'tapon') then null else sticker_carta end,
+    slot_alto_izq = case when slot_alto_izq in ('escudo', 'tapon') then null else slot_alto_izq end,
+    slot_alto_der = case when slot_alto_der in ('escudo', 'tapon') then null else slot_alto_der end,
+    slot_bajo_der = case when slot_bajo_der in ('escudo', 'tapon') then null else slot_bajo_der end
+where array[sticker_carta, slot_alto_izq, slot_alto_der, slot_bajo_der]::text[] && array['escudo', 'tapon'];
 
 -- El nombre del check lo puso Postgres en 0077 (create domain ... check):
 -- se busca en vez de suponerlo.
@@ -53,15 +66,15 @@ begin
 end $$;
 
 alter domain id_de_sticker add constraint id_de_sticker_check check (value in (
-  'zapatillas', 'escudo', 'triple', 'tapon', 'ice-in-my-veins', 'volcada', 'figura',
+  'zapatillas', 'triple', 'ice-in-my-veins', 'volcada', 'figura',
   'aro-en-llamas', 'copa', 'corona',
-  'bandera', 'bandera-flameando', 'latido-leproso', 'glorioso', 'megafono',
+  'bandera', 'latido-leproso', 'glorioso', 'megafono',
   'escudo-historico', 'escudo-estrellas', 'escudo-clasico', 'amar-estos-colores',
   'nob-letras', 'nob-ovalo', 'nob-1903', 'newells-letras', 'silencio-no-es-mi-idioma',
   'prohibido-el-silencio', 'dejarlo-todo', 'dos-colores-una-pasion', 'banner-rojinegro',
   'tablero', 'red-limpia', 'adentro', 'pizarra',
   'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra',
-  'mas-grande-del-interior', 'escudo-monograma', 'tablero-roto', 'cero-uno'));
+  'mas-grande-del-interior', 'coloso', 'escudo-monograma', 'tablero-roto', 'cero-uno'));
 
 -- Lo que tiene cualquier jugador desde el arranque (STICKERS_INICIALES y
 -- FONDOS_INICIALES de coleccion.js): todos los stickers comunes y dos fondos.
@@ -74,11 +87,8 @@ as $fn$
   select v.tipo, v.id
   from (values
     ('sticker', 'zapatillas'),
-    ('sticker', 'escudo'),
     ('sticker', 'triple'),
-    ('sticker', 'tapon'),
     ('sticker', 'bandera'),
-    ('sticker', 'bandera-flameando'),
     ('sticker', 'latido-leproso'),
     ('sticker', 'glorioso'),
     ('sticker', 'megafono'),

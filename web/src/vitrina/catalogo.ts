@@ -32,9 +32,7 @@ const imagenDe = (id: string): string | undefined => IMAGENES[`../../../public/s
 type ArteDeSticker = Pick<Sticker, 'nombre' | 'categoria'>;
 const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   zapatillas: { nombre: 'Zapatillas', categoria: 'basquet' },
-  escudo: { nombre: 'Escudo N.O.B', categoria: 'newells' },
   triple: { nombre: 'Triple', categoria: 'logros' },
-  tapon: { nombre: 'Pelota en el dedo', categoria: 'basquet' },
   'ice-in-my-veins': { nombre: 'Ice in my veins', categoria: 'logros' },
   volcada: { nombre: 'Volcada', categoria: 'basquet' },
   figura: { nombre: 'Número uno', categoria: 'logros' },
@@ -42,7 +40,6 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   copa: { nombre: 'Copa', categoria: 'logros' },
   corona: { nombre: 'Corona MVP', categoria: 'logros' },
   bandera: { nombre: 'Bandera rojinegra', categoria: 'newells' },
-  'bandera-flameando': { nombre: 'Bandera al viento', categoria: 'newells' },
   'latido-leproso': { nombre: 'Latido leproso', categoria: 'newells' },
   glorioso: { nombre: 'Glorioso', categoria: 'newells' },
   megafono: { nombre: 'Megáfono', categoria: 'newells' },
@@ -68,6 +65,7 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   'estrella-74': { nombre: 'Estrella 74', categoria: 'newells' },
   'si-muero-lepra': { nombre: 'Si muero, que sea de Lepra', categoria: 'newells' },
   'mas-grande-del-interior': { nombre: 'El más grande del interior', categoria: 'newells' },
+  coloso: { nombre: 'El Coloso', categoria: 'newells' },
   'escudo-monograma': { nombre: 'Escudo monograma', categoria: 'newells' },
   'tablero-roto': { nombre: 'Tablero roto', categoria: 'logros' },
   'cero-uno': { nombre: 'Sobre la chicharra', categoria: 'logros' },

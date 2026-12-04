@@ -15,6 +15,9 @@ Dos modos, según la plancha:
     adentro (la mitad negra de la bandera) no se confunden con el fondo gris.
   * «blanco» (plancha blanca): el borde blanco se funde con el fondo, así que se separa el dibujo del blanco y el
     troquel se le vuelve a poner engordando la silueta.
+
+Un sticker en varias piezas sueltas (la «O» del NOB no toca la N ni la B) lleva más de un punto en «puntos»: se suman
+las piezas y el troquel las une.
 """
 import json
 import sys
@@ -100,9 +103,10 @@ def componentes(mascara: np.ndarray):
 
 def recortar(rgb: np.ndarray, comp: np.ndarray, modo: str, troquel: int) -> Image.Image:
     # Sin agujeros: lo encerrado por la silueta es parte del sticker aunque sea del color del fondo.
-    sin_agujeros = ~desde_el_marco(~comp)
+    dibujo = ~desde_el_marco(~comp)
+    sin_agujeros = dibujo
     if modo == 'blanco':
-        sin_agujeros = dilatar(sin_agujeros, troquel)
+        sin_agujeros = ~desde_el_marco(~dilatar(sin_agujeros, troquel))
     ys, xs = np.nonzero(sin_agujeros)
     m = 3
     y0, y1 = max(ys.min() - m, 0), min(ys.max() + m + 1, rgb.shape[0])
@@ -113,7 +117,7 @@ def recortar(rgb: np.ndarray, comp: np.ndarray, modo: str, troquel: int) -> Imag
     color = rgb[y0:y1, x0:x1].copy()
     if modo == 'blanco':
         # Lo engordado es el troquel: blanco parejo, aunque abajo hubiera sombra o el contorno gris de la plancha.
-        nuevo = sin_agujeros[y0:y1, x0:x1] & ~(~desde_el_marco(~comp))[y0:y1, x0:x1]
+        nuevo = sin_agujeros[y0:y1, x0:x1] & ~dibujo[y0:y1, x0:x1]
         color[nuevo] = 255
     img = Image.fromarray(color).convert('RGBA')
     img.putalpha(alfa)
@@ -155,7 +159,9 @@ def exportar(fuente: Path, destino: Path) -> None:
             rgb = cargar(fuente / nombre)
             mascaras[nombre] = (rgb, mascara_de_sticker(rgb, modo, plancha.get('blanco')))
         rgb, mascara = mascaras[nombre]
-        comp = componente_en(mascara, *s['punto'])
+        comp = np.zeros_like(mascara)
+        for punto in s.get('puntos', [s.get('punto')]):
+            comp |= componente_en(mascara, *punto)
         img = recortar(rgb, comp, modo, s.get('troquel', 6))
         img.save(destino / f"{s['id']}.webp", 'WEBP', quality=88, method=6)
         print(f"{s['id']:<24} {img.size}")

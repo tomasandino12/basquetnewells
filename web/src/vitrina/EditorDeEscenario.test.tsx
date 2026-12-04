@@ -49,7 +49,7 @@ describe('EditorDeEscenario', () => {
     expect(screen.getByRole('button', { name: 'Pegar Triple' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Corona MVP, bloqueado: sale en la Ruleta semanal/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Tablero roto, bloqueado: se gana con un logro/ })).toBeTruthy();
-    // El panel de «Todos» trae los 40.
+    // El panel de «Todos» trae los 38.
     expect(screen.getAllByRole('button', { name: /^(Pegar |.+, bloqueado)/ })).toHaveLength(STICKERS.length);
     expect(screen.getAllByRole('radio', { name: /fondo|Parquet/i }).map((r) => r.closest('label')?.textContent)).toEqual(['Sin fondo', 'Parquet clásico']);
   });

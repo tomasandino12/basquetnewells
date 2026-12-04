@@ -33,6 +33,6 @@ export const TAREAS_DEL_DIA: Tarea[] = [
 export const BILLETERA_INICIAL: Billetera = { saldo: 120, ganadosHoy: 0, x2: false };
 
 // Ids de `STICKERS`: tocar uno en «Mi espacio» lo pega en el lienzo.
-export const INVENTARIO_INICIAL: string[] = ['zapatillas', 'escudo', 'triple'];
+export const INVENTARIO_INICIAL: string[] = ['zapatillas', 'escudo-clasico', 'triple'];
 
 export const FONDO_INICIAL: Fondo = FONDO_POR_DEFECTO;

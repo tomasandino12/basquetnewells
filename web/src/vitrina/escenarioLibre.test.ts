@@ -8,7 +8,7 @@ import {
 import { CARTA_EN_LIENZO } from './lienzo';
 
 const pegado = (instanceId: string, cambios: Partial<StickerEnEscenario> = {}): StickerEnEscenario => ({
-  instanceId, stickerId: 'escudo', xPct: 8, yPct: 50, rotation: 0, scale: 1, zIndex: 1, ...cambios,
+  instanceId, stickerId: 'bandera', xPct: 8, yPct: 50, rotation: 0, scale: 1, zIndex: 1, ...cambios,
 });
 
 let n = 0;
@@ -55,14 +55,14 @@ describe('agregarSticker', () => {
   });
 
   it('el giro inicial va de -10° a 10°', () => {
-    expect(agregarSticker([], 'escudo', { azar: azarFijo(0), nuevoId })[0].rotation).toBe(-10);
-    expect(agregarSticker([], 'escudo', { azar: azarFijo(1), nuevoId })[0].rotation).toBe(10);
+    expect(agregarSticker([], 'bandera', { azar: azarFijo(0), nuevoId })[0].rotation).toBe(-10);
+    expect(agregarSticker([], 'bandera', { azar: azarFijo(1), nuevoId })[0].rotation).toBe(10);
   });
 
   it('si se soltó en un lugar, va ahí (empujado si cayó sepultado)', () => {
-    const [nuevo] = agregarSticker([], 'escudo', { nuevoId, en: { x: 93.21, y: 11.5 } });
+    const [nuevo] = agregarSticker([], 'bandera', { nuevoId, en: { x: 93.21, y: 11.5 } });
     expect(nuevo).toMatchObject({ xPct: 93.21, yPct: 11.5 });
-    const [tapado] = agregarSticker([], 'escudo', { nuevoId, en: { x: 50, y: 50 } });
+    const [tapado] = agregarSticker([], 'bandera', { nuevoId, en: { x: 50, y: 50 } });
     expect(enElCorazon(tapado.xPct, tapado.yPct, 1)).toBe(false);
   });
 
@@ -73,7 +73,7 @@ describe('agregarSticker', () => {
 
   it(`hasta ${ESCENARIO_LIBRE.maxStickers}, todos válidos para la base, y con lugar distinto`, () => {
     let lista: StickerEnEscenario[] = [];
-    for (let i = 0; i < ESCENARIO_LIBRE.maxStickers + 3; i++) lista = agregarSticker(lista, 'escudo', { azar: Math.random, nuevoId });
+    for (let i = 0; i < ESCENARIO_LIBRE.maxStickers + 3; i++) lista = agregarSticker(lista, 'bandera', { azar: Math.random, nuevoId });
     expect(lista).toHaveLength(ESCENARIO_LIBRE.maxStickers);
     expect(stickersDeEscenarioValidos(lista)).toBe(true);
     expect(new Set(lista.map((p) => `${p.xPct},${p.yPct}`)).size).toBe(lista.length);

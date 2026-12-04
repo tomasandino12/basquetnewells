@@ -58,7 +58,7 @@ const COLECCION_INICIAL = { stickers: [...STICKERS_INICIALES], fondos: [...FONDO
 // Un escenario armado a mano para arrancar: asoman detrás del escudo, en las esquinas y arriba.
 const ESCENARIO_DE_PRUEBA: EscenarioDelJugador = {
   fondo: null,
-  carta: 'escudo',
+  carta: 'escudo-clasico',
   stickers: [
     { instanceId: 'd-1', stickerId: 'bandera', xPct: 13.5, yPct: 17, rotation: -12, scale: 1.1, zIndex: 1 },
     { instanceId: 'd-2', stickerId: 'glorioso', xPct: 86, yPct: 79, rotation: 8, scale: 1.15, zIndex: 2 },

@@ -11,16 +11,14 @@
 /** @typedef {{ tipo: 'puntos', id: null } | { tipo: 'sticker' | 'fondo', id: string }} PremioDeRuleta */
 
 /**
- * Los stickers, en el orden del dominio `id_de_sticker` (0077, ampliado en 0078). Los 10 primeros son los de 0077;
- * sus ids quedaron aunque el arte cambió (`tapon` es la pelota girando en el dedo, `figura` la mano del número uno):
- * cambiarlos obligaba a reescribir colecciones y giros ya guardados.
+ * Los stickers, en el orden del dominio `id_de_sticker` (0077, cambiado en 0078). Los 8 primeros vienen de 0077 (0078
+ * sacó `escudo` y `tapon`); sus ids quedaron aunque el arte cambió (`figura` es la mano del número uno, `zapatillas` la
+ * botita roja y blanca): cambiarlos obligaba a reescribir colecciones y giros ya guardados.
  * @type {readonly Coleccionable[]}
  */
 export const STICKERS = Object.freeze([
   { id: 'zapatillas', rareza: 'comun' },
-  { id: 'escudo', rareza: 'comun' },
   { id: 'triple', rareza: 'comun' },
-  { id: 'tapon', rareza: 'comun' },
   { id: 'ice-in-my-veins', rareza: 'raro' },
   { id: 'volcada', rareza: 'raro' },
   { id: 'figura', rareza: 'raro' },
@@ -29,7 +27,6 @@ export const STICKERS = Object.freeze([
   { id: 'corona', rareza: 'epico' },
   // 0078: los de las planchas troqueladas (public/stickers, scripts/stickers).
   { id: 'bandera', rareza: 'comun' },
-  { id: 'bandera-flameando', rareza: 'comun' },
   { id: 'latido-leproso', rareza: 'comun' },
   { id: 'glorioso', rareza: 'comun' },
   { id: 'megafono', rareza: 'comun' },
@@ -55,6 +52,7 @@ export const STICKERS = Object.freeze([
   { id: 'estrella-74', rareza: 'raro' },
   { id: 'si-muero-lepra', rareza: 'raro' },
   { id: 'mas-grande-del-interior', rareza: 'raro' },
+  { id: 'coloso', rareza: 'raro' },
   { id: 'escudo-monograma', rareza: 'epico' },
   { id: 'tablero-roto', rareza: 'epico' },
   { id: 'cero-uno', rareza: 'epico' },
@@ -82,7 +80,7 @@ export const FONDOS_INICIALES = Object.freeze(['parquet', 'cancha-nocturna']);
  */
 export const STICKERS_RESERVADOS = Object.freeze([
   'aro-en-llamas', 'copa', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'mas-grande-del-interior',
-  'escudo-monograma', 'tablero-roto', 'cero-uno',
+  'coloso', 'escudo-monograma', 'tablero-roto', 'cero-uno',
 ]);
 
 /**

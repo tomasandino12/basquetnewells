@@ -101,7 +101,7 @@ test('escenario libre: los topes de stickers_de_escenario_validos = ESCENARIO_LI
   assert.equal(constante(cuerpo, 'c_escala_maxima'), ESCENARIO_LIBRE.escalaMaxima);
   const claves = /array\[('instanceId'[^\]]+)\]/.exec(cuerpo);
   assert.ok(claves, 'no encontré la lista de claves');
-  const pegado = { instanceId: 'a', stickerId: 'escudo', xPct: 10, yPct: 10, rotation: 0, scale: 1, zIndex: 1 };
+  const pegado = { instanceId: 'a', stickerId: 'bandera', xPct: 10, yPct: 10, rotation: 0, scale: 1, zIndex: 1 };
   assert.deepEqual([...claves[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), Object.keys(pegado).sort());
   assert.ok(stickersDeEscenarioValidos([pegado]));
   assert.match(sql, /add column stickers jsonb not null default '\[\]'::jsonb\s+constraint escenario_jugador_stickers_check check \(public\.stickers_de_escenario_validos\(stickers\)\)/);
@@ -112,7 +112,7 @@ test('escenario libre: los topes de stickers_de_escenario_validos = ESCENARIO_LI
 });
 
 test('stickersDeEscenarioValidos rechaza lo mismo que la base', () => {
-  const ok = { instanceId: 'a', stickerId: 'escudo', xPct: 0, yPct: 100, rotation: -45, scale: 1.3, zIndex: 12 };
+  const ok = { instanceId: 'a', stickerId: 'bandera', xPct: 0, yPct: 100, rotation: -45, scale: 1.3, zIndex: 12 };
   assert.ok(stickersDeEscenarioValidos([]));
   assert.ok(stickersDeEscenarioValidos([ok]));
   const malos = [
