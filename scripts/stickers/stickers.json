@@ -3,11 +3,11 @@
   "stickers": [
     {"id": "zapatillas", "plancha": "6.webp", "punto": [170, 200]},
     {"id": "bandera", "plancha": "1.webp", "punto": [161, 156]},
+    {"id": "tapon", "plancha": "1.webp", "punto": [747, 155]},
     {"id": "tablero", "plancha": "1.webp", "punto": [467, 190]},
     {"id": "latido-leproso", "plancha": "1.webp", "punto": [451, 479]},
     {"id": "estadio-cubierto", "plancha": "1.webp", "punto": [740, 477]},
     {"id": "glorioso", "plancha": "1.webp", "punto": [182, 780]},
-    {"id": "figura", "plancha": "1.webp", "punto": [472, 773]},
     {"id": "volcada", "plancha": "1.webp", "punto": [727, 778]},
     {"id": "fundado-1903", "plancha": "1.webp", "punto": [174, 1045]},
     {"id": "estrella-74", "plancha": "1.webp", "punto": [448, 1045]},

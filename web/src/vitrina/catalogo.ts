@@ -27,15 +27,15 @@ const IMAGENES = import.meta.glob<string>('../../../public/stickers/*.webp', { e
 const imagenDe = (id: string): string | undefined => IMAGENES[`../../../public/stickers/${id}.webp`];
 
 // Los ids y la rareza son de src/data/coleccion.js (el espejo de la base, 0077 y 0078); acá sólo va el arte. Un id
-// sin arte rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado. `tapon` y `figura` son ids
-// de 0077 que quedaron con otro dibujo (ver coleccion.js): el nombre es el del dibujo.
+// sin arte rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado. `tapon` y `zapatillas` son
+// ids de 0077 que quedaron con otro dibujo (ver coleccion.js): el nombre es el del dibujo.
 type ArteDeSticker = Pick<Sticker, 'nombre' | 'categoria'>;
 const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   zapatillas: { nombre: 'Zapatillas', categoria: 'basquet' },
   triple: { nombre: 'Triple', categoria: 'logros' },
+  tapon: { nombre: 'Pelota en el dedo', categoria: 'basquet' },
   'ice-in-my-veins': { nombre: 'Ice in my veins', categoria: 'logros' },
   volcada: { nombre: 'Volcada', categoria: 'basquet' },
-  figura: { nombre: 'Número uno', categoria: 'logros' },
   'aro-en-llamas': { nombre: 'En llamas', categoria: 'logros' },
   copa: { nombre: 'Copa', categoria: 'logros' },
   corona: { nombre: 'Corona MVP', categoria: 'logros' },

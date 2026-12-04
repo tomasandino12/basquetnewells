@@ -12,16 +12,16 @@
 
 /**
  * Los stickers, en el orden del dominio `id_de_sticker` (0077, cambiado en 0078). Los 8 primeros vienen de 0077 (0078
- * sacó `escudo` y `tapon`); sus ids quedaron aunque el arte cambió (`figura` es la mano del número uno, `zapatillas` la
- * botita roja y blanca): cambiarlos obligaba a reescribir colecciones y giros ya guardados.
+ * sacó `escudo` y `figura`); sus ids quedaron aunque el arte cambió (`tapon` es la pelota girando en el dedo,
+ * `zapatillas` la botita roja y blanca): cambiarlos obligaba a reescribir colecciones y giros ya guardados.
  * @type {readonly Coleccionable[]}
  */
 export const STICKERS = Object.freeze([
   { id: 'zapatillas', rareza: 'comun' },
   { id: 'triple', rareza: 'comun' },
+  { id: 'tapon', rareza: 'comun' },
   { id: 'ice-in-my-veins', rareza: 'raro' },
   { id: 'volcada', rareza: 'raro' },
-  { id: 'figura', rareza: 'raro' },
   { id: 'aro-en-llamas', rareza: 'epico' },
   { id: 'copa', rareza: 'epico' },
   { id: 'corona', rareza: 'epico' },
@@ -79,14 +79,13 @@ export const FONDOS_INICIALES = Object.freeze(['parquet', 'cancha-nocturna']);
  * Vitrina los muestra con candado, para que den ganas de coleccionarlos.
  */
 export const STICKERS_RESERVADOS = Object.freeze([
-  'aro-en-llamas', 'copa', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'mas-grande-del-interior',
-  'coloso', 'escudo-monograma', 'tablero-roto', 'cero-uno',
+  'aro-en-llamas', 'copa', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'coloso', 'escudo-monograma', 'tablero-roto', 'cero-uno',
 ]);
 
 /**
- * Los 8 gajos de la ruleta, en orden (el índice es el `gajo` que devuelve la base; ruleta_gajos de 0077). Fijos:
- * 2 de puntos, los 3 stickers raros, los fondos `estadio` y `vestuario`, y el sticker `corona`. Alternados para
- * que los de puntos no queden pegados.
+ * Los 8 gajos de la ruleta, en orden (el índice es el `gajo` que devuelve la base; ruleta_gajos de 0077, cambiado en
+ * 0078). Fijos: 2 de puntos, 3 stickers raros, los fondos `estadio` y `vestuario`, y el sticker `corona`. Alternados
+ * para que los de puntos no queden pegados. El gajo 5 era `figura` (la mano de espuma) hasta que 0078 la sacó.
  * @type {readonly PremioDeRuleta[]}
  */
 export const GAJOS_DE_LA_RULETA = Object.freeze([
@@ -95,7 +94,7 @@ export const GAJOS_DE_LA_RULETA = Object.freeze([
   { tipo: 'fondo', id: 'estadio' },
   { tipo: 'sticker', id: 'volcada' },
   { tipo: 'puntos', id: null },
-  { tipo: 'sticker', id: 'figura' },
+  { tipo: 'sticker', id: 'mas-grande-del-interior' },
   { tipo: 'sticker', id: 'corona' },
   { tipo: 'fondo', id: 'vestuario' },
 ]);

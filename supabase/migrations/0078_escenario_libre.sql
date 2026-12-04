@@ -21,10 +21,17 @@
 --     exige que el centro esté dentro del escenario (0 a 100).
 --   * Los 30 stickers nuevos: los comunes se tienen desde el arranque; los
 --     raros y épicos quedan reservados (STICKERS_RESERVADOS) hasta que haya
---     logros que los den. La ruleta no cambia.
---   * Salen `escudo` y `tapon` (de 0077, comunes, no están en la ruleta): un
---     dorso o un slot que los tuviera queda vacío antes de achicar el dominio.
---     `zapatillas` sigue con el mismo id y otro dibujo.
+--     logros que los den.
+--   * Salen `escudo` (de 0077, común) y `figura` (la mano de espuma, gajo 5 de
+--     la ruleta): un dorso o un slot que los tuviera queda vacío antes de
+--     achicar el dominio. `zapatillas` y `tapon` siguen con el mismo id y otro
+--     dibujo.
+--   * El gajo 5 de la ruleta pasa a dar `mas-grande-del-interior`, que deja de
+--     estar reservado. Los giros que ya dieron `figura` se borran: un giro no
+--     se edita (sellar_giro_semanal) y con el premio fuera de la regla la
+--     colección mostraría un sticker que ya no existe. Todavía no hay
+--     jugadores reales, así que sólo se pierden giros de prueba; el jugador
+--     puede volver a girar esa semana.
 --
 -- Sigue igual que en 0077: escenario_jugador sin grants ni policies, el
 -- jugador entra sólo por RPC que arrancan por mi_jugador(), y el sello frena
@@ -47,11 +54,16 @@ end $$;
 -- valida contra las columnas que ya lo usan. Los slots se vacían igual más
 -- abajo, cuando se borran.
 update public.escenario_jugador
-set sticker_carta = case when sticker_carta in ('escudo', 'tapon') then null else sticker_carta end,
-    slot_alto_izq = case when slot_alto_izq in ('escudo', 'tapon') then null else slot_alto_izq end,
-    slot_alto_der = case when slot_alto_der in ('escudo', 'tapon') then null else slot_alto_der end,
-    slot_bajo_der = case when slot_bajo_der in ('escudo', 'tapon') then null else slot_bajo_der end
-where array[sticker_carta, slot_alto_izq, slot_alto_der, slot_bajo_der]::text[] && array['escudo', 'tapon'];
+set sticker_carta = case when sticker_carta in ('escudo', 'figura') then null else sticker_carta end,
+    slot_alto_izq = case when slot_alto_izq in ('escudo', 'figura') then null else slot_alto_izq end,
+    slot_alto_der = case when slot_alto_der in ('escudo', 'figura') then null else slot_alto_der end,
+    slot_bajo_der = case when slot_bajo_der in ('escudo', 'figura') then null else slot_bajo_der end
+where array[sticker_carta, slot_alto_izq, slot_alto_der, slot_bajo_der]::text[] && array['escudo', 'figura'];
+
+-- Los giros de prueba que dieron la mano de espuma (ver arriba). El sello de
+-- giro_semanal frena insert y update, no delete.
+delete from public.giro_semanal
+where premio_tipo = 'sticker' and premio_id = 'figura';
 
 -- El nombre del check lo puso Postgres en 0077 (create domain ... check):
 -- se busca en vez de suponerlo.
@@ -66,7 +78,7 @@ begin
 end $$;
 
 alter domain id_de_sticker add constraint id_de_sticker_check check (value in (
-  'zapatillas', 'triple', 'ice-in-my-veins', 'volcada', 'figura',
+  'zapatillas', 'triple', 'tapon', 'ice-in-my-veins', 'volcada',
   'aro-en-llamas', 'copa', 'corona',
   'bandera', 'latido-leproso', 'glorioso', 'megafono',
   'escudo-historico', 'escudo-estrellas', 'escudo-clasico', 'amar-estos-colores',
@@ -88,6 +100,7 @@ as $fn$
   from (values
     ('sticker', 'zapatillas'),
     ('sticker', 'triple'),
+    ('sticker', 'tapon'),
     ('sticker', 'bandera'),
     ('sticker', 'latido-leproso'),
     ('sticker', 'glorioso'),
@@ -112,6 +125,28 @@ as $fn$
     ('fondo', 'parquet'),
     ('fondo', 'cancha-nocturna')
   ) as v(tipo, id);
+$fn$;
+
+
+-- Los 8 gajos, igual que en 0077 salvo el 5 (GAJOS_DE_LA_RULETA de
+-- coleccion.js). Interna.
+create or replace function ruleta_gajos()
+returns table (gajo smallint, premio_tipo text, premio_id text)
+language sql
+immutable
+set search_path = ''
+as $fn$
+  select v.gajo::smallint, v.premio_tipo, v.premio_id
+  from (values
+    (0, 'puntos', null::text),
+    (1, 'sticker', 'ice-in-my-veins'),
+    (2, 'fondo', 'estadio'),
+    (3, 'sticker', 'volcada'),
+    (4, 'puntos', null::text),
+    (5, 'sticker', 'mas-grande-del-interior'),
+    (6, 'sticker', 'corona'),
+    (7, 'fondo', 'vestuario')
+  ) as v(gajo, premio_tipo, premio_id);
 $fn$;
 
 
@@ -306,8 +341,8 @@ $fn$;
    5. Permisos de ejecución
    ===================================================================== */
 
--- create or replace conserva los permisos de coleccion_inicial, sellar_escenario_jugador
--- y mi_coleccion (0077). Lo nuevo arranca cerrado.
+-- create or replace conserva los permisos de coleccion_inicial, ruleta_gajos,
+-- sellar_escenario_jugador y mi_coleccion (0077). Lo nuevo arranca cerrado.
 revoke execute on function stickers_de_escenario_validos(jsonb)          from public, anon, authenticated;
 revoke execute on function guardar_mi_escenario(text, text, jsonb)       from public, anon;
 grant execute on function guardar_mi_escenario(text, text, jsonb)        to authenticated;

@@ -28,15 +28,15 @@ const PEGADO = { instanceId: 'p-1', stickerId: 'bandera', xPct: 12.5, yPct: 80.2
 
 test('mapea a camelCase y conserva null', async () => {
   responderRpc({
-    stickers: ['bandera', 'figura'],
+    stickers: ['bandera', 'tapon'],
     fondos: ['parquet'],
-    escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: '12.5', extra: 1 }], jugador_id: 'j-1', cambiado_en: 'x' },
+    escenario: { fondo: null, carta: 'tapon', stickers: [{ ...PEGADO, xPct: '12.5', extra: 1 }], jugador_id: 'j-1', cambiado_en: 'x' },
     club_id: 'c-1',
   });
   assert.deepEqual(await miColeccion(), {
-    stickers: ['bandera', 'figura'],
+    stickers: ['bandera', 'tapon'],
     fondos: ['parquet'],
-    escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: 12.5 }] },
+    escenario: { fondo: null, carta: 'tapon', stickers: [{ ...PEGADO, xPct: 12.5 }] },
   });
   assert.equal(llamadas[0].nombre, 'mi_coleccion');
   assert.equal(llamadas[0].args, undefined);
