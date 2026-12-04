@@ -191,7 +191,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                           <EscenarioDeCarta
                             reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
                             fondo={escenario?.fondo ? fondoPorId(escenario.fondo) : null}
-                            stickers={escenario?.slots.map(porId) ?? []}
+                            stickers={escenario?.stickers ?? []}
                             carta={cartaDeJugador(datos, mostradas)}
                           />
                         )}
@@ -205,7 +205,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                           {coleccion && (
                             <button
                               type="button"
-                              // Se edita de frente: los lugares rodean la cara, y el del dorso espera en la esquina.
+                              // Se edita de frente: los stickers se pegan alrededor de la cara; el del dorso se elige en el cajón.
                               onClick={() => {
                                 setGirada(false);
                                 setPersonalizando(true);

@@ -1,4 +1,4 @@
-// Los repos de la colección (0077) devuelven objetos de dominio en camelCase, conservan el null de «no es un jugador
+// Los repos de la colección (0077 y 0078) devuelven objetos de dominio en camelCase, conservan el null de «no es un jugador
 // con cuenta» y no dejan pasar nada de más. No hay red: se le pone un `rpc` falso al cliente compartido (que se crea
 // sin conectar). Modelo: tests/repoPuntos.test.js.
 import { test, beforeEach } from 'node:test';
@@ -24,17 +24,19 @@ beforeEach(() => {
   llamadas = [];
 });
 
+const PEGADO = { instanceId: 'p-1', stickerId: 'escudo', xPct: 12.5, yPct: 80.25, rotation: -7, scale: 1.1, zIndex: 1 };
+
 test('mapea a camelCase y conserva null', async () => {
   responderRpc({
     stickers: ['escudo', 'figura'],
     fondos: ['parquet'],
-    escenario: { fondo: null, carta: 'figura', slots: ['escudo', null, null], jugador_id: 'j-1', cambiado_en: 'x' },
+    escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: '12.5', extra: 1 }], jugador_id: 'j-1', cambiado_en: 'x' },
     club_id: 'c-1',
   });
   assert.deepEqual(await miColeccion(), {
     stickers: ['escudo', 'figura'],
     fondos: ['parquet'],
-    escenario: { fondo: null, carta: 'figura', slots: ['escudo', null, null] },
+    escenario: { fondo: null, carta: 'figura', stickers: [{ ...PEGADO, xPct: 12.5 }] },
   });
   assert.equal(llamadas[0].nombre, 'mi_coleccion');
   assert.equal(llamadas[0].args, undefined);
@@ -66,27 +68,29 @@ test('mapea a camelCase y conserva null', async () => {
   ]);
 });
 
-test('un escenario sin guardar o incompleto llega con sus 3 slots en null (nunca undefined)', async () => {
-  responderRpc({ stickers: ['escudo'], fondos: [], escenario: { fondo: null, carta: null, slots: [] } });
-  assert.deepEqual((await miColeccion()).escenario, { fondo: null, carta: null, slots: [null, null, null] });
+test('un escenario sin guardar llega con stickers [] (nunca undefined) y uno roto se deja afuera', async () => {
+  responderRpc({ stickers: ['escudo'], fondos: [], escenario: { fondo: null, carta: null, stickers: null } });
+  assert.deepEqual((await miColeccion()).escenario, { fondo: null, carta: null, stickers: [] });
   responderRpc({ stickers: [], fondos: [] });
-  assert.deepEqual(await miColeccion(), { stickers: [], fondos: [], escenario: { fondo: null, carta: null, slots: [null, null, null] } });
+  assert.deepEqual(await miColeccion(), { stickers: [], fondos: [], escenario: { fondo: null, carta: null, stickers: [] } });
+  responderRpc({ stickers: [], fondos: [], escenario: { fondo: null, carta: null, stickers: [PEGADO, { ...PEGADO, instanceId: 'p-2', xPct: 'x' }, null] } });
+  assert.deepEqual((await miColeccion()).escenario.stickers, [PEGADO]);
 });
 
-test('guardarMiEscenario manda fondo, carta y los 3 slots (vacío es null) y devuelve la colección', async () => {
-  responderRpc({ stickers: ['escudo'], fondos: ['parquet'], escenario: { fondo: 'parquet', carta: null, slots: [null, 'escudo', null] } });
-  const r = await guardarMiEscenario({ fondo: 'parquet', carta: null, slots: [undefined, 'escudo', null] });
+test('guardarMiEscenario manda fondo, carta y los stickers pegados (sólo sus 7 claves) y devuelve la colección', async () => {
+  responderRpc({ stickers: ['escudo'], fondos: ['parquet'], escenario: { fondo: 'parquet', carta: null, stickers: [PEGADO] } });
+  const r = await guardarMiEscenario({ fondo: 'parquet', carta: undefined, stickers: [{ ...PEGADO, arrastrando: true }] });
   assert.deepEqual(llamadas[0], {
     nombre: 'guardar_mi_escenario',
-    args: { p_fondo: 'parquet', p_carta: null, p_slots: [null, 'escudo', null] },
+    args: { p_fondo: 'parquet', p_carta: null, p_stickers: [PEGADO] },
   });
-  assert.deepEqual(r.escenario, { fondo: 'parquet', carta: null, slots: [null, 'escudo', null] });
+  assert.deepEqual(r.escenario, { fondo: 'parquet', carta: null, stickers: [PEGADO] });
 });
 
 test('null si no es jugador', async () => {
   responderRpc(null);
   assert.equal(await miColeccion(), null);
-  assert.equal(await guardarMiEscenario({ fondo: null, carta: null, slots: [null, null, null] }), null);
+  assert.equal(await guardarMiEscenario({ fondo: null, carta: null, stickers: [] }), null);
   assert.equal(await estadoDeRuleta(), null);
   assert.equal(await girarRuleta(), null);
   assert.equal(await misHitosDeCarta(), null);
@@ -96,5 +100,5 @@ test('un error de la base se propaga con su código', async () => {
   responderRpc(null, new Error('FALTAN_ENTRENAMIENTOS'));
   await assert.rejects(girarRuleta(), /FALTAN_ENTRENAMIENTOS/);
   responderRpc(null, new Error('NO_LO_TENES'));
-  await assert.rejects(guardarMiEscenario({ fondo: 'vestuario', carta: null, slots: [null, null, null] }), /NO_LO_TENES/);
+  await assert.rejects(guardarMiEscenario({ fondo: 'vestuario', carta: null, stickers: [] }), /NO_LO_TENES/);
 });

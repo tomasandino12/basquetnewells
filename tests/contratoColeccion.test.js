@@ -2,41 +2,49 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ENTRENAMIENTOS_PARA_GIRAR, ERRORES_DE_ESCENARIO, ERRORES_DE_RULETA, FONDOS_DE_ESCENARIO, FONDOS_INICIALES,
-  GAJOS_DE_LA_RULETA, SLOTS_DEL_ESCENARIO, STICKERS, STICKERS_INICIALES, STICKERS_RESERVADOS,
+  ENTRENAMIENTOS_PARA_GIRAR, ERRORES_DE_ESCENARIO, ERRORES_DE_RULETA, ESCENARIO_LIBRE, FONDOS_DE_ESCENARIO, FONDOS_INICIALES,
+  GAJOS_DE_LA_RULETA, STICKERS, STICKERS_INICIALES, STICKERS_RESERVADOS, stickersDeEscenarioValidos,
 } from '../src/data/coleccion.js';
 import { MOTIVOS, PUNTOS_POR_MOTIVO } from '../src/data/puntos.js';
 
 /**
- * La colección, el escenario y la ruleta viven en la base (0077, la que manda: nadie se da un sticker desde el
- * navegador) y su espejo en src/data/coleccion.js. Este test lee la migración y compara los ids, los gajos, la
- * meta, los códigos de error y el motivo `ruleta` de la libreta, y fija lo que 0077 promete sobre privacidad:
- * tablas cerradas, RPC que arrancan por mi_jugador() y nada otorgado al profe ni al coordinador.
+ * La colección, el escenario y la ruleta viven en la base (0077, y el escenario libre de 0078: la que manda; nadie se
+ * da un sticker desde el navegador) y su espejo en src/data/coleccion.js. Este test lee las migraciones y compara
+ * los ids, los gajos, la meta, los topes del escenario, los códigos de error y el motivo `ruleta` de la libreta, y
+ * fija lo que prometen sobre privacidad: tablas cerradas, RPC que arrancan por mi_jugador() y nada otorgado al profe
+ * ni al coordinador. De cada función vale la última definición (0078 reemplaza varias de 0077).
  *
  * Modelo: tests/contratoPuntos.test.js.
  */
 
 const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
-const sql = leer('supabase/migrations/0077_coleccion_y_ruleta.sql').replace(/--[^\n]*/g, '');
+const sinComentarios = (ruta) => leer(ruta).replace(/--[^\n]*/g, '');
+const sql = [
+  sinComentarios('supabase/migrations/0077_coleccion_y_ruleta.sql'),
+  sinComentarios('supabase/migrations/0078_escenario_libre.sql'),
+].join('\n');
 const verificacion = leer('tests/verificarColeccion.sql');
 
-/** El cuerpo de `create [or replace] function nombre(`, hasta el `$fn$;` que lo cierra. */
+/** El cuerpo de la última `create [or replace] function nombre(`, hasta el `$fn$;` que lo cierra. */
 function cuerpoDe(nombre) {
-  const m = new RegExp(`create (or replace )?function ${nombre}\\(`).exec(sql);
-  assert.ok(m, `no encontré "create function ${nombre}(" en 0077: ¿cambió la migración?`);
+  const todas = [...sql.matchAll(new RegExp(`create (or replace )?function ${nombre}\\(`, 'g'))];
+  const m = todas.at(-1);
+  assert.ok(m, `no encontré "create function ${nombre}(" en 0077 ni 0078: ¿cambió la migración?`);
   const hasta = sql.indexOf('\n$fn$;', m.index);
   assert.ok(hasta > m.index, `no encontré el cierre de ${nombre}`);
   return sql.slice(m.index, hasta);
 }
 
+/** Los ids del dominio: los del último `add constraint` (0078) o, si no hay, los del `create domain` (0077). */
 const idsDelDominio = (dominio) => {
-  const m = new RegExp(`create domain ${dominio} as text check \\(value in \\(([^)]+)\\)\\);`).exec(sql);
+  const reemplazos = [...sql.matchAll(new RegExp(`alter domain ${dominio} add constraint ${dominio}_check check \\(value in \\(([^)]+)\\)\\);`, 'g'))];
+  const m = reemplazos.at(-1) ?? new RegExp(`create domain ${dominio} as text check \\(value in \\(([^)]+)\\)\\);`).exec(sql);
   assert.ok(m, `no encontré el dominio ${dominio}`);
-  return [...m[1].matchAll(/'([a-z-]+)'/g)].map((x) => x[1]);
+  return [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1]);
 };
 
 const constante = (cuerpo, nombre) => {
-  const m = new RegExp(`\\b${nombre}\\s+constant\\s+integer\\s*:=\\s*(\\d+);`).exec(cuerpo);
+  const m = new RegExp(`\\b${nombre}\\s+constant\\s+(?:integer|numeric)\\s*:=\\s*(\\d+(?:\\.\\d+)?);`).exec(cuerpo);
   assert.ok(m, `no encontré ${nombre}`);
   return Number(m[1]);
 };
@@ -47,7 +55,7 @@ test('ids de SQL = coleccion.js: los dominios de stickers y fondos, en orden', (
 });
 
 test('lo inicial de SQL = STICKERS_INICIALES y FONDOS_INICIALES (y son de rareza común)', () => {
-  const pares = [...cuerpoDe('coleccion_inicial').matchAll(/\('(sticker|fondo)', '([a-z-]+)'\)/g)].map((m) => [m[1], m[2]]);
+  const pares = [...cuerpoDe('coleccion_inicial').matchAll(/\('(sticker|fondo)', '([a-z0-9-]+)'\)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(pares.filter(([t]) => t === 'sticker').map(([, id]) => id), [...STICKERS_INICIALES]);
   assert.deepEqual(pares.filter(([t]) => t === 'fondo').map(([, id]) => id), [...FONDOS_INICIALES]);
   for (const id of FONDOS_INICIALES) assert.equal(FONDOS_DE_ESCENARIO.find((f) => f.id === id)?.rareza, 'comun', id);
@@ -78,13 +86,44 @@ test('la meta de entrenamientos es la misma en las dos funciones de la ruleta', 
   for (const f of ['ruleta_estado_de', 'ruleta_girar']) assert.equal(constante(cuerpoDe(f), 'c_meta'), ENTRENAMIENTOS_PARA_GIRAR, f);
 });
 
-test('los slots del escenario son las columnas de escenario_jugador y el orden de p_slots', () => {
-  const columnas = SLOTS_DEL_ESCENARIO.map((s) => `slot_${s.replace('-', '_')}`);
-  for (const c of columnas) assert.match(sql, new RegExp(`\\b${c} id_de_sticker,`), c);
-  const cuerpo = cuerpoDe('guardar_mi_escenario');
-  assert.match(cuerpo, new RegExp(`\\(jugador_id, club_id, fondo_id, sticker_carta, ${columnas.join(', ')}\\)`));
-  assert.match(cuerpo, /p_slots\[1\], p_slots\[2\], p_slots\[3\]\)/);
-  assert.match(cuerpoDe('mi_coleccion'), new RegExp(`jsonb_build_array\\(${columnas.map((c) => `e\\.${c}`).join(', ')}\\)`));
+test('lo inicial son todos los stickers comunes, y los reservados son los no comunes que no da la ruleta', () => {
+  assert.deepEqual([...STICKERS_INICIALES], STICKERS.filter((s) => s.rareza === 'comun').map((s) => s.id));
+  const enLaRuleta = GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id);
+  assert.deepEqual([...STICKERS_RESERVADOS], STICKERS.filter((s) => s.rareza !== 'comun' && !enLaRuleta.includes(s.id)).map((s) => s.id));
+});
+
+test('escenario libre: los topes de stickers_de_escenario_validos = ESCENARIO_LIBRE, y la tabla lo exige', () => {
+  const cuerpo = cuerpoDe('stickers_de_escenario_validos');
+  assert.equal(constante(cuerpo, 'c_max_stickers'), ESCENARIO_LIBRE.maxStickers);
+  assert.equal(constante(cuerpo, 'c_max_largo_de_instancia'), ESCENARIO_LIBRE.maxLargoDeInstancia);
+  assert.equal(constante(cuerpo, 'c_giro_maximo'), ESCENARIO_LIBRE.giroMaximo);
+  assert.equal(constante(cuerpo, 'c_escala_minima'), ESCENARIO_LIBRE.escalaMinima);
+  assert.equal(constante(cuerpo, 'c_escala_maxima'), ESCENARIO_LIBRE.escalaMaxima);
+  const claves = /array\[('instanceId'[^\]]+)\]/.exec(cuerpo);
+  assert.ok(claves, 'no encontré la lista de claves');
+  const pegado = { instanceId: 'a', stickerId: 'escudo', xPct: 10, yPct: 10, rotation: 0, scale: 1, zIndex: 1 };
+  assert.deepEqual([...claves[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), Object.keys(pegado).sort());
+  assert.ok(stickersDeEscenarioValidos([pegado]));
+  assert.match(sql, /add column stickers jsonb not null default '\[\]'::jsonb\s+constraint escenario_jugador_stickers_check check \(public\.stickers_de_escenario_validos\(stickers\)\)/);
+  assert.match(sql, /drop column slot_alto_izq,\s+drop column slot_alto_der,\s+drop column slot_bajo_der,/);
+  assert.match(cuerpoDe('guardar_mi_escenario'), /insert into public\.escenario_jugador \(jugador_id, club_id, fondo_id, sticker_carta, stickers\)/);
+  assert.match(cuerpoDe('mi_coleccion'), /'stickers', e\.stickers/);
+  assert.match(cuerpoDe('sellar_escenario_jugador'), /jsonb_array_elements\(new\.stickers\)/);
+});
+
+test('stickersDeEscenarioValidos rechaza lo mismo que la base', () => {
+  const ok = { instanceId: 'a', stickerId: 'escudo', xPct: 0, yPct: 100, rotation: -45, scale: 1.3, zIndex: 12 };
+  assert.ok(stickersDeEscenarioValidos([]));
+  assert.ok(stickersDeEscenarioValidos([ok]));
+  const malos = [
+    { ...ok, xPct: 100.5 }, { ...ok, yPct: -1 }, { ...ok, rotation: 46 }, { ...ok, scale: 0.7 }, { ...ok, zIndex: 0 },
+    { ...ok, zIndex: 1.5 }, { ...ok, instanceId: '' }, { ...ok, instanceId: 'x'.repeat(41) }, { ...ok, stickerId: 3 },
+    { ...ok, xPct: '10' }, { ...ok, extra: 1 }, (({ zIndex: _, ...resto }) => resto)(ok),
+  ];
+  for (const m of malos) assert.equal(stickersDeEscenarioValidos([m]), false, JSON.stringify(m));
+  assert.equal(stickersDeEscenarioValidos([ok, ok]), false, 'instanceId repetido');
+  assert.equal(stickersDeEscenarioValidos(Array.from({ length: 13 }, (_, i) => ({ ...ok, instanceId: `i${i}` }))), false, 'más de 12');
+  assert.equal(stickersDeEscenarioValidos(null), false);
 });
 
 test('los errores con código de coleccion.js son los que levanta la base, y antes de escribir', () => {
@@ -129,17 +168,21 @@ test('las RPC arrancan por mi_jugador() y devuelven null a quien no es jugador; 
     assert.match(cuerpo, /if v_jugador is null then\s+return null;/, f);
     assert.doesNotMatch(cuerpo.slice(0, cuerpo.indexOf(')')), /p_jugador/, `${f} no puede recibir un jugador`);
   }
-  const otorgadas = [...sql.matchAll(/grant execute on function (\w+)\([^)]*\)\s+to (\w+);/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(otorgadas.sort(), rpc.map((f) => `${f}:authenticated`).sort());
+  const otorgadas = new Set([...sql.matchAll(/grant execute on function (\w+)\([^)]*\)\s+to (\w+);/g)].map((m) => `${m[1]}:${m[2]}`));
+  assert.deepEqual([...otorgadas].sort(), rpc.map((f) => `${f}:authenticated`).sort());
+  // La firma vieja se borra antes de crear la nueva: si no, quedaría otorgada una guardar_mi_escenario con slots.
+  assert.match(sql, /drop function guardar_mi_escenario\(text, text, text\[\]\);/);
+  assert.match(sql, /grant execute on function guardar_mi_escenario\(text, text, jsonb\)\s+to authenticated;/);
   for (const f of ['sellar_giro_semanal()', 'sellar_escenario_jugador()', 'coleccion_inicial()', 'ruleta_gajos()',
     'coleccion_de(uuid)', 'coleccion_tiene(uuid, text, text)', 'ruleta_entrenamientos(uuid, date, date)',
-    'ruleta_resultado(giro_semanal)', 'ruleta_estado_de(uuid, date)', 'ruleta_girar(uuid, date)']) {
+    'ruleta_resultado(giro_semanal)', 'ruleta_estado_de(uuid, date)', 'ruleta_girar(uuid, date)',
+    'stickers_de_escenario_validos(jsonb)']) {
     const nombre = f.replace(/[()[\]]/g, (c) => `\\${c}`);
     assert.match(sql, new RegExp(`revoke execute on function ${nombre}\\s+from public, anon, authenticated;`), f);
   }
 });
 
-test('todas las funciones de 0077 tienen search_path vacío', () => {
+test('todas las funciones de 0077 y 0078 tienen search_path vacío', () => {
   const definiciones = [...sql.matchAll(/create (?:or replace )?function (\w+)\(/g)].map((m) => m[1]);
   assert.ok(definiciones.length >= 15);
   for (const nombre of definiciones) assert.match(cuerpoDe(nombre), /set search_path = ''/, nombre);

@@ -1,11 +1,11 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
+import { FONDOS_INICIALES, STICKERS_INICIALES } from '@datos/coleccion.js';
 import type { EscenarioDelJugador, HitoDeCarta, MiColeccion, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
-import { NOMBRE_DEL_SLOT_DE_CARTA, SLOTS_DEL_ESCENARIO } from '../../vitrina/escenario';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
@@ -50,8 +50,22 @@ const FOTO_DE_PRUEBA = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240"><circle cx="100" cy="78" r="44" fill="#d9c7b4"/><path d="M28 240c4-62 34-96 72-96s68 34 72 96z" fill="#1c1917"/><path d="M70 150h60l-8 90H78z" fill="#e30613"/></svg>',
 )}`;
 
-// En el sandbox se tiene todo: así se ve cualquier fondo y sticker, también los que sólo da la ruleta.
+// «Desbloquear todos»: se tiene todo, así se prueba cualquier fondo y sticker, también los que sólo da la ruleta o un
+// logro. Sin eso, lo de cualquier jugador que arranca: los comunes, y el resto con candado en el cajón.
 const TODA_LA_COLECCION = { stickers: STICKERS.map((s) => s.id), fondos: FONDOS.map((f) => f.id) };
+const COLECCION_INICIAL = { stickers: [...STICKERS_INICIALES], fondos: [...FONDOS_INICIALES] };
+
+// Un escenario armado a mano para arrancar: asoman detrás del escudo, en las esquinas y arriba.
+const ESCENARIO_DE_PRUEBA: EscenarioDelJugador = {
+  fondo: null,
+  carta: 'escudo',
+  stickers: [
+    { instanceId: 'd-1', stickerId: 'bandera', xPct: 13.5, yPct: 17, rotation: -12, scale: 1.1, zIndex: 1 },
+    { instanceId: 'd-2', stickerId: 'glorioso', xPct: 86, yPct: 79, rotation: 8, scale: 1.15, zIndex: 2 },
+    { instanceId: 'd-3', stickerId: 'adentro', xPct: 88.5, yPct: 22, rotation: 10, scale: 1, zIndex: 3 },
+    { instanceId: 'd-4', stickerId: 'nob-1903', xPct: 12, yPct: 84, rotation: -6, scale: 1, zIndex: 4 },
+  ],
+};
 const porId = (id: string | null) => (id ? (stickerPorId(id) ?? null) : null);
 
 /** Un control que llega en una task siguiente: se ve, pero apagado y con el aviso. */
@@ -107,10 +121,11 @@ export function SandboxDeVitrina() {
   const [conMerito, setConMerito] = useState(false);
   const [girada, setGirada] = useState(false);
   const [dorsoVacio, setDorsoVacio] = useState(false);
-  const [escenario, setEscenario] = useState<EscenarioDelJugador>({ fondo: null, carta: STICKERS[0]!.id, slots: [null, null, null] });
+  const [escenario, setEscenario] = useState<EscenarioDelJugador>(ESCENARIO_DE_PRUEBA);
   const [personalizando, setPersonalizando] = useState(false);
+  const [todoDesbloqueado, setTodoDesbloqueado] = useState(true);
   const [conSobre, setConSobre] = useState(false);
-  const coleccion: MiColeccion = { ...TODA_LA_COLECCION, escenario };
+  const coleccion: MiColeccion = { ...(todoDesbloqueado ? TODA_LA_COLECCION : COLECCION_INICIAL), escenario };
 
   // El tema va en <html>, como en la app: las hojas se dibujan en <body> y lo heredan. Al salir, vuelve el guardado.
   useEffect(() => {
@@ -163,7 +178,7 @@ export function SandboxDeVitrina() {
               alTerminar={() => setPersonalizando(false)}
             />
           ) : (
-            <EscenarioDeCarta reflectores={reflectores} fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null} stickers={escenario.slots.map(porId)} carta={carta} />
+            <EscenarioDeCarta reflectores={reflectores} fondo={escenario.fondo ? fondoPorId(escenario.fondo) : null} stickers={escenario.stickers} carta={carta} />
           )}
         </div>
 
@@ -215,20 +230,11 @@ export function SandboxDeVitrina() {
                 ))}
               </select>
             </div>
-            {SLOTS_DEL_ESCENARIO.map((slot, i) => (
-              <SelectorDeSticker
-                key={slot.id}
-                id={`${id}-${slot.id}`}
-                etiqueta={slot.nombre}
-                valor={escenario.slots[i] ?? null}
-                alCambiar={(v) => {
-                  const slots = [...escenario.slots] as EscenarioDelJugador['slots'];
-                  slots[i] = v;
-                  setEscenario({ ...escenario, slots });
-                }}
-              />
-            ))}
-            <SelectorDeSticker id={`${id}-carta`} etiqueta={NOMBRE_DEL_SLOT_DE_CARTA} valor={escenario.carta} alCambiar={(v) => setEscenario({ ...escenario, carta: v })} />
+            <SelectorDeSticker id={`${id}-carta`} etiqueta="Sticker del dorso" valor={escenario.carta} alCambiar={(v) => setEscenario({ ...escenario, carta: v })} />
+            <Casilla etiqueta="Desbloquear todos los stickers" activo={todoDesbloqueado} alCambiar={setTodoDesbloqueado} />
+            <button type="button" className={CAMPO} disabled={escenario.stickers.length === 0} onClick={() => setEscenario({ ...escenario, stickers: [] })}>
+              Vaciar el escenario ({escenario.stickers.length} pegados)
+            </button>
             <button
               type="button"
               className={CAMPO}
@@ -237,7 +243,7 @@ export function SandboxDeVitrina() {
                 setPersonalizando(true);
               }}
             >
-              Personalizar escenario (arrastrar)
+              Personalizar escenario (lienzo libre)
             </button>
             <hr className="border-linea" />
             <button type="button" className={CAMPO} disabled={!anterior} onClick={() => setConSobre(true)}>

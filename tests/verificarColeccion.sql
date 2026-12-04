@@ -1,8 +1,8 @@
--- Verificación de 0077 (colección, escenario, ruleta semanal e hitos de la carta).
+-- Verificación de 0077 y 0078 (colección, escenario libre, ruleta semanal e hitos de la carta).
 -- Spec: docs/gamificacion-visual/SPEC.md (§3 y §4). Tasks: docs/gamificacion-visual/TASKS.md (TASK-04).
 --
 -- CÓMO SE CORRE: pegado entero en el SQL Editor de Supabase, como service
--- role, DESPUÉS de aplicar 0077 (y 0072 y 0073, de las que depende).
+-- role, DESPUÉS de aplicar 0078 (y 0077, 0072 y 0073, de las que depende).
 -- En la base local: docker exec -i <contenedor supabase_db_...> psql -U postgres < tests/verificarColeccion.sql
 --
 -- LOS RESULTADOS SALEN COMO TABLA, una fila por caso: OK, FALLA o "no corrió".
@@ -50,17 +50,21 @@ declare
   v_dia date;
   v_res jsonb;
   v_res2 jsonb;
+  -- Un sticker pegado válido (escudo es inicial): los casos de la sección 6 lo rompen de a una cosa.
+  v_pegado jsonb := '{"instanceId": "p-1", "stickerId": "escudo", "xPct": 12.5, "yPct": 80.25, "rotation": -7, "scale": 1.1, "zIndex": 1}';
+  v_pegados_a jsonb := '[{"instanceId": "a-1", "stickerId": "figura", "xPct": 4.75, "yPct": 50, "rotation": 9.5, "scale": 0.8, "zIndex": 2},
+                         {"instanceId": "a-2", "stickerId": "escudo", "xPct": 95, "yPct": 0, "rotation": -45, "scale": 1.3, "zIndex": 1}]';
   v_u uuid;
   v_puntos_giros integer;
   n integer;
   m integer;
   txt text;
   rpcs text[] := array['ruleta_estado()', 'girar_ruleta()', 'mi_coleccion()',
-                       'guardar_mi_escenario(text, text, text[])', 'mis_hitos_de_carta()'];
+                       'guardar_mi_escenario(text, text, jsonb)', 'mis_hitos_de_carta()'];
   internas text[] := array['sellar_giro_semanal()', 'sellar_escenario_jugador()', 'coleccion_inicial()', 'ruleta_gajos()',
                            'coleccion_de(uuid)', 'coleccion_tiene(uuid, text, text)', 'ruleta_entrenamientos(uuid, date, date)',
                            'ruleta_resultado(giro_semanal)', 'ruleta_estado_de(uuid, date)', 'ruleta_girar(uuid, date)',
-                           'puntos_por_motivo(text)'];
+                           'puntos_por_motivo(text)', 'stickers_de_escenario_validos(jsonb)'];
   f text;
 
   nombres text[] := array[
@@ -69,7 +73,7 @@ declare
     '3. Girar: el premio es el de su gajo y ruleta_estado_de lo muestra',
     '4. Idempotente: dos giros en la misma semana devuelven lo mismo',
     '5. Nunca un premio repetido mientras quede algo nuevo; con todo, puntos (+5, motivo ruleta)',
-    '6. guardar_mi_escenario: guarda lo que tiene; NO_LO_TENES, NO_EXISTE y SLOTS_INVALIDOS sin escribir',
+    '6. guardar_mi_escenario: guarda lo que tiene; NO_LO_TENES, NO_EXISTE y STICKERS_INVALIDOS sin escribir',
     '7. mis_hitos_de_carta: la primera semana y cada cambio de escalón',
     '8. Quien no es jugador (profe, coordinador, familia, sin vínculo) recibe null',
     '9. Cerrado a todos: nadie lee las tablas ni ejecuta las internas; las RPC, sólo authenticated',
@@ -148,13 +152,14 @@ begin
     if v_res is null then
       txt := 'B recibió null; ';
     else
-      if v_res->'stickers' is distinct from '["escudo", "tapon", "triple", "zapatillas"]'::jsonb then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
+      if v_res->'stickers' is distinct from (select jsonb_agg(c.id order by c.id) from coleccion_inicial() c where c.tipo = 'sticker')
+         or jsonb_array_length(v_res->'stickers') <> 26 then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
       if v_res->'fondos' is distinct from '["cancha-nocturna", "parquet"]'::jsonb then txt := txt || 'fondos: ' || (v_res->'fondos')::text || '; '; end if;
-      if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "slots": [null, null, null]}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
+      if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "stickers": []}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
       if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) <> array['escenario', 'fondos', 'stickers'] then txt := txt || 'trae claves de más; '; end if;
     end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[1] := case when txt = '' then '4 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
+    detalles[1] := case when txt = '' then '26 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
 
 
     /* ---------- 2: menos de 3 ---------- */
@@ -244,47 +249,62 @@ begin
     txt := '';
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
-    v_res := guardar_mi_escenario('vestuario', 'corona', array['figura', null, 'escudo']);
+    v_res := guardar_mi_escenario('vestuario', 'corona', v_pegados_a);
     perform set_config('role', v_rol_previo, true);
-    if v_res->'escenario' is distinct from '{"fondo": "vestuario", "carta": "corona", "slots": ["figura", null, "escudo"]}'::jsonb then
+    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'vestuario', 'carta', 'corona', 'stickers', v_pegados_a) then
       txt := txt || 'A guardó y volvió ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
     end if;
 
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_k2, 'role', 'authenticated')::text, true);
     begin
-      perform guardar_mi_escenario('vestuario', null, array[null, null, null]::text[]);
+      perform guardar_mi_escenario('vestuario', null, '[]'::jsonb);
       txt := txt || 'B guardó un fondo que no tiene; ';
     exception when others then
       if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'fondo ajeno dio ' || sqlerrm || '; '; end if;
     end;
     begin
-      perform guardar_mi_escenario(null, 'corona', array[null, null, null]::text[]);
+      perform guardar_mi_escenario(null, 'corona', '[]'::jsonb);
       txt := txt || 'B guardó un sticker que no tiene; ';
     exception when others then
       if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'sticker ajeno dio ' || sqlerrm || '; '; end if;
     end;
     begin
-      perform guardar_mi_escenario(null, null, array['inventado', null, null]);
+      perform guardar_mi_escenario(null, null, jsonb_build_array(v_pegado || '{"stickerId": "inventado"}'));
       txt := txt || 'B guardó un id inventado; ';
     exception when others then
       if sqlerrm <> 'NO_EXISTE' then txt := txt || 'id inventado dio ' || sqlerrm || '; '; end if;
     end;
-    begin
-      perform guardar_mi_escenario(null, null, array['escudo', null]);
-      txt := txt || 'B guardó 2 slots; ';
-    exception when others then
-      if sqlerrm <> 'SLOTS_INVALIDOS' then txt := txt || '2 slots dio ' || sqlerrm || '; '; end if;
-    end;
-    v_res := guardar_mi_escenario('parquet', null, array['escudo', 'escudo', null]);
+    -- STICKERS_INVALIDOS: fuera del escenario, giro de más, sin una clave, capa no entera, instancia repetida, 13.
+    foreach v_res2 in array array[
+      jsonb_build_array(v_pegado || '{"xPct": 100.5}'),
+      jsonb_build_array(v_pegado || '{"rotation": 46}'),
+      jsonb_build_array(v_pegado || '{"scale": 0.5}'),
+      jsonb_build_array(v_pegado - 'zIndex'),
+      jsonb_build_array(v_pegado || '{"zIndex": 1.5}'),
+      jsonb_build_array(v_pegado, v_pegado),
+      (select jsonb_agg(v_pegado || jsonb_build_object('instanceId', 'i' || g)) from generate_series(1, 13) g),
+      '{}'::jsonb
+    ] loop
+      begin
+        perform guardar_mi_escenario(null, null, v_res2);
+        txt := txt || 'B guardó ' || v_res2::text || '; ';
+      exception when others then
+        if sqlerrm <> 'STICKERS_INVALIDOS' then txt := txt || v_res2::text || ' dio ' || sqlerrm || '; '; end if;
+      end;
+    end loop;
+    -- Doce pegados, el mismo sticker repetido, en decimales y en los bordes: vale.
+    v_res2 := (select jsonb_agg(v_pegado || jsonb_build_object('instanceId', 'b' || g, 'xPct', g * 8.33, 'yPct', 100 - g * 7.77, 'zIndex', g))
+               from generate_series(1, 12) g);
+    v_res := guardar_mi_escenario('parquet', null, v_res2);
     perform set_config('role', v_rol_previo, true);
-    if v_res->'escenario' is distinct from '{"fondo": "parquet", "carta": null, "slots": ["escudo", "escudo", null]}'::jsonb then
+    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'parquet', 'carta', null, 'stickers', v_res2) then
       txt := txt || 'B no pudo guardar lo suyo: ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
     end if;
     select count(*) into n from escenario_jugador where jugador_id in (v_a, v_b);
     if n <> 2 then txt := txt || 'hay ' || n || ' escenarios (esperaba 2); '; end if;
     estados[6] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[6] := case when txt = '' then 'A guardó vestuario y corona; B: NO_LO_TENES (fondo y sticker), NO_EXISTE, SLOTS_INVALIDOS; un sticker repetido vale.' else txt end;
+    detalles[6] := case when txt = '' then 'A guardó vestuario, corona y 2 pegados; B: NO_LO_TENES (fondo y sticker), NO_EXISTE, 8 STICKERS_INVALIDOS; 12 pegados con el mismo sticker valen.' else txt end;
 
 
     /* ---------- 7: hitos ---------- */
@@ -317,7 +337,7 @@ begin
       if ruleta_estado() is not null then txt := txt || v_u || ' recibió ruleta_estado; '; end if;
       if girar_ruleta() is not null then txt := txt || v_u || ' giró; '; end if;
       if mi_coleccion() is not null then txt := txt || v_u || ' recibió mi_coleccion; '; end if;
-      if guardar_mi_escenario(null, null, array[null, null, null]::text[]) is not null then txt := txt || v_u || ' guardó un escenario; '; end if;
+      if guardar_mi_escenario(null, null, '[]'::jsonb) is not null then txt := txt || v_u || ' guardó un escenario; '; end if;
       if mis_hitos_de_carta() is not null then txt := txt || v_u || ' recibió hitos; '; end if;
       perform set_config('role', v_rol_previo, true);
     end loop;
@@ -391,7 +411,7 @@ begin
       if sqlerrm <> 'FECHA_FUTURA' then txt := txt || 'giro futuro dio ' || sqlerrm || '; '; end if;
     end;
     begin
-      update escenario_jugador set slot_bajo_der = 'copa' where jugador_id = v_a;
+      update escenario_jugador set stickers = jsonb_build_array(v_pegado || '{"stickerId": "copa"}') where jugador_id = v_a;
       txt := txt || 'dejó poner un sticker reservado; ';
     exception when others then
       if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'sticker reservado dio ' || sqlerrm || '; '; end if;

@@ -1,30 +1,76 @@
-import { Crown, Flame, Footprints, Hand, Rocket, Shield, Snowflake, Star, Target, Trophy, type LucideIcon } from 'lucide-react';
-import { FONDOS_DE_ESCENARIO, STICKERS as IDS_DE_STICKERS } from '@datos/coleccion.js';
+import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_RESERVADOS } from '@datos/coleccion.js';
 import type { RarezaDePremio } from './sobre';
 
-// Cada sticker es una imagen o, si todavía no hay arte, un ícono en una insignia: así se enchufan
-// PNG/WebP reales cambiando sólo `imageUrl` en esta lista, sin tocar ninguna pantalla.
-export type Sticker = { id: string; nombre: string; rareza: RarezaDePremio; imageUrl?: string; icono: LucideIcon };
+/** Las pestañas del cajón de stickers. */
+export type CategoriaDeSticker = 'newells' | 'basquet' | 'logros';
+
+export const CATEGORIAS_DE_STICKER: readonly { id: CategoriaDeSticker; nombre: string }[] = [
+  { id: 'newells', nombre: "Newell's" },
+  { id: 'basquet', nombre: 'Básquet' },
+  { id: 'logros', nombre: 'Logros' },
+];
+
+/** Cómo se consigue uno que todavía no se tiene: lo muestra el candado del cajón. */
+export type OrigenDeSticker = 'inicial' | 'ruleta' | 'logro';
+
+// Cada sticker es un calco troquelado de verdad (webp con fondo transparente y su borde blanco), recortado de las
+// planchas por scripts/stickers/recortar.py. La sombra la pone CSS.
+export type Sticker = { id: string; nombre: string; rareza: RarezaDePremio; categoria: CategoriaDeSticker; origen: OrigenDeSticker; imageUrl: string };
 
 // `clase` vive en vitrina.css: los degradados son CSS, sin imágenes que bajar.
 export type Fondo = { id: string; nombre: string; rareza: RarezaDePremio; clase: string };
 
 export type Premio = { tipo: 'sticker'; item: Sticker } | { tipo: 'fondo'; item: Fondo };
 
-// Los ids y la rareza son de src/data/coleccion.js (el espejo de la base, 0077); acá sólo va el arte. Un id sin arte
-// rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado.
-type ArteDeSticker = Pick<Sticker, 'nombre' | 'icono' | 'imageUrl'>;
+// Vite les pone hash y los sirve desde /nueva; en las pruebas son rutas. Un id sin imagen rompe al cargar (abajo).
+const IMAGENES = import.meta.glob<string>('../../../public/stickers/*.webp', { eager: true, query: '?url', import: 'default' });
+const imagenDe = (id: string): string | undefined => IMAGENES[`../../../public/stickers/${id}.webp`];
+
+// Los ids y la rareza son de src/data/coleccion.js (el espejo de la base, 0077 y 0078); acá sólo va el arte. Un id
+// sin arte rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado. `tapon` y `figura` son ids
+// de 0077 que quedaron con otro dibujo (ver coleccion.js): el nombre es el del dibujo.
+type ArteDeSticker = Pick<Sticker, 'nombre' | 'categoria'>;
 const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
-  zapatillas: { nombre: 'Zapatillas', icono: Footprints },
-  escudo: { nombre: 'Escudo', icono: Shield },
-  triple: { nombre: 'Triple', icono: Target },
-  tapon: { nombre: 'Tapón', icono: Hand },
-  'ice-in-my-veins': { nombre: 'Ice in my veins', icono: Snowflake },
-  volcada: { nombre: 'Volcada', icono: Rocket },
-  figura: { nombre: 'Figura del partido', icono: Star },
-  'aro-en-llamas': { nombre: 'Aro en llamas', icono: Flame },
-  copa: { nombre: 'Copa', icono: Trophy },
-  corona: { nombre: 'Corona', icono: Crown },
+  zapatillas: { nombre: 'Zapatillas', categoria: 'basquet' },
+  escudo: { nombre: 'Escudo N.O.B', categoria: 'newells' },
+  triple: { nombre: 'Triple', categoria: 'logros' },
+  tapon: { nombre: 'Pelota en el dedo', categoria: 'basquet' },
+  'ice-in-my-veins': { nombre: 'Ice in my veins', categoria: 'logros' },
+  volcada: { nombre: 'Volcada', categoria: 'basquet' },
+  figura: { nombre: 'Número uno', categoria: 'logros' },
+  'aro-en-llamas': { nombre: 'En llamas', categoria: 'logros' },
+  copa: { nombre: 'Copa', categoria: 'logros' },
+  corona: { nombre: 'Corona MVP', categoria: 'logros' },
+  bandera: { nombre: 'Bandera rojinegra', categoria: 'newells' },
+  'bandera-flameando': { nombre: 'Bandera al viento', categoria: 'newells' },
+  'latido-leproso': { nombre: 'Latido leproso', categoria: 'newells' },
+  glorioso: { nombre: 'Glorioso', categoria: 'newells' },
+  megafono: { nombre: 'Megáfono', categoria: 'newells' },
+  'escudo-historico': { nombre: 'Escudo histórico', categoria: 'newells' },
+  'escudo-estrellas': { nombre: 'Escudo con estrellas', categoria: 'newells' },
+  'escudo-clasico': { nombre: 'Escudo clásico', categoria: 'newells' },
+  'amar-estos-colores': { nombre: 'Amar estos colores', categoria: 'newells' },
+  'nob-letras': { nombre: 'NOB', categoria: 'newells' },
+  'nob-ovalo': { nombre: 'NOB óvalo', categoria: 'newells' },
+  'nob-1903': { nombre: 'NOB 1903', categoria: 'newells' },
+  'newells-letras': { nombre: "Newell's", categoria: 'newells' },
+  'silencio-no-es-mi-idioma': { nombre: 'El silencio no es mi idioma', categoria: 'newells' },
+  'prohibido-el-silencio': { nombre: 'Prohibido el silencio', categoria: 'newells' },
+  'dejarlo-todo': { nombre: "Dejarlo todo por Newell's", categoria: 'newells' },
+  'dos-colores-una-pasion': { nombre: 'Dos colores, una pasión', categoria: 'newells' },
+  'banner-rojinegro': { nombre: 'Banner rojinegro', categoria: 'newells' },
+  tablero: { nombre: 'Tablero', categoria: 'basquet' },
+  'red-limpia': { nombre: 'Red limpia', categoria: 'basquet' },
+  adentro: { nombre: '¡Adentro!', categoria: 'basquet' },
+  pizarra: { nombre: 'Pizarra táctica', categoria: 'basquet' },
+  'estadio-cubierto': { nombre: 'Estadio cubierto', categoria: 'newells' },
+  'fundado-1903': { nombre: 'Desde 1903', categoria: 'newells' },
+  'estrella-74': { nombre: 'Estrella 74', categoria: 'newells' },
+  'si-muero-lepra': { nombre: 'Si muero, que sea de Lepra', categoria: 'newells' },
+  'mas-grande-del-interior': { nombre: 'El más grande del interior', categoria: 'newells' },
+  'escudo-monograma': { nombre: 'Escudo monograma', categoria: 'newells' },
+  'tablero-roto': { nombre: 'Tablero roto', categoria: 'logros' },
+  'cero-uno': { nombre: 'Sobre la chicharra', categoria: 'logros' },
 };
 
 const ARTE_DE_FONDO: Record<string, Pick<Fondo, 'nombre' | 'clase'>> = {
@@ -40,7 +86,15 @@ function arte<T>(tabla: Record<string, T>, id: string): T {
   return a;
 }
 
-export const STICKERS: Sticker[] = IDS_DE_STICKERS.map(({ id, rareza }) => ({ id, rareza, ...arte(ARTE_DE_STICKER, id) }));
+const EN_LA_RULETA = new Set(GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id));
+const origenDe = (id: string): OrigenDeSticker =>
+  EN_LA_RULETA.has(id) ? 'ruleta' : (STICKERS_RESERVADOS as readonly string[]).includes(id) ? 'logro' : 'inicial';
+
+export const STICKERS: Sticker[] = IDS_DE_STICKERS.map(({ id, rareza }) => {
+  const imageUrl = imagenDe(id);
+  if (!imageUrl) throw new Error(`Falta public/stickers/${id}.webp`);
+  return { id, rareza, origen: origenDe(id), imageUrl, ...arte(ARTE_DE_STICKER, id) };
+});
 
 export const FONDOS: Fondo[] = FONDOS_DE_ESCENARIO.map(({ id, rareza }) => ({ id, rareza, ...arte(ARTE_DE_FONDO, id) }));
 

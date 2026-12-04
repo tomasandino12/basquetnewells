@@ -1,8 +1,8 @@
-// La colección de la Vitrina: stickers, fondos de escenario, slots y gajos de la ruleta. Lógica pura, sin red y
+// La colección de la Vitrina: stickers, fondos de escenario, el escenario libre y los gajos de la ruleta. Lógica pura, sin red y
 // sin DOM. Spec: docs/gamificacion-visual/SPEC.md §3 («Catálogo») y §4 («Ruleta semanal» y el contrato).
 //
 // Acá viven sólo los ids (y la rareza): el arte (nombre, ícono, imagen, clase CSS) lo pone
-// web/src/vitrina/catalogo.ts. Qué tiene cada jugador lo decide la base (migración 0077), nunca el cliente: esto
+// web/src/vitrina/catalogo.ts. Qué tiene cada jugador lo decide la base (migraciones 0077 y 0078), nunca el cliente: esto
 // es el espejo de sus listas cerradas, y tests/contratoColeccion.test.js compara las dos. Un coleccionable nuevo
 // es una entrada acá, una en catalogo.ts y una migración que amplíe el dominio de SQL.
 
@@ -11,7 +11,9 @@
 /** @typedef {{ tipo: 'puntos', id: null } | { tipo: 'sticker' | 'fondo', id: string }} PremioDeRuleta */
 
 /**
- * Los stickers, en el orden del dominio `id_de_sticker` de 0077.
+ * Los stickers, en el orden del dominio `id_de_sticker` (0077, ampliado en 0078). Los 10 primeros son los de 0077;
+ * sus ids quedaron aunque el arte cambió (`tapon` es la pelota girando en el dedo, `figura` la mano del número uno):
+ * cambiarlos obligaba a reescribir colecciones y giros ya guardados.
  * @type {readonly Coleccionable[]}
  */
 export const STICKERS = Object.freeze([
@@ -25,6 +27,37 @@ export const STICKERS = Object.freeze([
   { id: 'aro-en-llamas', rareza: 'epico' },
   { id: 'copa', rareza: 'epico' },
   { id: 'corona', rareza: 'epico' },
+  // 0078: los de las planchas troqueladas (public/stickers, scripts/stickers).
+  { id: 'bandera', rareza: 'comun' },
+  { id: 'bandera-flameando', rareza: 'comun' },
+  { id: 'latido-leproso', rareza: 'comun' },
+  { id: 'glorioso', rareza: 'comun' },
+  { id: 'megafono', rareza: 'comun' },
+  { id: 'escudo-historico', rareza: 'comun' },
+  { id: 'escudo-estrellas', rareza: 'comun' },
+  { id: 'escudo-clasico', rareza: 'comun' },
+  { id: 'amar-estos-colores', rareza: 'comun' },
+  { id: 'nob-letras', rareza: 'comun' },
+  { id: 'nob-ovalo', rareza: 'comun' },
+  { id: 'nob-1903', rareza: 'comun' },
+  { id: 'newells-letras', rareza: 'comun' },
+  { id: 'silencio-no-es-mi-idioma', rareza: 'comun' },
+  { id: 'prohibido-el-silencio', rareza: 'comun' },
+  { id: 'dejarlo-todo', rareza: 'comun' },
+  { id: 'dos-colores-una-pasion', rareza: 'comun' },
+  { id: 'banner-rojinegro', rareza: 'comun' },
+  { id: 'tablero', rareza: 'comun' },
+  { id: 'red-limpia', rareza: 'comun' },
+  { id: 'adentro', rareza: 'comun' },
+  { id: 'pizarra', rareza: 'comun' },
+  { id: 'estadio-cubierto', rareza: 'raro' },
+  { id: 'fundado-1903', rareza: 'raro' },
+  { id: 'estrella-74', rareza: 'raro' },
+  { id: 'si-muero-lepra', rareza: 'raro' },
+  { id: 'mas-grande-del-interior', rareza: 'raro' },
+  { id: 'escudo-monograma', rareza: 'epico' },
+  { id: 'tablero-roto', rareza: 'epico' },
+  { id: 'cero-uno', rareza: 'epico' },
 ]);
 
 /**
@@ -39,18 +72,18 @@ export const FONDOS_DE_ESCENARIO = Object.freeze([
   { id: 'vestuario', rareza: 'epico' },
 ]);
 
-/** Lo que tiene cualquier jugador desde el arranque (coleccion_inicial de 0077): los stickers comunes y dos fondos. */
+/** Lo que tiene cualquier jugador desde el arranque (coleccion_inicial de 0078): los stickers comunes y dos fondos. */
 export const STICKERS_INICIALES = Object.freeze(STICKERS.filter((s) => s.rareza === 'comun').map((s) => s.id));
 export const FONDOS_INICIALES = Object.freeze(['parquet', 'cancha-nocturna']);
 
-/** Stickers que todavía no salen de ningún lado: quedan para logros futuros (fuera de alcance de esta spec). */
-export const STICKERS_RESERVADOS = Object.freeze(['aro-en-llamas', 'copa']);
-
 /**
- * Los 3 slots del escenario «Vitrina», en el orden de `p_slots` de guardar_mi_escenario (y de las columnas
- * `slot_alto_izq`, `slot_alto_der`, `slot_bajo_der`). El 4.º slot, el de la carta, va en el dorso y es aparte.
+ * Stickers que todavía no salen de ningún lado (ni de inicio ni de la ruleta): quedan para logros futuros. La
+ * Vitrina los muestra con candado, para que den ganas de coleccionarlos.
  */
-export const SLOTS_DEL_ESCENARIO = Object.freeze(['alto-izq', 'alto-der', 'bajo-der']);
+export const STICKERS_RESERVADOS = Object.freeze([
+  'aro-en-llamas', 'copa', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'mas-grande-del-interior',
+  'escudo-monograma', 'tablero-roto', 'cero-uno',
+]);
 
 /**
  * Los 8 gajos de la ruleta, en orden (el índice es el `gajo` que devuelve la base; ruleta_gajos de 0077). Fijos:
@@ -76,7 +109,49 @@ export const ENTRENAMIENTOS_PARA_GIRAR = 3;
 export const ERRORES_DE_RULETA = Object.freeze(['FALTAN_ENTRENAMIENTOS']);
 
 /**
- * Los errores con código (P0001) de guardar_mi_escenario. SLOTS_INVALIDOS: no vinieron exactamente 3 slots.
- * NO_EXISTE: un id que no es del catálogo. NO_LO_TENES: uno del catálogo que el jugador todavía no ganó.
+ * Los errores con código (P0001) de guardar_mi_escenario (0078). STICKERS_INVALIDOS: la lista de stickers pegados no
+ * cumple ESCENARIO_LIBRE. NO_EXISTE: un id que no es del catálogo. NO_LO_TENES: uno del catálogo que el jugador
+ * todavía no ganó.
  */
-export const ERRORES_DE_ESCENARIO = Object.freeze(['SLOTS_INVALIDOS', 'NO_EXISTE', 'NO_LO_TENES']);
+export const ERRORES_DE_ESCENARIO = Object.freeze(['STICKERS_INVALIDOS', 'NO_EXISTE', 'NO_LO_TENES']);
+
+/**
+ * El escenario libre (0078): los stickers se pegan donde sea alrededor de la carta, sin lugares fijos. Cada uno es
+ * `{ instanceId, stickerId, xPct, yPct, rotation, scale, zIndex }`: el centro en % del escenario (decimales, sin
+ * redondear a lugares), el giro en grados, la escala y la capa entre los stickers (1 es la de más atrás; todos van
+ * siempre detrás de la carta). Los topes son los de `stickers_de_escenario_validos` de 0078: el contrato compara.
+ */
+export const ESCENARIO_LIBRE = Object.freeze({
+  maxStickers: 12,
+  maxLargoDeInstancia: 40,
+  giroMaximo: 45,
+  escalaMinima: 0.8,
+  escalaMaxima: 1.3,
+});
+
+const CLAVES_DE_PEGADO = Object.freeze(['instanceId', 'rotation', 'scale', 'stickerId', 'xPct', 'yPct', 'zIndex']);
+
+const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/**
+ * Si una lista de stickers pegados la aceptaría la base: la misma regla que `stickers_de_escenario_validos`. No mira
+ * si los ids existen ni si son del jugador: eso lo decide la base (NO_EXISTE, NO_LO_TENES).
+ * @param {unknown} lista
+ */
+export function stickersDeEscenarioValidos(lista) {
+  const { maxStickers, maxLargoDeInstancia, giroMaximo, escalaMinima, escalaMaxima } = ESCENARIO_LIBRE;
+  if (!Array.isArray(lista) || lista.length > maxStickers) return false;
+  const vistos = new Set();
+  for (const s of lista) {
+    if (s === null || typeof s !== 'object' || Array.isArray(s)) return false;
+    if (Object.keys(s).sort().join() !== CLAVES_DE_PEGADO.join()) return false;
+    if (typeof s.instanceId !== 'string' || s.instanceId.length < 1 || s.instanceId.length > maxLargoDeInstancia) return false;
+    if (vistos.has(s.instanceId)) return false;
+    vistos.add(s.instanceId);
+    if (typeof s.stickerId !== 'string' || s.stickerId.length === 0) return false;
+    if (!enRango(s.xPct, 0, 100) || !enRango(s.yPct, 0, 100)) return false;
+    if (!enRango(s.rotation, -giroMaximo, giroMaximo) || !enRango(s.scale, escalaMinima, escalaMaxima)) return false;
+    if (!Number.isInteger(s.zIndex) || s.zIndex < 1 || s.zIndex > maxStickers) return false;
+  }
+  return true;
+}

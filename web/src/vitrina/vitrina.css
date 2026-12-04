@@ -424,10 +424,32 @@
 /* ---------- Stickers ---------- */
 
 /* Contorno blanco troquelado: un drop-shadow por lado y otro suave para despegarlo del fondo. */
-.vt-troquel {
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
+/* El sticker ya trae su troquel (silueta y borde blanco): sólo le falta despegarse del fondo. Al ser drop-shadow,
+   la sombra sigue el contorno irregular y no la caja. */
+.vt-troquel { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+/* Uno que todavía no se tiene: la silueta apagada, para que se adivine qué es. */
+.vt-bloqueado { filter: grayscale(1) brightness(.4) opacity(.5); }
+[data-tema='oscuro'] .vt-bloqueado { filter: grayscale(1) brightness(.75) opacity(.4); }
+
+/* ---------- Escenario libre (personalizar) ---------- */
+
+.vt-carta-en-escenario { transition: opacity .2s ease; }
+/* Mientras se edita, la carta se aclara y deja pasar el dedo: se ve y se agarra lo que asoma detrás. */
+.vt-carta-editando { opacity: .5; pointer-events: none; }
+.vt-pegado-elegido::after {
+  content: '';
+  position: absolute;
+  inset: -7%;
+  border-radius: .9rem;
+  box-shadow: 0 0 0 2px var(--lima), 0 0 0 3.5px rgba(0, 0, 0, .45);
+  pointer-events: none;
 }
-.vt-insignia { box-shadow: 0 3px 5px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(0, 0, 0, .1); }
+/* Levantado del escenario mientras va con el dedo. */
+.vt-pegado-arrastrando .vt-troquel { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .45)); }
+.vt-controles { box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+@media (prefers-reduced-motion: reduce) {
+  .vt-carta-en-escenario { transition: none; }
+}
 
 /* ---------- Fondos del lienzo ---------- */
 
@@ -591,28 +613,7 @@
 
 /* Punteado blanco sobre un velo oscuro: se lee igual sobre el crema, el parquet o el estadio. Sin animación: el
    lugar que va a recibir el sticker se marca con el contorno lima, que aparece y desaparece. */
-.vt-destino {
-  border: 2px dashed rgba(255, 255, 255, .85);
-  background: rgba(0, 0, 0, .28);
-  color: #fff;
-  outline-offset: 2px;
-}
-.vt-destino:focus-visible { outline: 2px solid var(--tinta); }
-.vt-destino-activo { border-style: solid; }
-.vt-destino[data-encima] { outline: 3px solid var(--lima); }
-.vt-destino-rotulo {
-  position: absolute;
-  top: 100%;
-  margin-top: 2px;
-  font: 600 .6875rem/1 var(--font-mono, monospace);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  /* Pastilla oscura propia: el rótulo cae sobre cualquier fondo (o sobre el crema, sin fondo). */
-  padding: 2px 5px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, .65);
-  color: #fff;
-}
+
 
 /* ---------- Sobre de subida de nivel (SPEC §4) ---------- */
 

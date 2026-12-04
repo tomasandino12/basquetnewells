@@ -315,14 +315,14 @@ describe('CartaDeJugador', () => {
 describe('ImagenDeSticker', () => {
   const sticker = STICKERS[0];
 
-  it('con imageUrl es una imagen con el nombre del sticker', () => {
-    render(<ImagenDeSticker sticker={{ ...sticker, imageUrl: '/sticker.png' }} />);
+  it('es la imagen troquelada, con el nombre del sticker y su sombra', () => {
+    render(<ImagenDeSticker sticker={{ ...sticker, imageUrl: '/sticker.webp' }} />);
     const img = screen.getByRole('img', { name: sticker.nombre });
-    expect(img.getAttribute('src')).toBe('/sticker.png');
+    expect(img.getAttribute('src')).toBe('/sticker.webp');
+    expect(img.classList.contains('vt-troquel')).toBe(true);
   });
 
-  it('sin imageUrl muestra el ícono en una insignia, también con nombre', () => {
-    render(<ImagenDeSticker sticker={{ ...sticker, imageUrl: undefined }} />);
-    expect(screen.getByRole('img', { name: sticker.nombre }).tagName.toLowerCase()).not.toBe('img');
+  it('todos los del catálogo traen su webp', () => {
+    for (const s of STICKERS) expect(s.imageUrl).toMatch(new RegExp(`${s.id}\.webp`));
   });
 });

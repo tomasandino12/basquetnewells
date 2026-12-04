@@ -1,22 +1,32 @@
 /*
- * La colección de la Vitrina (0077): qué stickers y fondos tiene el jugador, su escenario, la ruleta de la semana y
+ * La colección de la Vitrina (0077, escenario libre de 0078): qué stickers y fondos tiene el jugador, su escenario, la ruleta de la semana y
  * los hitos de su carta. Todo por RPC que arrancan por mi_jugador(): el cliente nunca manda un jugador, un premio
  * ni una fecha. Null en cada una si quien llama no es un jugador con cuenta vigente (se conserva: no se vuelve una
  * colección vacía). Los ids y los gajos están en src/data/coleccion.js.
  */
 import { obtenerCliente } from '../cliente.js';
+import { stickersDeEscenarioValidos } from '../coleccion.js';
 
 const textoONull = (v) => (v == null ? null : String(v));
 
-// { fondo, carta, slots: [alto-izq, alto-der, bajo-der] }: un slot vacío es null, nunca undefined.
-const escenarioDesdeFila = (e) => {
-  const slots = Array.isArray(e?.slots) ? e.slots : [];
-  return {
-    fondo: textoONull(e?.fondo),
-    carta: textoONull(e?.carta),
-    slots: [0, 1, 2].map((i) => textoONull(slots[i])),
-  };
-};
+// Sólo las 7 claves del escenario libre (0078), sin nada de más.
+const pegadoDesdeFila = (p) => ({
+  instanceId: String(p?.instanceId ?? ''),
+  stickerId: String(p?.stickerId ?? ''),
+  xPct: Number(p?.xPct),
+  yPct: Number(p?.yPct),
+  rotation: Number(p?.rotation),
+  scale: Number(p?.scale),
+  zIndex: Number(p?.zIndex),
+});
+
+// { fondo, carta, stickers }: sin escenario, null, null y []. Un sticker roto se deja afuera: mejor uno menos que
+// una Vitrina que no carga.
+const escenarioDesdeFila = (e) => ({
+  fondo: textoONull(e?.fondo),
+  carta: textoONull(e?.carta),
+  stickers: (Array.isArray(e?.stickers) ? e.stickers : []).map(pegadoDesdeFila).filter((p) => stickersDeEscenarioValidos([p])),
+});
 
 const coleccionDesdeFila = (c) => ({
   stickers: (c.stickers ?? []).map(String),
@@ -53,15 +63,16 @@ export async function miColeccion() {
 }
 
 /**
- * Guarda su escenario y devuelve la colección actualizada. `slots` son los 3 del escenario en orden (null deja el
- * slot vacío). Los errores traen su código en `message`: SLOTS_INVALIDOS, NO_EXISTE o NO_LO_TENES.
- * @param {{ fondo: string | null, carta: string | null, slots: (string | null)[] }} escenario
+ * Guarda su escenario y devuelve la colección actualizada. `stickers` son los pegados, con centro, giro, escala y
+ * capa (ESCENARIO_LIBRE de coleccion.js). Los errores traen su código en `message`: STICKERS_INVALIDOS, NO_EXISTE o
+ * NO_LO_TENES.
+ * @param {{ fondo: string | null, carta: string | null, stickers: object[] }} escenario
  */
-export async function guardarMiEscenario({ fondo, carta, slots }) {
+export async function guardarMiEscenario({ fondo, carta, stickers }) {
   const { data, error } = await obtenerCliente().rpc('guardar_mi_escenario', {
     p_fondo: fondo ?? null,
     p_carta: carta ?? null,
-    p_slots: slots.map((s) => s ?? null),
+    p_stickers: stickers.map(pegadoDesdeFila),
   });
   if (error) throw error;
   return data ? coleccionDesdeFila(data) : null;

@@ -20,7 +20,7 @@ export const cartaInventada = (cambios: Partial<CartaDelJugador> = {}): CartaDel
 export const coleccionInventada = (): MiColeccion => ({
   stickers: [...STICKERS_INICIALES],
   fondos: [...FONDOS_INICIALES],
-  escenario: { fondo: null, carta: null, slots: [null, null, null] },
+  escenario: { fondo: null, carta: null, stickers: [] },
 });
 
 /** Un repositorio de mentira: sesión abierta, un club y un par de planteles inventados. Cada prueba pisa lo que necesita. */

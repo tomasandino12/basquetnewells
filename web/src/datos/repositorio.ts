@@ -549,13 +549,28 @@ export interface SaldoDeJugadorDelPlantel {
 }
 
 /**
- * Su escenario de la Vitrina (0077): el fondo (null es «sin fondo»: sólo los reflectores), el sticker del dorso de
- * la carta y los 3 slots alrededor, en el orden de `SLOTS_DEL_ESCENARIO` (`@datos/coleccion.js`). Vacío es null.
+ * Un sticker pegado en el escenario libre (0078): el centro en % del escenario (decimales, sin lugares fijos), el
+ * giro en grados, la escala y la capa entre los stickers (1 es la de más atrás; siempre detrás de la carta). Los
+ * topes son `ESCENARIO_LIBRE` de `@datos/coleccion.js`.
+ */
+export interface StickerEnEscenario {
+  instanceId: string;
+  stickerId: string;
+  xPct: number;
+  yPct: number;
+  rotation: number;
+  scale: number;
+  zIndex: number;
+}
+
+/**
+ * Su escenario de la Vitrina (0077, libre desde 0078): el fondo (null es «sin fondo»: sólo los reflectores), el
+ * sticker del dorso de la carta (null, ninguno) y hasta 12 stickers pegados alrededor.
  */
 export interface EscenarioDelJugador {
   fondo: string | null;
   carta: string | null;
-  slots: [string | null, string | null, string | null];
+  stickers: StickerEnEscenario[];
 }
 
 /** Los ids que tiene (lo inicial más lo que le dio la ruleta; lo calcula la base) y su escenario. */
