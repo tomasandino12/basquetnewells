@@ -102,7 +102,7 @@ export function SandboxDeVitrina() {
   const [tema, setTema] = useState<Tema>(leerTema);
   const [conFoto, setConFoto] = useState(true);
   const [vivo, setVivo] = useState(true);
-  // MotionConfig sólo alcanza a quien lee `useReducedMotionConfig`: las piezas nuevas tienen que leer ese, no el del sistema.
+  // MotionConfig sólo alcanza a quien lee `useMovimientoReducido` (vitrina/useMovimientoReducido.ts), que junta el forzado y el del sistema.
   const [reducido, setReducido] = useState(false);
   const [conMerito, setConMerito] = useState(false);
   const [girada, setGirada] = useState(false);

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useReducedMotionConfig } from 'motion/react';
+import { animate, motion, useMotionValue } from 'motion/react';
 import { ChevronsRight } from 'lucide-react';
 import escudoDelClub from '../../../public/escudo.png';
 import { Boton } from '../components/ui/button';
 import { Hoja } from '../components/ui/sheet';
 import { frenarConfeti, lanzarConfeti } from './confeti';
 import { calidadDeOvr, nombreDeEscalon } from './rareza';
+import { useMovimientoReducido } from './useMovimientoReducido';
 import './vitrina.css';
 
 /** El sobre tiene cuatro pieles: Edición Club y Leyenda comparten la de élite (SPEC §4). */
@@ -60,11 +61,7 @@ export function SobreDeSubida({
   carta: ReactNode;
   alCerrar: () => void;
 }) {
-  // Los dos: el del sistema (fuera de un MotionConfig, `useReducedMotionConfig` vale «never» y no lo ve) y el forzado
-  // del sandbox (`MotionConfig reducedMotion="always"`, que el del sistema no ve).
-  const delSistema = useReducedMotion() ?? false;
-  const forzado = useReducedMotionConfig() ?? false;
-  const reducido = delSistema || forzado;
+  const reducido = useMovimientoReducido();
   const variante = varianteDeSobre(hasta);
   const escalon = nombreDeEscalon(calidadDeOvr(hasta));
   const [fase, setFase] = useState<Fase>('cerrado');

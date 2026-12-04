@@ -1,5 +1,4 @@
 import { createElement, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { useReducedMotionConfig } from 'motion/react';
 import Tilt, { type OnMoveParams } from 'react-parallax-tilt';
 import { BadgeCheck, Flame } from 'lucide-react';
 import { NOMBRE_DE_EDICION } from '@datos/carta.js';
@@ -23,6 +22,7 @@ import type { Rect } from './colision';
 import { NOMBRE_DE_ATRIBUTO, VALIDADOS_POR_EL_PROFE, calcularOvr, type Atributo } from './ovr';
 import { calidadDeOvr, nombreDeEscalon } from './rareza';
 import { MS_POR_SUBIDA, SubidaDeStat } from './SubidaDeStat';
+import { useMovimientoReducido } from './useMovimientoReducido';
 import { usePausaFueraDePantalla } from './usePausaFueraDePantalla';
 import './vitrina.css';
 
@@ -137,8 +137,8 @@ type Props = {
  * otra división, la carta destella una vez.
  */
 export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, dorso, girada = false, alGirar, className }: Props) {
-  // El de MotionConfig y no el del sistema: así el sandbox puede forzar el movimiento reducido.
-  const reducido = useReducedMotionConfig() ?? false;
+  // El del sistema y el que fuerza el sandbox (MotionConfig): cualquiera de los dos frena el tilt, el giro y el destello.
+  const reducido = useMovimientoReducido();
   const animada = vivo && !reducido;
   const ovr = calcularOvr(jugador.atributos);
   const escalon = ovr === null ? null : calidadDeOvr(ovr);

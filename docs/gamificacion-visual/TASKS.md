@@ -187,7 +187,7 @@ cd web; npm install react-parallax-tilt@1.7.353 canvas-confetti@1.9.4; npm insta
 **Commit:** `feat(vitrina): escenario personalizable con slots de stickers`
 
 ### [x] TASK-07 · Sobre de subida de nivel (SPEC §4 sobre)
-> **Nota:** `useReducedMotionConfig` fuera de un `MotionConfig` vale «never» (ignora el sistema): el sobre lee `useReducedMotion() || useReducedMotionConfig()` y la ruleta tiene que hacer lo mismo (la carta de TASK-02 sólo lee el segundo: hoy en la app real no ve el reducido del sistema en JS). `lanzarConfeti(canvas, colores)` de `confeti.ts` guarda la instancia por canvas (el worker toma el canvas una sola vez); el trozo sale como `confetti.module-*.js`. Con escalón nuevo, `useSubidasDeLaCarta` no hace la secuencia de +1: festeja el sobre. `pesoMudanzaReact` sigue en 485 kB.
+> **Nota:** `useReducedMotionConfig` fuera de un `MotionConfig` vale «never» (ignora el sistema): por eso la carta y el sobre leen `useMovimientoReducido()` (`vitrina/useMovimientoReducido.ts`, junta los dos), y la ruleta tiene que leer ese. `lanzarConfeti(canvas, colores)` de `confeti.ts` guarda la instancia por canvas (el worker toma el canvas una sola vez); el trozo sale como `confetti.module-*.js`. Con escalón nuevo, `useSubidasDeLaCarta` no hace la secuencia de +1: festeja el sobre. `pesoMudanzaReact` sigue en 485 kB.
 **Objetivo:** abrir un sobre al cruzar un corte real de OVR.
 **Archivos:**
 - Nuevo `web/src/vitrina/SobreDeSubida.tsx`.
