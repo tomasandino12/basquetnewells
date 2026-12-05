@@ -15,7 +15,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [x] 02381e8 |
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [x] 767b313 |
 | E8 | Pantalla Tienda + nav | [x] 0782d44 (+ e68fcee, sale TiendaDelVestuario) |
-| E9 | Ruleta v2 en Inicio | [ ] |
+| E9 | Ruleta v2 en Inicio | [x] 1b1a781 |
 | E10 | Stickers NBA + variante holo | [ ] |
 | E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
 | E12 | Protector de racha aplicado a la racha | [ ] |
@@ -90,6 +90,11 @@ con Suerte Épica x2 (`probabilidadesConSuerte`), resaltada si el buff está act
 
 ## E9 — Ruleta en Inicio
 - `RuletaDeLaSemana.tsx`: card `X / 3` que se despliega; premios como chips con ícono. Admin: siempre disponible.
+- Hecho: el sobre que sale se abre en una hoja ahí mismo (busca en `mis_sobres` el de origen ruleta); la cuenta de prueba
+  usa siempre `girar_ruleta_de_prueba` con un selector «Forzar gajo». Laboratorio: `?ruleta=0|1|2|3|girada`
+  (`?prueba=1` para la cuenta de prueba). Rollup armó `SobreConPremios-` y `confeti-` compartidos con la Tienda
+  (llevan íconos de lucide, no son `vitrina-`): `pesoMudanzaReact` los cuenta como diferidos y vigila que la entrada
+  no los importe; el peso quedó en 488 kB (antes 489; el tope de 475 sigue fallando de antes).
 
 ## E10 — NBA + holo
 - Recortar la plancha NBA con `scripts/stickers/recortar.py` (entradas en `stickers.json`), sumar ids a
