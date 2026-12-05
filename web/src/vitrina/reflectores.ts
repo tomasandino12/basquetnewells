@@ -27,7 +27,7 @@ const DORADO = '#FFD700';
 
 /** La división manda: I = un haz suave, II = dos cruzados con más fuerza, III = dos intensos con halo y pulso. */
 export function reflectoresDeEscalon(calidad: Rareza, division: Division): Reflectores {
-  // Edición Club y Leyenda no tienen divisiones: son la Élite, siempre al máximo.
+  // Rojinegro y Leyenda no tienen divisiones: son la Élite, siempre al máximo.
   const elite = calidad === 'club' || calidad === 'leyenda';
   const nivel = elite ? 3 : (division ?? 1);
   const color = elite ? COLOR_DE_TIER.elite : COLOR_DE_TIER[calidad as 'bronce' | 'plata' | 'oro'];

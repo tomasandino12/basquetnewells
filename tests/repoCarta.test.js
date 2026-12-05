@@ -60,7 +60,7 @@ test('actualizarMiCarta: sin semanas cerradas la carta es la inicial (lunes null
   assert.equal(carta.anterior, null);
 });
 
-test('actualizarMiCarta conserva la edición y la división null de Edición Club y Leyenda', async () => {
+test('actualizarMiCarta conserva la edición y la división null de Rojinegro y Leyenda', async () => {
   responderRpc({ actual: filaDeCarta({ edicion: 'en_llamas', calidad: 'club', division: null, ovr: 82 }), anterior: null });
   const { actual } = await actualizarMiCarta();
   assert.equal(actual.edicion, 'en_llamas');

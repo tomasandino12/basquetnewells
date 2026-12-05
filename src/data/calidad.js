@@ -27,14 +27,15 @@ export const NOMBRE_DE_CALIDAD = Object.freeze({
   bronce: 'Bronce',
   plata: 'Plata',
   oro: 'Oro',
-  club: 'Edición Club',
+  // El slug sigue siendo `club` (vive en SQL desde 0072 y en las cartas guardadas): sólo cambia el texto.
+  club: 'Rojinegro',
   leyenda: 'Leyenda',
 });
 
 const ROMANOS = { 1: 'I', 2: 'II', 3: 'III' };
 
 /**
- * «Plata II», «Edición Club».
+ * «Plata II», «Rojinegro».
  * @param {CalidadConDivision} escalon
  */
 export function nombreDeEscalon({ calidad, division }) {

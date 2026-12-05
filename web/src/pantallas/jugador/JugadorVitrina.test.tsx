@@ -103,7 +103,7 @@ describe('Vitrina real del jugador', () => {
         ruta: '/jugador/carrera',
       });
       const panel = await screen.findByRole('region', { name: 'Sobres de prueba' });
-      expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce', 'Plata', 'Oro', 'Edición Club', 'Leyenda']);
+      expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce', 'Plata', 'Oro', 'Rojinegro', 'Leyenda']);
       fireEvent.click(within(panel).getByRole('button', { name: 'Leyenda' }));
       expect(await screen.findByRole('dialog')).toBeTruthy();
     });

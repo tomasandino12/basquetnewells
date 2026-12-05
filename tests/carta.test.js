@@ -138,7 +138,7 @@ test('los tiempos de la spec con esfuerzo completo: Plata I en ~5 meses, Leyenda
   // 40 → 55 cuesta 15 + (0 + 1 + … + 14) / 15 = 22 semanas; 40 → 90, 50 + 1225 / 15 ≈ 131,7.
   assert.ok([22, 23].includes(semanasHasta(55)), `Plata I en ${semanasHasta(55)} semanas`);
   assert.ok([131, 132, 133].includes(semanasHasta(90)), `Leyenda en ${semanasHasta(90)} semanas`);
-  // Un chico constante (60 %) tarda más: ~3 años a Edición Club (80), 156 semanas, según la tabla de la spec.
+  // Un chico constante (60 %) tarda más: ~3 años a Rojinegro (80), 156 semanas, según la tabla de la spec.
   assert.ok(semanasHasta(80, 0.6) > semanasHasta(80));
 });
 
@@ -380,7 +380,7 @@ test('nombreDeEscalon: con división en romanos, sin división el nombre solo', 
   assert.equal(nombreDeEscalon({ calidad: 'plata', division: 2 }), 'Plata II');
   assert.equal(nombreDeEscalon({ calidad: 'bronce', division: 1 }), 'Bronce I');
   assert.equal(nombreDeEscalon({ calidad: 'oro', division: 3 }), 'Oro III');
-  assert.equal(nombreDeEscalon({ calidad: 'club', division: null }), 'Edición Club');
+  assert.equal(nombreDeEscalon({ calidad: 'club', division: null }), 'Rojinegro');
   assert.equal(nombreDeEscalon({ calidad: 'leyenda', division: null }), 'Leyenda');
 });
 
@@ -388,7 +388,7 @@ test('proximoEscalon: en 54 falta 1 para Plata I; en el último (90) es null', (
   assert.deepEqual(proximoEscalon(54), { nombre: 'Plata I', faltan: 1 });
   assert.deepEqual(proximoEscalon(61), { nombre: 'Plata III', faltan: 2 });
   assert.deepEqual(proximoEscalon(40), { nombre: 'Bronce II', faltan: 5 });
-  assert.deepEqual(proximoEscalon(79), { nombre: 'Edición Club', faltan: 1 });
+  assert.deepEqual(proximoEscalon(79), { nombre: 'Rojinegro', faltan: 1 });
   assert.deepEqual(proximoEscalon(85), { nombre: 'Leyenda', faltan: 5 });
   assert.equal(proximoEscalon(90), null);
   assert.equal(proximoEscalon(99), null);

@@ -9,7 +9,7 @@ import { calidadDeOvr, nombreDeEscalon } from './rareza';
 import { useMovimientoReducido } from './useMovimientoReducido';
 import './vitrina.css';
 
-/** El sobre tiene cuatro pieles: Edición Club y Leyenda comparten la de élite (SPEC §4). */
+/** El sobre tiene cuatro pieles: Rojinegro y Leyenda comparten la de élite (SPEC §4). */
 export type VarianteDeSobre = 'bronce' | 'plata' | 'oro' | 'elite';
 
 /** La piel sale del escalón al que llegó (el OVR nuevo), con los mismos cortes que la carta: nunca una cuenta propia. */

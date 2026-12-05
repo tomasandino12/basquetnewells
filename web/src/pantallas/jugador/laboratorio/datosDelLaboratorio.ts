@@ -20,7 +20,7 @@ export const TIERS = ['bronce', 'plata', 'oro', 'elite'] as const;
 export type TierDelLaboratorio = (typeof TIERS)[number];
 export type NivelDelLaboratorio = 1 | 2 | 3;
 
-/** Un OVR en el medio de cada escalón de `src/data/calidad.js` (Élite = Edición Club, sin niveles). */
+/** Un OVR en el medio de cada escalón de `src/data/calidad.js` (Élite = Rojinegro, sin niveles). */
 const OVR_DE_ESCALON: Record<TierDelLaboratorio, Record<NivelDelLaboratorio, number>> = {
   bronce: { 1: 42, 2: 47, 3: 52 },
   plata: { 1: 57, 2: 61, 3: 65 },

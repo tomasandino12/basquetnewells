@@ -194,7 +194,7 @@ const STATS_DE_CARTA = ['CON', 'TEC', 'TIR', 'TAC', 'FIS', 'ACT'];
 
 /**
  * Una carta tal como la deja la base (0072): las seis stats de 40 a 99, la edición especial de esa semana
- * (o null), el OVR y la calidad con su división (null en Edición Club y Leyenda). `xp` es lo que sobra hacia el
+ * (o null), el OVR y la calidad con su división (null en Rojinegro y Leyenda). `xp` es lo que sobra hacia el
  * próximo punto de cada stat: sólo la ve el propio jugador, así que al profe llega `null` (nunca `{}`).
  * `lunes` es null en la carta inicial de quien todavía no tiene ninguna semana cerrada. Se exporta porque la
  * comparte `cartaDeMisJugadores` (repos/jugadores.js).

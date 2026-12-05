@@ -75,10 +75,10 @@ describe('CartaDeJugador', () => {
     expect(carta.getAttribute('data-division')).toBe('2');
   });
 
-  it('Edición Club y Leyenda no llevan división', () => {
+  it('Rojinegro y Leyenda no llevan división', () => {
     render(<CartaDeJugador jugador={conOvr(85)} />);
     const carta = screen.getByLabelText(/^Carta de /);
-    expect(within(carta).getByText('Edición Club')).toBeTruthy();
+    expect(within(carta).getByText('Rojinegro')).toBeTruthy();
     expect(carta.getAttribute('data-division')).toBeNull();
   });
 

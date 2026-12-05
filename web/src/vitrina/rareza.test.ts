@@ -29,7 +29,7 @@ describe('calidadDeOvr', () => {
       bronce: 'Bronce',
       plata: 'Plata',
       oro: 'Oro',
-      club: 'Edición Club',
+      club: 'Rojinegro',
       leyenda: 'Leyenda',
     });
   });
@@ -39,7 +39,7 @@ describe('escalón', () => {
   it('el nombre lleva la división en romanos; club y leyenda van solos', () => {
     expect(nombreDeEscalon(calidadDeOvr(60))).toBe('Plata II');
     expect(nombreDeEscalon(calidadDeOvr(40))).toBe('Bronce I');
-    expect(nombreDeEscalon(calidadDeOvr(85))).toBe('Edición Club');
+    expect(nombreDeEscalon(calidadDeOvr(85))).toBe('Rojinegro');
   });
 
   it('el próximo escalón dice cuánto falta, y en el último no hay', () => {

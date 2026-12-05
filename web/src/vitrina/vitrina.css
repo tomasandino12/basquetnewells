@@ -52,7 +52,7 @@
   --metal-hi: #FFF7C2; --metal-mid: #E8B630; --metal-dark: #7A5408; --metal-lip: #2E1E02;
   --placa: #191204; --placa-2: #291E08; --texto: #FFFDF5; --texto-sub: #E6DCBE; --acento: #FFE07A;
 }
-/* Edición Club: el bisel sale del color del club (el de cada club, no el rojo del piloto). */
+/* Rojinegro: el bisel sale del color del club (el de cada club, no el rojo del piloto). */
 .vt-carta[data-rareza='club'] {
   --metal-hi: color-mix(in srgb, var(--club) 55%, #fff);
   --metal-mid: var(--club);
@@ -113,7 +113,7 @@
   --acabado-mezcla-1: overlay;
   --acabado-mezcla-2: color-dodge;
 }
-/* Edición Club: bandas diagonales del color del club (de cada club, no un rojo fijo) con negro, más grano. */
+/* Rojinegro: bandas diagonales del color del club (de cada club, no un rojo fijo) con negro, más grano. */
 .vt-carta[data-rareza='club'] {
   --acabado-base: var(--club);
   --acabado-brillo: color-mix(in srgb, var(--club) 40%, rgba(255, 255, 255, .5));
@@ -191,7 +191,7 @@
   transform: translate(calc((var(--px) - 50%) * -.08), calc((var(--py) - 50%) * -.08));
 }
 
-/* Edición Club: bandas diagonales del color del club con negro y una segunda diagonal opuesta con grano. */
+/* Rojinegro: bandas diagonales del color del club con negro y una segunda diagonal opuesta con grano. */
 .vt-carta[data-rareza='club'] .vt-acabado-reflejo {
   background: radial-gradient(circle at 50% 42%, var(--acabado-brillo), transparent 50%);
   opacity: calc(.5 + var(--pointer-from-center) * .3);

@@ -24,7 +24,7 @@ describe('SobreDeSubida', () => {
     expect(varianteDeSobre(54)).toBe('bronce');
     expect(varianteDeSobre(55)).toBe('plata');
     expect(varianteDeSobre(67)).toBe('oro');
-    // Edición Club y Leyenda comparten la piel de élite.
+    // Rojinegro y Leyenda comparten la piel de élite.
     expect(varianteDeSobre(80)).toBe('elite');
     expect(varianteDeSobre(92)).toBe('elite');
     render(<SobreDeSubida abierto desde={53} hasta={56} carta={cartaNueva} alCerrar={() => {}} />);
@@ -47,7 +47,7 @@ describe('SobreDeSubida', () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3000);
       });
-      expect(screen.getByRole('status').textContent).toContain('Pasaste a Edición Club');
+      expect(screen.getByRole('status').textContent).toContain('Pasaste a Rojinegro');
       expect(lanzarConfeti).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();

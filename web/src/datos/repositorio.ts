@@ -490,7 +490,7 @@ export interface ReconocimientoPropio {
 /** Las seis stats de la carta, cada una un entero de 40 a 99 (todos arrancan en 40: la base no guarda «no se sabe»). */
 export type StatsDeCarta = Record<'CON' | 'TEC' | 'TIR' | 'TAC' | 'FIS' | 'ACT', number>;
 
-/** La calidad de la carta según su OVR; Edición Club y Leyenda no tienen división (`division` null). */
+/** La calidad de la carta según su OVR; Rojinegro y Leyenda no tienen división (`division` null). */
 export type CalidadDeCarta = 'bronce' | 'plata' | 'oro' | 'club' | 'leyenda';
 
 /** Una edición especial de una semana (el marco y la etiqueta de la carta), por logros. Las stats son las mismas. */
