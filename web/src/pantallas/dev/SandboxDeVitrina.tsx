@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ENTRENAMIENTOS_PARA_GIRAR, FONDOS_INICIALES, GAJOS_DE_LA_RULETA, STICKERS_INICIALES } from '@datos/coleccion.js';
-import type { EscenarioDelJugador, EstadoDeRuleta, HitoDeCarta, MiColeccion, PremioDeLaRuleta, ReconocimientoPropio } from '../../datos/repositorio';
+import type { CalidadDeSobre, PremioDeSobre, EscenarioDelJugador, EstadoDeRuleta, HitoDeCarta, MiColeccion, PremioDeLaRuleta, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
@@ -9,6 +9,8 @@ import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { RuletaSemanal, nombreDePremio } from '../../vitrina/RuletaSemanal';
 import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
+import { SobreConPremios } from '../../vitrina/SobreConPremios';
+import { Hoja } from '../../components/ui/sheet';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
@@ -67,6 +69,19 @@ const ESCENARIO_DE_PRUEBA: EscenarioDelJugador = {
     { instanceId: 'd-4', stickerId: 'nob-1903', xPct: 12, yPct: 84, rotation: -6, scale: 1, zIndex: 4 },
   ],
 };
+// Lo que «devuelve la base» al abrir un sobre del sandbox: uno de cada tipo, con un holo y un repetido para ver todo.
+const PREMIOS_DE_PRUEBA: PremioDeSobre[] = [
+  { tipo: 'sticker', id: 'volcada', variante: 'normal', rareza: 'raro', repetido: false, puntos: 0 },
+  { tipo: 'titulo', id: 'clutch', variante: 'normal', rareza: 'epico', repetido: false, puntos: 0 },
+  { tipo: 'sticker', id: 'corona', variante: 'holo', rareza: 'legendario', repetido: true, puntos: 40 },
+];
+const PREMIOS_COMUNES: PremioDeSobre[] = [
+  { tipo: 'sticker', id: 'triple', variante: 'normal', rareza: 'comun', repetido: false, puntos: 0 },
+  { tipo: 'fondo_carta', id: 'fuego', variante: 'normal', rareza: 'raro', repetido: false, puntos: 0 },
+  { tipo: 'fondo', id: 'estadio', variante: 'normal', rareza: 'raro', repetido: true, puntos: 10 },
+];
+const CALIDADES_DE_SOBRE: CalidadDeSobre[] = ['bronce', 'plata', 'oro', 'club', 'leyenda'];
+
 const porId = (id: string | null) => (id ? (stickerPorId(id) ?? null) : null);
 
 function SelectorDeSticker({ id, etiqueta, valor, alCambiar }: { id: string; etiqueta: string; valor: string | null; alCambiar: (v: string | null) => void }) {
@@ -111,6 +126,10 @@ export function SandboxDeVitrina() {
   const [personalizando, setPersonalizando] = useState(false);
   const [todoDesbloqueado, setTodoDesbloqueado] = useState(true);
   const [conSobre, setConSobre] = useState(false);
+  const [sobreDePremios, setSobreDePremios] = useState<CalidadDeSobre | null>(null);
+  const [calidadDeSobre, setCalidadDeSobre] = useState<CalidadDeSobre>('oro');
+  const [premiosEspeciales, setPremiosEspeciales] = useState(true);
+  const [conSuerte, setConSuerte] = useState(false);
   // La ruleta: el gajo que «decide la base», cuántos entrenamientos lleva y si ya giró. Cambiar algo la arranca de cero.
   const [gajo, setGajo] = useState(5);
   const [entrenamientos, setEntrenamientos] = useState(ENTRENAMIENTOS_PARA_GIRAR);
@@ -201,6 +220,21 @@ export function SandboxDeVitrina() {
           />
         )}
 
+        <Hoja abierta={sobreDePremios !== null} alCambiar={(a) => !a && setSobreDePremios(null)} titulo="Abrir sobre" descripcion="Un sobre con 3 premios." etiquetaCerrar="Cerrar el sobre">
+          {sobreDePremios && (
+            <div className="px-4 pt-12 pb-6">
+              <SobreConPremios
+                calidad={sobreDePremios}
+                // Una espera corta, como la de la red.
+                abrir={() =>
+                  new Promise((listo) => setTimeout(() => listo({ premios: premiosEspeciales ? PREMIOS_DE_PRUEBA : PREMIOS_COMUNES, conSuerte }), 300))
+                }
+                alCerrar={() => setSobreDePremios(null)}
+              />
+            </div>
+          )}
+        </Hoja>
+
         <details
           open
           className="fixed inset-x-2 bottom-2 z-30 max-h-[55svh] overflow-auto rounded-[0.6875rem] border border-linea bg-sup p-3 shadow-sm md:inset-x-auto md:top-4 md:right-4 md:bottom-auto md:max-h-[calc(100svh-2rem)] md:w-80"
@@ -257,6 +291,20 @@ export function SandboxDeVitrina() {
             <hr className="border-linea" />
             <button type="button" className={CAMPO} disabled={!anterior} onClick={() => setConSobre(true)}>
               {anterior ? `Abrir sobre: ${nombreDeEscalon(anterior.escalon)} → ${nombreDeEscalon(escalon)}` : 'Abrir sobre (elegí un escalón más alto)'}
+            </button>
+            <hr className="border-linea" />
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-calidad-sobre`} className="text-sm font-semibold">Sobre con premios</label>
+              <select id={`${id}-calidad-sobre`} className={CAMPO} value={calidadDeSobre} onChange={(e) => setCalidadDeSobre(e.target.value as CalidadDeSobre)}>
+                {CALIDADES_DE_SOBRE.map((c) => (
+                  <option key={c} value={c}>{c === 'club' ? 'Rojinegro' : c}</option>
+                ))}
+              </select>
+            </div>
+            <Casilla etiqueta="Premios épico/legendario/holo" activo={premiosEspeciales} alCambiar={setPremiosEspeciales} />
+            <Casilla etiqueta="Con Suerte Épica x2" activo={conSuerte} alCambiar={setConSuerte} />
+            <button type="button" className={CAMPO} onClick={() => setSobreDePremios(calidadDeSobre)}>
+              Abrir sobre con premios
             </button>
             <hr className="border-linea" />
             <div className="flex flex-col gap-1">

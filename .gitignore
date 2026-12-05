@@ -30,3 +30,6 @@ web/dist/
 
 # Prototipo de la carta con una foto incrustada: no va al repo público.
 docs/prototipos/carta-referencia.html
+
+# Fotos fuente de los sobres (scripts/packs/preparar.py arma los webp): no van a git
+public/packs/raw/

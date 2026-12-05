@@ -73,6 +73,11 @@ no tienen caso SQL (necesitan semanas de carta): probarlos a mano.
   «Revelar todas», efecto extra en épico/holo, movimiento reducido = fundido.
 - Tests: `abre con el botón`, `revela las 3`, `movimiento reducido sin vuelo`.
 
+Notas de E7: los webp los arma `scripts/packs/preparar.py` desde `public/packs/raw/` (fuera de git). La tira medida
+es 8,1 % del alto (`FRACCION_DE_TIRA` en `premiosDeSobre.ts`), no 18 %; el contenedor usa el aspecto real del recorte
+(600 × 984). Al rojinegro se le suma la silueta del oro: su mitad negra se confunde con el fondo en el dentado. Holo
+con el ícono `Sparkles` de lucide en vez de `✨` (`sinEmojis.test.ts`). En el sandbox: «Abrir sobre con premios».
+
 ## E8 — Tienda
 - `web/src/pantallas/jugador/JugadorTienda.tsx` (+test), ruta y entrada en `MarcoJugador` (sidebar y bottom nav, 6
   íconos). Header de billetera y buffs, rotación con contador, utilidades, sobres con `?` de probabilidades, botón
