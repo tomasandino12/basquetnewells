@@ -3,8 +3,7 @@ import { cn } from '../lib/cn';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui/pestanas';
 import { Pagina } from '../components/ui/pagina';
 import { BannerDeRacha } from './BannerDeRacha';
-import { AperturaDeSobre } from './AperturaDeSobre';
-import { FONDOS, PREMIOS, fondoPorId, stickerPorId, type Premio } from './catalogo';
+import { FONDOS, fondoPorId, stickerPorId } from './catalogo';
 import { primerLugarLibre } from './colision';
 import {
   BILLETERA_INICIAL,
@@ -19,30 +18,27 @@ import {
 import { ImagenDeSticker } from './ImagenDeSticker';
 import { LienzoDeStickers, rectDeSticker, type StickerPegado } from './LienzoDeStickers';
 import { PROPORCION_DEL_LIENZO, TAMANIO_DE_STICKER, ZONAS_PROTEGIDAS } from './lienzo';
-import { comprar, ganar, type Billetera } from './puntos';
-import { abrirSobre } from './sobre';
-import { ARTICULOS, TiendaDelVestuario, type IdDeArticulo } from './TiendaDelVestuario';
+import { ganar, type Billetera } from './puntos';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-lg leading-none font-semibold tracking-[.12em] text-gris uppercase';
 
+// Los fondos comunes ya son del jugador. Sin tienda en el prototipo, el inventario no cambia.
+const FONDOS_DEL_JUGADOR = FONDOS.filter((f) => f.rareza === 'comun').map((f) => f.id);
+
 /**
- * El prototipo de la vitrina del jugador. Es dueño de todo el estado (billetera, inventario, stickers
- * pegados, fondo, escudo, tareas hechas) y los hijos sólo reciben lo que muestran. Todo vive en memoria de
+ * El prototipo de la vitrina del jugador. Es dueño de todo el estado (billetera, stickers pegados, fondo, tareas
+ * hechas) y los hijos sólo reciben lo que muestran. La tienda de este prototipo se fue: comprar vive en la Tienda
+ * semanal del portal del jugador (`/jugador/tienda`, ECONOMIA-SPEC.md). Todo vive en memoria de
  * React: recargar vuelve al inicio y no queda nada guardado (ver la spec).
  */
-export function VitrinaDelJugador({ rng = Math.random }: { rng?: () => number } = {}) {
+export function VitrinaDelJugador() {
   const [billetera, setBilletera] = useState<Billetera>(BILLETERA_INICIAL);
   const [hechas, setHechas] = useState<ReadonlySet<string>>(new Set());
-  const [inventario, setInventario] = useState<string[]>(INVENTARIO_INICIAL);
-  // Los fondos comunes ya son del jugador; los demás llegan por sobres.
-  const [fondosDelJugador, setFondosDelJugador] = useState<string[]>(() => FONDOS.filter((f) => f.rareza === 'comun').map((f) => f.id));
+  const inventario = INVENTARIO_INICIAL;
+  const fondosDelJugador = FONDOS_DEL_JUGADOR;
   const [fondoId, setFondoId] = useState(FONDO_INICIAL.id);
   const [pegados, setPegados] = useState<StickerPegado[]>([]);
   const [aviso, setAviso] = useState('');
-  const [escudo, setEscudo] = useState(RACHA_DE_PRUEBA.escudo);
-  // Los comodines pedidos al profe: pendientes en memoria, no se manda nada a nadie.
-  const [pedidos, setPedidos] = useState<ReadonlySet<IdDeArticulo>>(new Set());
-  const [apertura, setApertura] = useState<{ premio: Premio; repetido: boolean } | null>(null);
   const proximoUid = useRef(0);
 
   const fondo = fondoPorId(fondoId) ?? FONDO_INICIAL;
@@ -66,36 +62,6 @@ export function VitrinaDelJugador({ rng = Math.random }: { rng?: () => number } 
     setPegados([...pegados, { uid: `pegado-${proximoUid.current}`, stickerId, x: lugar.x, y: lugar.y, giro: 0 }]);
   }
 
-  // Se compra en un solo lugar: si no alcanza `comprar` devuelve null y no pasa nada (el botón ya está apagado).
-  function comprarArticulo(id: IdDeArticulo) {
-    const articulo = ARTICULOS.find((a) => a.id === id);
-    if (!articulo) return;
-    const comprada = comprar(billetera, articulo.costo);
-    if (!comprada) return;
-    let nueva = comprada;
-    if (id === 'sobre') {
-      const premio = abrirSobre(PREMIOS, rng);
-      const lista = premio.tipo === 'sticker' ? inventario : fondosDelJugador;
-      const repetido = lista.includes(premio.item.id);
-      if (!repetido) {
-        if (premio.tipo === 'sticker') setInventario([...inventario, premio.item.id]);
-        else setFondosDelJugador([...fondosDelJugador, premio.item.id]);
-      }
-      setApertura({ premio, repetido });
-    } else if (id === 'escudo') {
-      setEscudo(true);
-    } else if (id === 'x2') {
-      nueva = { ...comprada, x2: true };
-    } else {
-      setPedidos(new Set([...pedidos, id]));
-    }
-    setBilletera(nueva);
-  }
-
-  const hechosDeLaTienda = new Set<IdDeArticulo>(pedidos);
-  if (escudo) hechosDeLaTienda.add('escudo');
-  if (billetera.x2) hechosDeLaTienda.add('x2');
-
   const faltan = Math.max(MISION_DEL_PLANTEL.meta - MISION_DEL_PLANTEL.actual, 0);
 
   return (
@@ -107,22 +73,19 @@ export function VitrinaDelJugador({ rng = Math.random }: { rng?: () => number } 
           <p className="max-w-prose text-sm text-gris">
             Prototipo de la gamificación: nada se guarda ni se manda, y al recargar vuelve todo al principio.
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-            <p>
-              Puntos: <span className="cifra font-mono font-semibold">{billetera.saldo}</span>
-            </p>
-            {billetera.x2 && <span className="rounded-full border border-current px-2 py-0.5 text-xs font-semibold">Ficha x2 activa</span>}
-          </div>
+          <p className="mt-1 text-sm">
+            Puntos: <span className="cifra font-mono font-semibold">{billetera.saldo}</span>
+          </p>
         </header>
 
         <Pestanas defaultValue="inicio">
           <ListaPestanas aria-label="Secciones de la vitrina">
             <Pestana value="inicio">Inicio / Racha</Pestana>
-            <Pestana value="espacio">Mi espacio &amp; tienda</Pestana>
+            <Pestana value="espacio">Mi espacio</Pestana>
           </ListaPestanas>
 
           <PanelPestana value="inicio" className="flex max-w-xl flex-col gap-4">
-            <BannerDeRacha seguidos={RACHA_DE_PRUEBA.seguidos} escudo={escudo} />
+            <BannerDeRacha seguidos={RACHA_DE_PRUEBA.seguidos} escudo={RACHA_DE_PRUEBA.escudo} />
 
             <section aria-label="Misión del plantel" className="rounded-tarjeta border border-linea bg-sup p-4">
               <p className={TITULO_DE_BLOQUE}>Misión del plantel</p>
@@ -219,14 +182,8 @@ export function VitrinaDelJugador({ rng = Math.random }: { rng?: () => number } 
                 {aviso || 'Tocá un sticker para pegarlo; después arrastralo a donde quieras.'}
               </p>
             </section>
-
-            <section aria-label="Tienda del vestuario" className="flex flex-col gap-2">
-              <p className={TITULO_DE_BLOQUE}>Tienda del vestuario</p>
-              <TiendaDelVestuario saldo={billetera.saldo} alComprar={comprarArticulo} hechos={hechosDeLaTienda} />
-            </section>
           </PanelPestana>
         </Pestanas>
-        <AperturaDeSobre abierta={apertura !== null} premio={apertura?.premio ?? null} repetido={apertura?.repetido} alCerrar={() => setApertura(null)} />
       </div>
     </Pagina>
   );
