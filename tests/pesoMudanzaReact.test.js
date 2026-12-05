@@ -62,16 +62,19 @@ const PRESUPUESTO_KB = 475;
 const DIST = 'web/dist/assets';
 const LECTOR_XLSX = /^xlsx-/;
 // El portal del jugador de laboratorio (datos inventados) también se abre con su ruta. El prototipo, la Vitrina real y la carta y el escenario que comparten (el trozo común toma el nombre de uno de ellos): todo se abre con su ruta.
-const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta|LaboratorioJugador)-/;
+// `vitrina-` es lo que la Vitrina y la ruleta comparten (catálogo de stickers, vitrina.css): el armado lo separa y sólo lo piden ellas.
+const VITRINA = /^(VitrinaDelJugador|JugadorVitrina|CartaDeJugador|EscenarioDeCarta|LaboratorioJugador|vitrina)-/;
 // Subir la foto: la pantalla, el recorte (MediaPipe) y el cargador de su wasm. Se bajan recién al tocar «Subir mi foto» y elegir una foto.
 const FOTO = /^(SubirFoto|recorte|vision_wasm_internal|fotoDeCarta)-/;
 // El confetti del sobre (y de la ruleta): se baja recién cuando hay algo que festejar.
-const CONFETI = /^confetti\.module-/;
+const CONFETI = /^(confetti\.module|confeti)-/;
+// La ruleta de la semana (Inicio del jugador, 04/12): la rueda animada se baja aparte, recién al abrir Inicio con cuenta de jugador.
+const RULETA = /^RuletaDeLaSemana-/;
 // Créditos y licencias: se baja recién al abrirla desde el pie de Recursos.
 const CREDITOS = /^JugadorCreditos-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !CREDITOS.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !RULETA.test(a) && !CREDITOS.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
@@ -132,7 +135,8 @@ test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar
   const entrada = leer(/^index-.*\.js$/);
   assert.ok(!/confetti\.module-/.test(entrada), 'la entrada no nombra el trozo del confetti');
   assert.ok(!/transferControlToOffscreen/.test(entrada), 'la entrada no trae el código de canvas-confetti');
-  const vitrina = leer(/^JugadorVitrina-.*\.js$/);
-  assert.ok(!/from\s*["']\.\/confetti\.module-/.test(vitrina), 'la Vitrina no importa el confetti de entrada');
-  assert.ok(/import\(["'`]\.\/confetti\.module-/.test(vitrina), 'la Vitrina abre el confetti con un import dinámico');
+  // La Vitrina y la ruleta comparten vitrina/confeti.ts: el armado lo deja en su propio trozo, y el import dinámico vive ahí.
+  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|confeti)-.*\.js$/);
+  assert.ok(!/from\s*["']\.\/confetti\.module-/.test(quienesLoUsan), 'ni la Vitrina ni la ruleta importan el confetti de entrada');
+  assert.ok(/import\(["'`]\.\/confetti\.module-/.test(quienesLoUsan), 'el confetti se abre con un import dinámico');
 });

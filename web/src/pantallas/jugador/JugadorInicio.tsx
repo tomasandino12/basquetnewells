@@ -1,5 +1,5 @@
 import { CalendarCheck, ChevronRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { rachaSemanal, recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
@@ -14,7 +14,9 @@ import { NOMBRE_DE_RAREZA, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 import { useRutaJugador } from './prefijo';
-import { RuletaDeLaSemana } from './RuletaDeLaSemana';
+
+// La ruleta trae la rueda animada y el confetti: se baja aparte, para que la entrada de la app no crezca (pesoMudanzaReact).
+const RuletaDeLaSemana = lazy(async () => ({ default: (await import('./RuletaDeLaSemana')).RuletaDeLaSemana }));
 
 /**
  * Inicio del jugador: lo que sigue (la sesión de físico de hoy o la próxima), «Tu semana» (el check de la rutina
@@ -32,7 +34,9 @@ export function JugadorInicio() {
         <div className="flex min-w-0 flex-col gap-6">
           <LoQueSigue />
           <TuSemana />
-          <RuletaDeLaSemana />
+          <Suspense fallback={null}>
+            <RuletaDeLaSemana />
+          </Suspense>
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <TuCarta />
