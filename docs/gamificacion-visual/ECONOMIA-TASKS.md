@@ -1,0 +1,88 @@
+# Economía de la Vitrina: tasks
+
+Spec: `ECONOMIA-SPEC.md`. Una task por commit, en `pruebas`. Antes de cada una: leer esta tabla y `git log`.
+Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm run backup` y el sí de Tomás.
+
+## Estado
+
+| # | Task | Estado |
+|---|---|---|
+| E1 | Lógica pura `src/data/economia.js` | [ ] |
+| E2 | Migración 0080 (catálogo, colección, sobres, compras, buffs, puntos) | [ ] |
+| E3 | Migración 0081 (ruleta v2, tienda) | [ ] |
+| E4 | Repo `src/data/repos/economia.js` + fachada | [ ] |
+| E5 | Calidad «Rojinegro» (texto visible) | [ ] |
+| E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [ ] |
+| E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [ ] |
+| E8 | Pantalla Tienda + nav | [ ] |
+| E9 | Ruleta v2 en Inicio | [ ] |
+| E10 | Stickers NBA + variante holo | [ ] |
+| E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
+| E12 | Protector de racha aplicado a la racha | [ ] |
+
+## E1 — Lógica pura
+- Archivos: `src/data/economia.js`, `tests/economia.test.js`.
+- Contiene: `CALIDADES_DE_SOBRE`, `PROBABILIDADES` (tabla de la spec), `probabilidadesConSuerte`, `sortearRareza(p, rng)`,
+  `COMPENSACION_POR_RAREZA`, `PRECIOS`, `MAX_PROTECTORES`, `GAJOS_V2`, `ERRORES_DE_ECONOMIA`, `cierreDeSemana(hoy)`.
+- Acepta: cada fila suma 100; con suerte épico+legendario se duplican y la fila sigue sumando 100; `sortearRareza`
+  respeta los cortes con rng inyectado.
+- Tests: `probabilidades suman 100`, `suerte duplica épico y legendario`, `sortearRareza corta en los bordes`,
+  `cierreDeSemana da el próximo lunes`.
+
+## E2 — Migración 0080 (Opus)
+- Archivos: `supabase/migrations/0080_economia_coleccion.sql`, `tests/verificarEconomia.sql`,
+  `tests/contratoEconomia.test.js`.
+- Tablas de la spec con `revoke all` + RLS + sello; `coleccionable` con `grant select` a authenticated.
+  Seed del catálogo actual (38 stickers, 4 escenarios) + títulos iniciales + fondos de carta.
+  `coleccion_de`, `coleccion_completa`, `mi_coleccion`, `guardar_mi_escenario` (con título, fondo de carta y variante).
+  `puntos_validos` + nuevo sello; triggers de `bonus_x2`. `mis_sobres()`, `abrir_sobre(p_sobre)`,
+  `abrir_sobre_de_prueba(p_calidad, p_suerte)`.
+- Acepta: un no-jugador recibe null; nadie lee las tablas directo; un mérito no sale en sobre; repetidos
+  re-sortean o compensan; prueba no escribe nada.
+- Tests: `contratoEconomia` (probabilidades, precios, motivos y gajos SQL = JS); `verificarEconomia.sql` (casos de arriba).
+
+## E3 — Migración 0081 (Opus)
+- Archivos: `supabase/migrations/0081_ruleta_v2_tienda.sql`, ampliar `verificarEconomia.sql` y `contratoEconomia`.
+- `ruleta_gajos` v2, check/unique de `giro_semanal`, `ruleta_girar` v2 (buffs, protector, sobres, puntos variables),
+  prueba con `p_forzar`. `tienda_estado()`, `comprar(p_tipo, p_id)`, rotación determinista por lunes.
+- Acepta: sin saldo → `SALDO_INSUFICIENTE`; tercer protector → `TOPE_DE_PROTECTORES`; ítem fuera de rotación →
+  `FUERA_DE_ROTACION`; prueba compra a 0 sin escribir.
+
+## E4 — Repo
+- `src/data/repos/economia.js` (mappers camelCase), línea en `repositorio.js`, `tests/repoEconomia.test.js`.
+- Tests: `mapea tienda_estado`, `traduce errores con código`.
+
+## E5 — Rojinegro
+- `src/data/calidad.js` (`NOMBRE_DE_CALIDAD.club = 'Rojinegro'`) y textos que digan «Edición Club». Slug `club` intacto.
+- Tests: ajustar los que esperan «Edición Club».
+
+## E6 — Assets y scrollbars
+- `web/src/vitrina/assets.ts`, `ImagenConFallback.tsx`, utilidad `.scroll-fino` en `vitrina.css` (4 px, oscura).
+- Tests: `assetUrl arma cada ruta`, `fallback aparece al fallar la imagen`.
+
+## E7 — Sobre con premios
+- `web/src/vitrina/SobreConPremios.tsx` (+test) reemplaza `SobreDeSubida`/`AperturaDeSobre` en los flujos.
+  `clip-path` 18/82 de la misma imagen, `drag="x"` o botón ABRIR, flash por calidad, 3 cartas que se dan vuelta,
+  «Revelar todas», efecto extra en épico/holo, movimiento reducido = fundido.
+- Tests: `abre con el botón`, `revela las 3`, `movimiento reducido sin vuelo`.
+
+## E8 — Tienda
+- `web/src/pantallas/jugador/JugadorTienda.tsx` (+test), ruta y entrada en `MarcoJugador` (sidebar y bottom nav, 6
+  íconos). Header de billetera y buffs, rotación con contador, utilidades, sobres con `?` de probabilidades, botón
+  admin visible sólo con `dePrueba`. Reemplaza `TiendaDelVestuario`.
+
+## E9 — Ruleta en Inicio
+- `RuletaDeLaSemana.tsx`: card `X / 3` que se despliega; premios como chips con ícono. Admin: siempre disponible.
+
+## E10 — NBA + holo
+- Recortar la plancha NBA con `scripts/stickers/recortar.py` (entradas en `stickers.json`), sumar ids a
+  `coleccion.js`, `catalogo.ts` y una migración que amplíe el catálogo. `.sticker-holo` (foil animado) en lienzo e
+  inventario con `✨`.
+
+## E11 — Tu Carrera
+- Modo Personalizar: grid 2 columnas en `lg` (escenario + acciones / panel con pestañas Stickers, Escenario, Fondo de
+  carta, Subtítulo); drawer inferior en mobile. Selector de escenarios con miniaturas 16:9. Título bajo el nombre.
+  Celebración de subida de OVR sin sobre.
+
+## E12 — Protector aplicado
+- Investigar `carta_asistencia_dias` y `puntos_rachas`; un día cubierto cuenta para la racha y no para los puntos.
