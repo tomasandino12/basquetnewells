@@ -1,18 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
-import { GAJOS_DE_LA_RULETA } from '@datos/coleccion.js';
-import { PUNTOS_POR_MOTIVO } from '@datos/puntos.js';
+import { Award, Coins, Package, ShieldCheck, Sparkles, Store, Zap, type LucideIcon } from 'lucide-react';
 import escudoDelClub from '../../../public/escudo.png';
 import { Boton } from '../components/ui/button';
 import { mensajeDeGuardado } from '../datos/errores';
-import type { EstadoDeRuleta, PremioDeLaRuleta, ResultadoDeRuleta } from '../datos/repositorio';
-import { fondoPorId, stickerPorId } from './catalogo';
+import type { CalidadDeSobre, EstadoDeRuleta, PremioDeLaRuleta, ResultadoDeRuleta } from '../datos/repositorio';
+import { cn } from '../lib/cn';
 import { frenarConfeti, lanzarConfeti } from './confeti';
-import { anguloFinal, centroDelGajo } from './ruleta';
+import { ImagenConFallback } from './ImagenConFallback';
+import { premioParaMostrar } from './premiosDeSobre';
+import {
+  GAJOS,
+  TOTAL_DE_GAJOS,
+  anguloFinal,
+  centroDelGajo,
+  etiquetaDeGajo,
+  textoDeFaltan,
+  textoDePremio,
+  textoDeRenovacion,
+  type GajoDeRuleta,
+} from './ruleta';
 import { useMovimientoReducido } from './useMovimientoReducido';
 import './vitrina.css';
 
-const TOTAL = GAJOS_DE_LA_RULETA.length;
+const TOTAL = TOTAL_DE_GAJOS;
 const PASO = 360 / TOTAL;
 // Lo que tarda en frenar, y cuántas vueltas enteras da antes: las suficientes para que se vea girar, sin estirar la espera.
 const SEGUNDOS_DE_GIRO = 3.5;
@@ -21,7 +32,7 @@ const VUELTAS = 5;
 const FRENADA = [0.12, 0.75, 0.2, 1] as const;
 
 // La rueda es un objeto, como la carta: los mismos colores en tema claro y oscuro (el filete dorado la recorta del
-// fondo oscuro). El rojo es el del club, leído de la página.
+// fondo oscuro). El rojo es el del club, leído de la página. Con 8 gajos y 3 pinturas, dos vecinos nunca repiten.
 const NEGRO = '#161213';
 const CREMA = '#F5F0E6';
 const DORADO = '#D9A521';
@@ -32,6 +43,38 @@ const PINTURA = [
 ] as const;
 const COLORES_DE_CONFETI = ['club', DORADO, NEGRO, CREMA];
 
+/** El ícono de cada gajo, en la rueda y en su chip. Los de puntos van con el número. */
+function iconoDeGajo(g: GajoDeRuleta): LucideIcon {
+  switch (g.tipo) {
+    case 'buff':
+      return g.id === 'suerte_epica_x2' ? Sparkles : Zap;
+    case 'puntos':
+      return Coins;
+    case 'sobre':
+      return Package;
+    case 'protector':
+      return ShieldCheck;
+    case 'rotacion':
+      return Store;
+  }
+}
+
+/** El ícono del premio que salió (el de la rotación ya es un ítem concreto y va con su imagen). */
+function iconoDePremio(p: PremioDeLaRuleta): LucideIcon {
+  switch (p.tipo) {
+    case 'puntos':
+      return Coins;
+    case 'buff':
+      return p.id === 'suerte_epica_x2' ? Sparkles : Zap;
+    case 'sobre':
+      return Package;
+    case 'protector':
+      return ShieldCheck;
+    default:
+      return Award;
+  }
+}
+
 const RADIO = 92;
 const punto = (grados: number, radio: number) => {
   const rad = (grados * Math.PI) / 180;
@@ -40,40 +83,24 @@ const punto = (grados: number, radio: number) => {
 // Un gajo como porción de torta: desde el centro, en sentido horario desde arriba (la misma convención que ruleta.ts).
 const porcion = (gajo: number) => `M0 0L${punto(gajo * PASO, RADIO)}A${RADIO} ${RADIO} 0 0 1 ${punto((gajo + 1) * PASO, RADIO)}Z`;
 
-/** El nombre de un premio, como se lee en la lista y en el anuncio. */
-export function nombreDePremio(premio: PremioDeLaRuleta): string {
-  if (premio.tipo === 'puntos') return `+${PUNTOS_POR_MOTIVO.ruleta} puntos`;
-  if (premio.tipo === 'sticker') return `Sticker «${stickerPorId(premio.id)?.nombre ?? premio.id}»`;
-  return `Fondo «${fondoPorId(premio.id)?.nombre ?? premio.id}»`;
-}
-
-const dondeQueda = (premio: PremioDeLaRuleta) =>
-  premio.tipo === 'puntos' ? 'Ya se sumaron a tus puntos.' : premio.tipo === 'sticker' ? 'Ya está en tu cajón de stickers.' : 'Ya lo podés poner en tu escenario.';
-
-// La lista de lo que puede salir: un renglón por premio distinto (los dos gajos de puntos son uno).
-const PREMIOS_DISTINTOS = GAJOS_DE_LA_RULETA.filter(
-  (g, i) => GAJOS_DE_LA_RULETA.findIndex((o) => o.tipo === g.tipo && o.id === g.id) === i,
-) as PremioDeLaRuleta[];
-
-/** Lo que va dibujado en cada gajo: el sticker, una muestra del fondo o los puntos. Siempre derecho mirando afuera. */
+/** Lo que va dibujado en cada gajo: el ícono, o el número en los de puntos. Mirando hacia afuera. */
 function ContenidoDelGajo({ gajo }: { gajo: number }) {
-  const premio = GAJOS_DE_LA_RULETA[gajo] as PremioDeLaRuleta;
+  const g = GAJOS[gajo]!;
   const { tinta } = PINTURA[gajo % PINTURA.length]!;
-  const sticker = premio.tipo === 'sticker' ? stickerPorId(premio.id) : undefined;
-  const fondo = premio.tipo === 'fondo' ? fondoPorId(premio.id) : undefined;
+  const Icono = iconoDeGajo(g);
   return (
-    <g transform={`rotate(${centroDelGajo(gajo, TOTAL)}) translate(0 -60)`}>
-      {premio.tipo === 'puntos' && (
-        <text textAnchor="middle" dominantBaseline="central" fill={tinta} className="font-titulo" fontSize="22" fontWeight="700">
-          +{PUNTOS_POR_MOTIVO.ruleta}
+    <g transform={`rotate(${centroDelGajo(gajo, TOTAL)}) translate(0 -62)`}>
+      {g.tipo === 'puntos' ? (
+        <text textAnchor="middle" dominantBaseline="central" fill={tinta} className="font-titulo" fontSize="20" fontWeight="700">
+          +{g.id}
         </text>
+      ) : (
+        <Icono x={-12} y={-12} width={24} height={24} color={tinta} strokeWidth={2} />
       )}
-      {sticker && <image href={sticker.imageUrl} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet" />}
-      {fondo && (
-        // Los fondos son degradados de CSS: un recuadro HTML los dibuja igual que en el escenario.
-        <foreignObject x="-14" y="-14" width="28" height="28">
-          <div className={`${fondo.clase} size-full rounded-[4px] border border-[#D9A521]`} />
-        </foreignObject>
+      {g.tipo === 'buff' && (
+        <text y="19" textAnchor="middle" dominantBaseline="central" fill={tinta} className="font-titulo" fontSize="10" fontWeight="700">
+          x2
+        </text>
       )}
     </g>
   );
@@ -85,10 +112,10 @@ function Rueda({ ganador, reducido }: { ganador: number | null; reducido: boolea
     <svg viewBox="-100 -100 200 200" className="size-full" aria-hidden>
       <circle r="98" fill={NEGRO} />
       <circle r="96" fill="none" stroke={DORADO} strokeWidth="1.5" />
-      {GAJOS_DE_LA_RULETA.map((_, gajo) => (
+      {GAJOS.map((_, gajo) => (
         <path key={gajo} d={porcion(gajo)} fill={PINTURA[gajo % PINTURA.length]!.fondo} stroke={DORADO} strokeWidth="1.2" strokeLinejoin="round" />
       ))}
-      {GAJOS_DE_LA_RULETA.map((_, gajo) => (
+      {GAJOS.map((_, gajo) => (
         <ContenidoDelGajo key={gajo} gajo={gajo} />
       ))}
       {ganador !== null && (
@@ -120,35 +147,43 @@ function Aguja() {
 }
 
 type Fase = 'lista' | 'pidiendo' | 'girando' | 'resultado';
+type Giro = ResultadoDeRuleta & { yaGirada?: boolean };
 
 /**
- * La ruleta de la semana (SPEC §4). El premio lo decide la base: «Girar» pide `alGirar()` (girar_ruleta) y recién con
- * el gajo que devolvió anima 3,5 s hasta su **centro**. Si ya giró esta semana, la rueda aparece quieta en el resultado.
- * Con menos entrenamientos que la meta, el botón aparece apagado y dice cuántos faltan. Con movimiento reducido no gira:
- * se muestra el resultado, sin confetti. Sin estética de casino: nada parpadea y la lista de premios está siempre a la vista.
+ * La ruleta de la semana (ECONOMIA-SPEC «Ruleta v2»), como card de Inicio. Plegada muestra el avance `X / 3` y qué
+ * falta; con la ruleta disponible (o en la cuenta de prueba) se despliega con la rueda y los premios como chips.
+ * El premio lo decide la base: «Girar» pide `alGirar()` y recién con el gajo que devolvió anima 3,5 s hasta su
+ * **centro**. Si ya giró esta semana, la card muestra lo que salió. Con movimiento reducido no gira ni hay confetti.
+ * La cuenta de prueba gira sin límite y puede forzar el gajo (`alGirar(n)`, girar_ruleta_de_prueba).
+ * `accionDelSobre`: lo que se ofrece cuando sale un sobre (abrirlo; la hoja vive en la pantalla).
  */
 export function RuletaSemanal({
   estado,
   alGirar,
+  accionDelSobre,
 }: {
   estado: EstadoDeRuleta;
-  alGirar: () => Promise<(ResultadoDeRuleta & { yaGirada?: boolean }) | null>;
+  alGirar: (forzar: number | null) => Promise<Giro | null>;
+  accionDelSobre?: (calidad: CalidadDeSobre) => ReactNode;
 }) {
   const reducido = useMovimientoReducido();
+  const idForzar = useId();
   const [resultado, setResultado] = useState<ResultadoDeRuleta | null>(estado.resultado);
   const [fase, setFase] = useState<Fase>(estado.resultado ? 'resultado' : 'lista');
+  // Girada acá, ahora: la rueda queda a la vista frenada en el gajo. Si el resultado vino de antes, sólo la card.
+  const [giradaAca, setGiradaAca] = useState(false);
+  const [forzar, setForzar] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const giro = useMotionValue(estado.resultado ? anguloFinal(estado.resultado.gajo, TOTAL, 0) : 0);
+  const giro = useMotionValue(estado.resultado ? anguloFinal(estado.resultado.gajo % TOTAL, TOTAL, 0) : 0);
   const lienzo = useRef<HTMLCanvasElement>(null);
 
   // Un resultado que llega de afuera sin haber girado acá (otra pestaña, otro celular, una recarga): se muestra quieto.
   // Mientras gira, el que manda es el que se está animando.
   useEffect(() => {
     if (fase !== 'lista' || !estado.resultado) return;
-    giro.set(anguloFinal(estado.resultado.gajo, TOTAL, 0));
     setResultado(estado.resultado);
     setFase('resultado');
-  }, [estado.resultado, fase, giro]);
+  }, [estado.resultado, fase]);
 
   useEffect(() => () => frenarConfeti(lienzo.current), []);
 
@@ -156,9 +191,9 @@ export function RuletaSemanal({
     if (fase !== 'lista' || !estado.disponible) return;
     setError(null);
     setFase('pidiendo');
-    let salio: (ResultadoDeRuleta & { yaGirada?: boolean }) | null;
+    let salio: Giro | null;
     try {
-      salio = await alGirar();
+      salio = await alGirar(estado.dePrueba ? forzar : null);
     } catch (e) {
       setError(mensajeDeGuardado(e, 'No se pudo girar la ruleta.', [[/FALTAN_ENTRENAMIENTOS/, 'Todavía no llegaste a los entrenamientos de esta semana.']]));
       setFase('lista');
@@ -170,6 +205,7 @@ export function RuletaSemanal({
       return;
     }
     setResultado(salio);
+    setGiradaAca(true);
     // Con movimiento reducido, o si ya había girado en otro lado, no hay giro ni festejo: el resultado, quieto.
     if (reducido || salio.yaGirada) {
       giro.set(anguloFinal(salio.gajo, TOTAL, 0));
@@ -199,73 +235,96 @@ export function RuletaSemanal({
     setFase('lista');
   };
 
-  const faltan = Math.max(0, estado.meta - estado.entrenamientos);
-  const llego = faltan === 0;
   const mostrado = fase === 'resultado' ? resultado : null;
+  const ocupada = fase === 'pidiendo' || fase === 'girando';
+  // Desplegada: con la rueda. Plegada: el avance, o lo que salió si giró antes de entrar.
+  const desplegada = estado.dePrueba || (estado.disponible && !mostrado) || ocupada || giradaAca;
 
   return (
-    <div className="relative flex flex-col items-center gap-4">
+    <div className="relative flex flex-col gap-4">
       {estado.dePrueba ? (
-        <p className="rounded-full border border-linea px-3 py-1 font-mono text-xs tracking-wide text-gris uppercase">Cuenta de prueba · giros libres</p>
+        <p className="self-start rounded-full border border-linea px-3 py-1 font-mono text-xs tracking-wide text-gris uppercase">
+          Cuenta de prueba · giros libres
+        </p>
       ) : (
-        <Avance entrenamientos={estado.entrenamientos} meta={estado.meta} />
+        <Avance entrenamientos={estado.entrenamientos} meta={estado.meta} lunes={estado.lunes} girada={Boolean(mostrado)} />
       )}
 
-      <div className="relative aspect-square w-full max-w-[17rem]">
-        <Aguja />
-        <motion.div className="size-full" style={{ rotate: giro }} data-gajo={mostrado?.gajo}>
-          <Rueda ganador={mostrado ? mostrado.gajo : null} reducido={reducido} />
-        </motion.div>
-        <Centro />
-      </div>
+      {desplegada && (
+        <div className="flex flex-col items-center gap-4 vt-ruleta-despliegue" data-reducido={reducido || undefined}>
+          <div className="relative aspect-square w-full max-w-[16rem]">
+            <Aguja />
+            <motion.div className="size-full" style={{ rotate: giro }} data-gajo={mostrado?.gajo}>
+              <Rueda ganador={mostrado ? mostrado.gajo % TOTAL : null} reducido={reducido} />
+            </motion.div>
+            <Centro />
+          </div>
+
+          {!mostrado && (
+            <Boton onClick={() => void girar()} disabled={!estado.disponible || ocupada} className="min-w-40">
+              {ocupada ? 'Girando…' : 'Girar'}
+            </Boton>
+          )}
+
+          {estado.dePrueba && !mostrado && (
+            <label htmlFor={idForzar} className="flex items-center gap-2 text-xs text-gris">
+              Forzar gajo
+              <select
+                id={idForzar}
+                className="min-h-8 rounded-[0.375rem] border border-linea bg-sup px-1.5 text-xs text-tinta"
+                value={forzar ?? ''}
+                disabled={ocupada}
+                onChange={(e) => setForzar(e.target.value === '' ? null : Number.parseInt(e.target.value, 10))}
+              >
+                <option value="">Al azar</option>
+                {GAJOS.map((g, i) => (
+                  <option key={i} value={i}>
+                    {etiquetaDeGajo(g)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
 
       {/* El anuncio: lo oye el lector de pantalla una vez, cuando la rueda ya frenó. */}
-      <div role="status" className="min-h-6 text-center">
+      <div role="status" className="empty:hidden">
         {mostrado && (
-          <>
-            <p className="font-titulo text-2xl leading-none font-semibold">Te salió: {nombreDePremio(mostrado.premio)}</p>
-            <p className="mt-1 text-sm text-gris">
-              {estado.dePrueba ? 'Cuenta de prueba: no se guardó nada.' : `${dondeQueda(mostrado.premio)} La próxima ruleta, desde el lunes.`}
-            </p>
-          </>
+          <Premio premio={mostrado.premio} nota={estado.dePrueba ? 'Cuenta de prueba: no se guardó nada.' : dondeQueda(mostrado.premio)}>
+            {mostrado.premio.tipo === 'sobre' && accionDelSobre?.(mostrado.premio.id)}
+          </Premio>
         )}
       </div>
 
       {mostrado && estado.dePrueba && (
-        <Boton variante="club" onClick={otraVez}>
+        <Boton variante="secundario" onClick={otraVez} className="self-center">
           Girar otra vez
         </Boton>
       )}
 
-      {!mostrado && (
-        <Boton variante="club" onClick={() => void girar()} disabled={!estado.disponible || fase !== 'lista'}>
-          {fase === 'pidiendo' || fase === 'girando'
-            ? 'Girando…'
-            : estado.disponible
-              ? 'Girar la ruleta'
-              : llego
-                ? 'La ruleta no está disponible'
-                : `Te ${faltan === 1 ? 'falta 1 entrenamiento' : `faltan ${faltan} entrenamientos`}`}
-        </Boton>
-      )}
       {error && (
         <p role="alert" className="text-center text-sm font-semibold text-club-texto">
           {error}
         </p>
       )}
 
-      <section aria-label="Lo que puede salir" className="w-full max-w-sm">
-        <h3 className="text-sm font-semibold">Lo que puede salir</h3>
-        <ul className="m-0 mt-2 grid list-none grid-cols-1 gap-1 p-0 text-sm min-[420px]:grid-cols-2">
-          {PREMIOS_DISTINTOS.map((p) => (
-            <li key={`${p.tipo}-${p.id}`} className="flex min-h-8 items-center gap-2">
-              <MiniaturaDePremio premio={p} />
-              <span className="min-w-0">{nombreDePremio(p)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-gris">Siempre sale algo: si te toca algo que ya tenés, te llevás otro premio.</p>
-      </section>
+      {desplegada && !mostrado && (
+        <section aria-label="Lo que puede salir">
+          <h3 className="mb-2 font-mono text-xs tracking-wide text-gris uppercase">Lo que puede salir</h3>
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+            {GAJOS.map((g, i) => {
+              const Icono = iconoDeGajo(g);
+              return (
+                <li key={i} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-linea bg-sup-2 px-2.5 text-xs font-semibold">
+                  <Icono aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+                  {etiquetaDeGajo(g)}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* El confetti cae sobre todo el bloque, sin tapar los toques. */}
       <canvas ref={lienzo} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
@@ -273,35 +332,68 @@ export function RuletaSemanal({
   );
 }
 
-function MiniaturaDePremio({ premio }: { premio: PremioDeLaRuleta }) {
-  const clase = 'inline-flex size-7 shrink-0 items-center justify-center rounded-[4px]';
-  if (premio.tipo === 'puntos') {
-    return (
-      <span aria-hidden className={`${clase} bg-negro font-titulo text-sm font-bold text-sobre-negro`}>
-        +{PUNTOS_POR_MOTIVO.ruleta}
-      </span>
-    );
+// Dónde quedó lo que salió (la base ya lo dio). El sobre lo dice su acción.
+function dondeQueda(p: PremioDeLaRuleta): string {
+  switch (p.tipo) {
+    case 'puntos':
+      return 'Ya se sumaron a tus puntos.';
+    case 'buff':
+      return 'Ya está activo.';
+    case 'protector':
+      return 'Queda guardado para cuidar tu racha.';
+    case 'sobre':
+      return 'También lo tenés en la Tienda, en «Para abrir».';
+    default:
+      return 'Ya está en tu colección.';
   }
-  if (premio.tipo === 'sticker') {
-    const sticker = stickerPorId(premio.id);
-    return sticker ? <img src={sticker.imageUrl} alt="" className={`${clase} object-contain`} draggable={false} /> : <span aria-hidden className={clase} />;
-  }
-  return <span aria-hidden className={`${clase} border border-linea ${fondoPorId(premio.id)?.clase ?? ''}`} />;
 }
 
-/** «2 de 3 entrenamientos», con una marca por entrenamiento: así se ve cuánto falta sin leer números. */
-function Avance({ entrenamientos, meta }: { entrenamientos: number; meta: number }) {
-  const hechos = Math.min(entrenamientos, meta);
+/** Lo que salió: su imagen o ícono, el texto claro y, si es un sobre, la acción de abrirlo. */
+function Premio({ premio, nota, children }: { premio: PremioDeLaRuleta; nota: string; children?: ReactNode }) {
+  const Icono = iconoDePremio(premio);
+  const item =
+    premio.tipo === 'sticker' || premio.tipo === 'fondo' || premio.tipo === 'fondo_carta' || premio.tipo === 'titulo' ? premioParaMostrar(premio) : null;
   return (
-    <div className="flex items-center gap-3">
-      <span aria-hidden className="flex gap-1.5">
+    <div className="flex items-center gap-3 rounded-tarjeta bg-sup-2 p-3">
+      {item?.imagen ? (
+        <ImagenConFallback src={item.imagen} nombre={item.nombre} className="size-14 shrink-0 rounded-[0.375rem] object-contain" />
+      ) : (
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[0.375rem] bg-negro text-sobre-negro">
+          <Icono className="size-7" strokeWidth={1.8} />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="font-mono text-xs tracking-wide text-gris uppercase">Te salió</p>
+        <p className="font-titulo text-xl leading-tight font-bold">{textoDePremio(premio)}</p>
+        <p className="text-xs text-gris">{nota}</p>
+        {children && <div className="mt-2">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** «2 / 3 entrenamientos esta semana», con un tramo por entrenamiento, qué falta y cuándo se renueva. */
+function Avance({ entrenamientos, meta, lunes, girada }: { entrenamientos: number; meta: number; lunes: string; girada: boolean }) {
+  const hechos = Math.min(entrenamientos, meta);
+  const falta = textoDeFaltan(entrenamientos, meta);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex items-baseline gap-2">
+        <span className="font-titulo text-3xl leading-none font-bold tabular-nums">
+          {entrenamientos} / {meta}
+        </span>{' '}
+        <span className="text-sm text-gris">entrenamientos esta semana</span>
+      </p>
+      <span aria-hidden className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${meta}, minmax(0, 1fr))` }}>
         {Array.from({ length: meta }, (_, i) => (
-          <span key={i} className={`size-3 rounded-full border-2 ${i < hechos ? 'border-club bg-club' : 'border-borde-control bg-transparent'}`} />
+          <span key={i} className={cn('h-2 rounded-full', i < hechos ? 'bg-club' : 'bg-sup-2 ring-1 ring-linea ring-inset')} />
         ))}
       </span>
-      <span className="text-sm font-semibold tabular-nums">
-        {entrenamientos > meta ? `${entrenamientos} entrenamientos esta semana` : `${entrenamientos} de ${meta} entrenamientos`}
-      </span>
+      <p className="text-sm">
+        {!girada && falta && <span className="font-semibold">{falta}. </span>}
+        {!girada && !falta && <span className="font-semibold">Ya podés girar. </span>}
+        <span className="text-gris">{textoDeRenovacion(lunes)}.</span>
+      </p>
     </div>
   );
 }

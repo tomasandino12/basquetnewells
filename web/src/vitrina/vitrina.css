@@ -709,6 +709,12 @@
    señala el premio, no festeja como una tragamonedas. */
 @media (prefers-reduced-motion: no-preference) {
   .vt-ruleta-ganador:not([data-reducido]) { animation: vt-ruleta-ganador 400ms var(--ease-salida, ease-out) both; }
+  /* La card que se despliega con la rueda: entra de arriba, corta, sin rebote. */
+  .vt-ruleta-despliegue:not([data-reducido]) { animation: vt-ruleta-despliegue 320ms var(--ease-salida, ease-out) both; }
+}
+@keyframes vt-ruleta-despliegue {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes vt-ruleta-ganador {
   from { opacity: 0; }

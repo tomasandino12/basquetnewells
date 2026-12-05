@@ -2,6 +2,7 @@ import { costoDePunto } from '@datos/carta.js';
 import { PRECIO_DE_SOBRE } from '@datos/economia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { repositorioInventado } from '../../../datos/repositorioInventado';
+import { GAJOS, premioDelGajo } from '../../../vitrina/ruleta';
 import type {
   AperturaDeSobre,
   CalidadDeCarta,
@@ -15,6 +16,7 @@ import type {
   MovimientoDePuntos,
   RecursoDelJugador,
   Repositorio,
+  ResultadoDeRuleta,
   StatsDeCarta,
 } from '../../../datos/repositorio';
 
@@ -134,7 +136,12 @@ function proximoLunes(): string {
  * La economía del laboratorio: una Tienda con saldo, buffs y un sobre por abrir que se mueve en memoria (comprar
  * descuenta, abrir saca el sobre) mientras dure la pestaña. Con `dePrueba` se ve como la cuenta de prueba.
  */
-function economiaDelLaboratorio(dePrueba: boolean): Partial<Repositorio> {
+/** Cómo arranca la ruleta en el laboratorio (`?ruleta=`): con cuántos entrenamientos, o ya girada (con un sobre). */
+export const RULETAS = ['0', '1', '2', '3', 'girada'] as const;
+export type RuletaDelLaboratorio = (typeof RULETAS)[number];
+export const ruletaDeLaDireccion = (r: string | null): RuletaDelLaboratorio => ((RULETAS as readonly string[]).includes(r ?? '') ? (r as RuletaDelLaboratorio) : '2');
+
+function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio = '2'): Partial<Repositorio> {
   const estado: EstadoDeTienda = {
     saldo: 180,
     protectores: 1,
@@ -170,7 +177,38 @@ function economiaDelLaboratorio(dePrueba: boolean): Partial<Repositorio> {
       { tipo: 'sticker', id: 'corona', variante: 'holo', rareza: 'legendario', repetido: true, puntos: 40 },
     ],
   });
+  // La ruleta: el gajo lo «sortea» el laboratorio, como la base; un sobre queda para abrir, como en girar_ruleta.
+  const lunes = diaRelativo(-((new Date().getDay() + 6) % 7));
+  const entrenamientos = ruleta === 'girada' ? 3 : Number(ruleta);
+  let resultadoDeRuleta: ResultadoDeRuleta | null = ruleta === 'girada' ? { gajo: 6, premio: { tipo: 'sobre', id: 'plata' } } : null;
+  const espera = () => new Promise((listo) => setTimeout(listo, 400));
+  const giroInventado = (gajo: number) => ({ gajo, premio: premioDelGajo(GAJOS[gajo]!, { tipo: 'sticker', id: 'volcada' }), yaGirada: false });
   return {
+    estadoDeRuleta: async () => ({
+      disponible: dePrueba || (!resultadoDeRuleta && entrenamientos >= 3),
+      entrenamientos,
+      meta: 3,
+      lunes,
+      resultado: dePrueba ? null : resultadoDeRuleta,
+      ...(dePrueba ? { dePrueba: true } : {}),
+    }),
+    girarRuleta: async () => {
+      await espera();
+      if (resultadoDeRuleta) return { ...resultadoDeRuleta, yaGirada: true };
+      const giro = giroInventado(Math.floor(Math.random() * GAJOS.length));
+      if (!dePrueba) {
+        resultadoDeRuleta = { gajo: giro.gajo, premio: giro.premio };
+        if (giro.premio.tipo === 'sobre') {
+          sinAbrir = [...sinAbrir, { id: `lab-sobre-${proximo++}`, calidad: giro.premio.id, origen: 'ruleta', creadoEn: new Date().toISOString() }];
+        }
+      }
+      return giro;
+    },
+    girarRuletaDePrueba: async (forzar) => {
+      if (!dePrueba) return null;
+      await espera();
+      return { ...giroInventado(forzar ?? Math.floor(Math.random() * GAJOS.length)), dePrueba: true };
+    },
     estadoDeTienda: async () => ({ ...estado, sobresSinAbrir: sinAbrir.length }),
     misSobres: async () => ({ sinAbrir, suerte: 2 }),
     comprar: async (articulo) => {
@@ -200,10 +238,10 @@ function economiaDelLaboratorio(dePrueba: boolean): Partial<Repositorio> {
 }
 
 /** Un repositorio sin red: lo de siempre (`repositorioInventado`) más lo que muestra el portal del jugador. */
-export function repositorioDelLaboratorio(tier: TierDelLaboratorio, nivel: NivelDelLaboratorio, dePrueba = false): Repositorio {
+export function repositorioDelLaboratorio(tier: TierDelLaboratorio, nivel: NivelDelLaboratorio, dePrueba = false, ruleta: RuletaDelLaboratorio = '2'): Repositorio {
   const carta = cartaDelLaboratorio(tier, nivel);
   return repositorioInventado({
-    ...economiaDelLaboratorio(dePrueba),
+    ...economiaDelLaboratorio(dePrueba, ruleta),
     obtenerMiFicha: async () => ({
       jugadorId: 'lab-j-1',
       clubId: 'lab-c',

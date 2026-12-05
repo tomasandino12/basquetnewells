@@ -60,6 +60,11 @@ import { gzipSync } from 'node:zlib';
  * de 488 a 510 kB sin que la entrada creciera (+0,5 kB). Desde entonces vite.config.ts llama `vitrina-` a todo trozo
  * hecho sólo de código de la Vitrina, y la prueba de abajo vigila que la entrada nunca lo importe.
  *
+ * 05/12 (ruleta v2, E9): la ruleta de Inicio abre sobres como la Tienda. Lo que comparten (el sobre animado con los
+ * íconos que usan las dos) Rollup lo arma en un trozo `SobreConPremios-`, y el confetti quedó junto a dos íconos en
+ * `confeti-`: no se llaman `vitrina-` porque llevan íconos de lucide. Los dos se bajan recién con la Tienda o la
+ * ruleta (import dinámico): no cuentan, y la prueba de abajo vigila que la entrada no los importe.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -78,8 +83,9 @@ const CONFETI = /^(confetti\.module|confeti)-/;
 const RULETA = /^RuletaDeLaSemana-/;
 // Créditos y licencias: se baja recién al abrirla desde el pie de Recursos.
 const CREDITOS = /^JugadorCreditos-/;
-// La Tienda semanal del jugador: se baja recién al abrirla desde su pestaña.
-const TIENDA = /^JugadorTienda-/;
+// La Tienda semanal del jugador: se baja recién al abrirla desde su pestaña. `SobreConPremios-` es lo que comparte con la
+// ruleta (el sobre animado y sus íconos).
+const TIENDA = /^(JugadorTienda|SobreConPremios)-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !RULETA.test(a) && !CREDITOS.test(a) && !TIENDA.test(a))
@@ -145,15 +151,15 @@ test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar
   assert.ok(!/transferControlToOffscreen/.test(entrada), 'la entrada no trae el código de canvas-confetti');
   // La Vitrina, la ruleta y la Tienda comparten vitrina/confeti.ts: el armado lo deja en un trozo `vitrina-` (vite.config.ts),
   // y el import dinámico vive ahí.
-  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|JugadorTienda|vitrina)-.*\.js$/);
+  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|JugadorTienda|SobreConPremios|vitrina|confeti)-.*\.js$/);
   assert.ok(!/from\s*["']\.\/confetti\.module-/.test(quienesLoUsan), 'ni la Vitrina ni la ruleta importan el confetti de entrada');
   assert.ok(/import\(["'`]\.\/confetti\.module-/.test(quienesLoUsan), 'el confetti se abre con un import dinámico');
 });
 
 test('la Tienda y los trozos de la Vitrina no se bajan al abrir la app: ni index.html ni la entrada los importan', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const archivos = readdirSync(DIST);
-  assert.equal(archivos.filter((a) => TIENDA.test(a) && a.endsWith('.js')).length, 1, 'la Tienda es un trozo aparte');
-  assert.ok(!/(JugadorTienda|vitrina)-[^"']*\.js/.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga la Tienda ni un trozo de la Vitrina');
+  assert.equal(archivos.filter((a) => /^JugadorTienda-.*\.js$/.test(a)).length, 1, 'la Tienda es un trozo aparte');
+  assert.ok(!/(JugadorTienda|SobreConPremios|confeti|vitrina)-[^"']*\.js/.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga la Tienda ni un trozo de la Vitrina');
   // Lo que la entrada importa de entrada, y lo que eso importa: nada de eso puede ser un `vitrina-` (se descontaría del peso).
   const vistos = new Set();
   const pendientes = archivos.filter((a) => /^index-.*\.js$/.test(a));
@@ -163,6 +169,6 @@ test('la Tienda y los trozos de la Vitrina no se bajan al abrir la app: ni index
     vistos.add(a);
     for (const [, hijo] of readFileSync(join(DIST, a), 'utf8').matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) pendientes.push(hijo);
   }
-  const malos = [...vistos].filter((a) => VITRINA.test(a) || TIENDA.test(a));
+  const malos = [...vistos].filter((a) => VITRINA.test(a) || TIENDA.test(a) || CONFETI.test(a));
   assert.deepEqual(malos, [], 'la entrada no importa de entrada la Tienda ni un trozo de la Vitrina');
 });

@@ -375,10 +375,22 @@ export function useGirarRuleta() {
       );
     },
     onSettled: () => {
-      void consultas.invalidateQueries({ queryKey: ['jugador', 'ruleta'] });
-      void consultas.invalidateQueries({ queryKey: ['jugador', 'coleccion'] });
-      void consultas.invalidateQueries({ queryKey: ['jugador', 'puntos'] });
+      // v2 (0081): el premio puede ser un sobre, un buff o un protector, además de puntos o un ítem.
+      for (const queryKey of [['jugador', 'ruleta'], ['jugador', 'coleccion'], ['jugador', 'puntos'], ['jugador', 'tienda'], ['jugador', 'sobres']]) {
+        void consultas.invalidateQueries({ queryKey });
+      }
     },
+  });
+}
+
+/**
+ * Sólo la cuenta de prueba (0081): gira con el gajo `forzar` (null, al azar) sin guardar nada. No toca ninguna consulta:
+ * no cambió nada en la base.
+ */
+export function useGirarRuletaDePrueba() {
+  const cargar = useCargarRepositorio();
+  return useMutation({
+    mutationFn: async (forzar: number | null) => (await cargar()).girarRuletaDePrueba(forzar),
   });
 }
 

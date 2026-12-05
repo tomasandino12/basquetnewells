@@ -681,10 +681,19 @@ export interface Compra {
   dePrueba: boolean;
 }
 
-/** Un premio de la ruleta: `id` es null en un gajo de puntos. */
-export type PremioDeLaRuleta = { tipo: 'puntos'; id: null } | { tipo: 'sticker' | 'fondo'; id: string };
+/**
+ * Un premio de la ruleta (v2, 0081). Puntos: el monto en `id` ('10', '15'); null en los giros viejos de 0077 (+5).
+ * El gajo de protector (con 2 guardados) y el de la rotación (sin nada que darle) guardan `puntos` '10'. El gajo de la
+ * rotación da un ítem del catálogo; los giros viejos dieron sticker o fondo.
+ */
+export type PremioDeLaRuleta =
+  | { tipo: 'puntos'; id: string | null }
+  | { tipo: 'buff'; id: 'suerte_epica_x2' | 'puntos_x2' }
+  | { tipo: 'sobre'; id: CalidadDeSobre }
+  | { tipo: 'protector'; id: null }
+  | { tipo: TipoDeColeccionable; id: string };
 
-/** Lo que salió: el índice del gajo (en `GAJOS_DE_LA_RULETA`) y su premio. */
+/** Lo que salió: el índice del gajo (en `GAJOS_V2`; los giros viejos, en `GAJOS_DE_LA_RULETA`) y su premio. */
 export interface ResultadoDeRuleta {
   gajo: number;
   premio: PremioDeLaRuleta;

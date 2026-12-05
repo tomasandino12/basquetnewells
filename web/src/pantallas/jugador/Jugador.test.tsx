@@ -341,12 +341,36 @@ describe('Inicio del jugador', () => {
       ruta: '/jugador/inicio',
     });
     const ruleta = await screen.findByRole('region', { name: 'Ruleta de la semana' });
-    expect(await within(ruleta).findByText('1 de 3 entrenamientos')).toBeTruthy();
-    expect(within(ruleta).getByRole('button', { name: 'Te faltan 2 entrenamientos' })).toBeTruthy();
+    expect(await within(ruleta).findByText('1 / 3')).toBeTruthy();
+    expect(within(ruleta).getByText(/Te faltan 2 entrenamientos/)).toBeTruthy();
+    expect(within(ruleta).queryByRole('button', { name: 'Girar' })).toBeNull();
     cleanup();
     renderConDatos(rutas, { repo: jugador(), ruta: '/jugador/carrera' });
     await screen.findByRole('heading', { name: 'Tu Carrera' });
     expect(screen.queryByRole('region', { name: 'Ruleta de la semana' })).toBeNull();
+  });
+
+  it('Inicio: si la ruleta dio un sobre, se abre ahí mismo en una hoja', async () => {
+    const abrirSobre = vi.fn(async () => ({
+      id: 's-r',
+      calidad: 'plata' as const,
+      conSuerte: false,
+      yaAbierto: false,
+      dePrueba: false,
+      premios: [{ tipo: 'sticker' as const, id: 'volcada', variante: 'normal' as const, rareza: 'raro' as const, repetido: false, puntos: 0 }],
+    }));
+    renderConDatos(rutas, {
+      repo: jugador({
+        estadoDeRuleta: async () => ({ disponible: false, entrenamientos: 3, meta: 3, lunes: '2026-11-30', resultado: { gajo: 6, premio: { tipo: 'sobre', id: 'plata' } } }),
+        misSobres: async () => ({ sinAbrir: [{ id: 's-r', calidad: 'plata', origen: 'ruleta', creadoEn: '2026-12-01T12:00:00Z' }], suerte: 0 }),
+        abrirSobre,
+      }),
+      ruta: '/jugador/inicio',
+    });
+    const ruleta = await screen.findByRole('region', { name: 'Ruleta de la semana' });
+    expect(await within(ruleta).findByText('Sobre Plata: abrilo')).toBeTruthy();
+    await userEvent.click(await within(ruleta).findByRole('button', { name: 'Abrir sobre' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   describe('asistencia', () => {

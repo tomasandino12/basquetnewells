@@ -1,13 +1,14 @@
 import { useEffect, useId, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { ENTRENAMIENTOS_PARA_GIRAR, FONDOS_INICIALES, GAJOS_DE_LA_RULETA, STICKERS_INICIALES } from '@datos/coleccion.js';
-import type { CalidadDeSobre, PremioDeSobre, EscenarioDelJugador, EstadoDeRuleta, HitoDeCarta, MiColeccion, PremioDeLaRuleta, ReconocimientoPropio } from '../../datos/repositorio';
+import { ENTRENAMIENTOS_PARA_GIRAR, FONDOS_INICIALES, STICKERS_INICIALES } from '@datos/coleccion.js';
+import type { CalidadDeSobre, PremioDeSobre, EscenarioDelJugador, EstadoDeRuleta, HitoDeCarta, MiColeccion, ReconocimientoPropio } from '../../datos/repositorio';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { FONDOS, STICKERS, fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
-import { RuletaSemanal, nombreDePremio } from '../../vitrina/RuletaSemanal';
+import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
+import { GAJOS, etiquetaDeGajo, premioDelGajo as premioDeEjemplo } from '../../vitrina/ruleta';
 import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { SobreConPremios } from '../../vitrina/SobreConPremios';
 import { Hoja } from '../../components/ui/sheet';
@@ -135,7 +136,7 @@ export function SandboxDeVitrina() {
   const [entrenamientos, setEntrenamientos] = useState(ENTRENAMIENTOS_PARA_GIRAR);
   const [yaGirada, setYaGirada] = useState(false);
   const [vueltaDeRuleta, setVueltaDeRuleta] = useState(0);
-  const premioDelGajo = GAJOS_DE_LA_RULETA[gajo] as PremioDeLaRuleta;
+  const premioDelGajo = premioDeEjemplo(GAJOS[gajo]!);
   const estadoDeRuleta: EstadoDeRuleta = {
     disponible: !yaGirada && entrenamientos >= ENTRENAMIENTOS_PARA_GIRAR,
     entrenamientos,
@@ -310,8 +311,8 @@ export function SandboxDeVitrina() {
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-gajo`} className="text-sm font-semibold">Girar → gajo que devuelve la base</label>
               <select id={`${id}-gajo`} className={CAMPO} value={gajo} onChange={(e) => setGajo(Number.parseInt(e.target.value, 10))}>
-                {GAJOS_DE_LA_RULETA.map((g, i) => (
-                  <option key={i} value={i}>{`${i} · ${nombreDePremio(g as PremioDeLaRuleta)}`}</option>
+                {GAJOS.map((g, i) => (
+                  <option key={i} value={i}>{`${i} · ${etiquetaDeGajo(g)}`}</option>
                 ))}
               </select>
             </div>
