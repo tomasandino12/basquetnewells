@@ -1,4 +1,4 @@
-import { CalendarCheck, Home, Library, PlaySquare, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Home, Library, PlaySquare, Store, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { claseBoton } from '../../components/ui/button';
@@ -32,6 +32,7 @@ export const DESTINOS_DEL_JUGADOR: Destino[] = [
   { a: '/jugador/inicio', nombre: 'Inicio', icono: Home },
   { a: '/jugador/fisico', nombre: 'Físico', icono: CalendarCheck },
   { a: '/jugador/carrera', nombre: 'Tu Carrera', icono: Trophy, tambien: ['/jugador/progreso'] },
+  { a: '/jugador/tienda', nombre: 'Tienda', icono: Store },
   { a: '/jugador/jugadas', nombre: 'Jugadas', icono: PlaySquare },
   { a: '/jugador/recursos', nombre: 'Recursos', icono: Library },
 ];

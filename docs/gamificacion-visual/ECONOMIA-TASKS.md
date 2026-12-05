@@ -83,6 +83,11 @@ con el ícono `Sparkles` de lucide en vez de `✨` (`sinEmojis.test.ts`). En el 
   íconos). Header de billetera y buffs, rotación con contador, utilidades, sobres con `?` de probabilidades, botón
   admin visible sólo con `dePrueba`. Reemplaza `TiendaDelVestuario`.
 
+Notas de E8: la Tienda es lazy (chunk propio, ~9 kB gzip). Con 6 destinos la barra entra en 375 px sin achicar nada
+(62,5 px por pestaña; «Tu Carrera», la más ancha, mide 53 px). La tabla de probabilidades muestra también la columna
+con Suerte Épica x2 (`probabilidadesConSuerte`), resaltada si el buff está activo. El laboratorio del jugador
+(`/laboratorio/jugador/tienda`, `?prueba=1` para el modo prueba) trae una economía inventada que vive en memoria.
+
 ## E9 — Ruleta en Inicio
 - `RuletaDeLaSemana.tsx`: card `X / 3` que se despliega; premios como chips con ícono. Admin: siempre disponible.
 

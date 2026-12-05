@@ -161,6 +161,8 @@ function pantallasDelJugador(base: string): RouteObject[] {
     // «vitrina» fue el nombre de esta dirección: quien la tenga guardada (favorito, ícono en el celular) sigue entrando.
     { path: `${base}/vitrina`, element: <Navigate to={`${base}/carrera`} replace /> },
     { path: `${base}/carrera`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorVitrina')).JugadorVitrina }) },
+    // La Tienda semanal (economía de la Vitrina): trae el sobre animado y sus premios, así que se baja sólo al entrar.
+    { path: `${base}/tienda`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorTienda')).JugadorTienda }) },
     { path: `${base}/recursos`, element: <JugadorRecursos /> },
     // Créditos y licencias: se entra desde el pie de Recursos, casi nadie la abre, así que se baja sólo al entrar.
     { path: `${base}/creditos`, lazy: async () => ({ Component: (await import('./pantallas/jugador/JugadorCreditos')).JugadorCreditos }) },
@@ -239,7 +241,7 @@ export const rutas: RouteObject[] = [
     },
     { path: '*', element: <Navigate to="/" replace /> },
   ] },
-  // La vista del jugador tiene su propio marco (barra de abajo con sus cinco destinos) y no pasa por RequiereSesion:
+  // La vista del jugador tiene su propio marco (barra de abajo con sus seis destinos) y no pasa por RequiereSesion:
   // quien entra es un jugador, sin club ni categoría activa. El marco mismo pide la ficha y la sesión.
   // El portal de familias, igual: su propio marco, sin menú. Una familia sólo ve a sus hijos.
   { element: <MarcoFamilia />, children: [{ path: '/familia', element: <FamiliaChicos /> }] },

@@ -1,8 +1,13 @@
 import { costoDePunto } from '@datos/carta.js';
+import { PRECIO_DE_SOBRE } from '@datos/economia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { repositorioInventado } from '../../../datos/repositorioInventado';
 import type {
+  AperturaDeSobre,
   CalidadDeCarta,
+  CalidadDeSobre,
+  EstadoDeTienda,
+  SobreSinAbrir,
   CartaDelJugador,
   DatosDePizarra,
   JugadaDelJugador,
@@ -117,10 +122,88 @@ const MOVIMIENTOS: MovimientoDePuntos[] = [
 /** La asistencia: mayoría de presentes, alguna falta y un día sin tomar. */
 const ASISTENCIA = Array.from({ length: 14 }, (_, i) => ({ fecha: diaRelativo(-2 * (i + 1)), vino: i === 3 || i === 8 ? false : i === 11 ? null : true }));
 
+// El próximo lunes 00:00 de Argentina (03:00 UTC), para que el contador de la Tienda siempre cuente algo.
+function proximoLunes(): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));
+  d.setUTCHours(3, 0, 0, 0);
+  return d.toISOString();
+}
+
+/**
+ * La economía del laboratorio: una Tienda con saldo, buffs y un sobre por abrir que se mueve en memoria (comprar
+ * descuenta, abrir saca el sobre) mientras dure la pestaña. Con `dePrueba` se ve como la cuenta de prueba.
+ */
+function economiaDelLaboratorio(dePrueba: boolean): Partial<Repositorio> {
+  const estado: EstadoDeTienda = {
+    saldo: 180,
+    protectores: 1,
+    maxProtectores: 2,
+    buffs: [
+      { tipo: 'suerte_epica_x2', hasta: null, sobresRestantes: 2 },
+      { tipo: 'puntos_x2', hasta: new Date(Date.now() + 4 * 86_400_000).toISOString(), sobresRestantes: null },
+    ],
+    sobresSinAbrir: 1,
+    rotacion: [
+      { tipo: 'fondo', id: 'estadio', variante: 'normal', rareza: 'raro', precio: 50, loTenes: false },
+      { tipo: 'titulo', id: 'clutch', variante: 'normal', rareza: 'epico', precio: 80, loTenes: true },
+      { tipo: 'sticker', id: 'volcada', variante: 'normal', rareza: 'raro', precio: 50, loTenes: false },
+      { tipo: 'sticker', id: 'corona', variante: 'holo', rareza: 'legendario', precio: 120, loTenes: false },
+    ],
+    sobres: (Object.entries(PRECIO_DE_SOBRE) as [CalidadDeSobre, number][]).map(([calidad, precio]) => ({ calidad, precio })),
+    protector: { precio: 60, max: 2 },
+    lunes: diaRelativo(-((new Date().getDay() + 6) % 7)),
+    cierraEn: proximoLunes(),
+    dePrueba,
+  };
+  let sinAbrir: SobreSinAbrir[] = [{ id: 'lab-sobre-1', calidad: 'plata', origen: 'ruleta', creadoEn: new Date().toISOString() }];
+  let proximo = 2;
+  const premios = (calidad: CalidadDeSobre, id: string | null, conSuerte: boolean): AperturaDeSobre => ({
+    id,
+    calidad,
+    conSuerte,
+    yaAbierto: false,
+    dePrueba,
+    premios: [
+      { tipo: 'sticker', id: 'volcada', variante: 'normal', rareza: 'raro', repetido: false, puntos: 0 },
+      { tipo: 'titulo', id: 'clutch', variante: 'normal', rareza: 'epico', repetido: false, puntos: 0 },
+      { tipo: 'sticker', id: 'corona', variante: 'holo', rareza: 'legendario', repetido: true, puntos: 40 },
+    ],
+  });
+  return {
+    estadoDeTienda: async () => ({ ...estado, sobresSinAbrir: sinAbrir.length }),
+    misSobres: async () => ({ sinAbrir, suerte: 2 }),
+    comprar: async (articulo) => {
+      const precio =
+        articulo.tipo === 'sobre' ? PRECIO_DE_SOBRE[articulo.id] : articulo.tipo === 'protector' ? estado.protector.precio : (estado.rotacion.find((i) => i.id === articulo.id)?.precio ?? 0);
+      if (!dePrueba && estado.saldo < precio) throw new Error('SALDO_INSUFICIENTE');
+      if (articulo.tipo === 'protector' && estado.protectores >= estado.protector.max) throw new Error('TOPE_DE_PROTECTORES');
+      let sobre: string | null = null;
+      if (!dePrueba) {
+        estado.saldo -= precio;
+        if (articulo.tipo === 'protector') estado.protectores += 1;
+        else if (articulo.tipo === 'sobre') {
+          sobre = `lab-sobre-${proximo++}`;
+          sinAbrir = [...sinAbrir, { id: sobre, calidad: articulo.id, origen: 'tienda', creadoEn: new Date().toISOString() }];
+        } else estado.rotacion = estado.rotacion.map((i) => (i.id === articulo.id ? { ...i, loTenes: true } : i));
+      }
+      return { tipo: articulo.tipo, id: articulo.id ?? null, variante: 'normal', precio: dePrueba ? 0 : precio, sobre, saldo: estado.saldo, dePrueba };
+    },
+    abrirSobre: async (sobreId) => {
+      const s = sinAbrir.find((x) => x.id === sobreId);
+      if (!s) throw new Error('NO_EXISTE');
+      sinAbrir = sinAbrir.filter((x) => x.id !== sobreId);
+      return premios(s.calidad, s.id, true);
+    },
+    abrirSobreDePrueba: async (calidad, conSuerte = false) => (dePrueba ? premios(calidad, null, conSuerte) : null),
+  };
+}
+
 /** Un repositorio sin red: lo de siempre (`repositorioInventado`) más lo que muestra el portal del jugador. */
-export function repositorioDelLaboratorio(tier: TierDelLaboratorio, nivel: NivelDelLaboratorio): Repositorio {
+export function repositorioDelLaboratorio(tier: TierDelLaboratorio, nivel: NivelDelLaboratorio, dePrueba = false): Repositorio {
   const carta = cartaDelLaboratorio(tier, nivel);
   return repositorioInventado({
+    ...economiaDelLaboratorio(dePrueba),
     obtenerMiFicha: async () => ({
       jugadorId: 'lab-j-1',
       clubId: 'lab-c',

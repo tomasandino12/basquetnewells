@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCargarRepositorio } from './contexto';
-import type { EscenarioDelJugador, EstadoDeRuleta, EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
+import type { ArticuloAComprar, CalidadDeSobre, EscenarioDelJugador, EstadoDeRuleta, EvaluacionAGuardar, PayloadDePrevia } from './repositorio';
 
 // Vista del jugador: una consulta por dato. La base entrega sólo lo suyo (mi_ficha, mi_plan, mi_progreso…),
 // así que las claves empiezan con «jugador» y se sueltan junto con el resto al salir de la cuenta.
@@ -379,5 +379,62 @@ export function useGirarRuleta() {
       void consultas.invalidateQueries({ queryKey: ['jugador', 'coleccion'] });
       void consultas.invalidateQueries({ queryKey: ['jugador', 'puntos'] });
     },
+  });
+}
+
+// La economía de la Vitrina (0080/0081): Tienda, compras y sobres. Todo lo decide la base (precios, saldo, sorteo);
+// estas consultas sólo traen y mandan. Comprar o abrir cambia saldo, sobres y colección: se refresca todo eso junto.
+const LO_QUE_CAMBIA_LA_ECONOMIA = [['jugador', 'tienda'], ['jugador', 'sobres'], ['jugador', 'puntos'], ['jugador', 'coleccion']] as const;
+
+function useRefrescarEconomia() {
+  const consultas = useQueryClient();
+  return () => {
+    for (const queryKey of LO_QUE_CAMBIA_LA_ECONOMIA) void consultas.invalidateQueries({ queryKey: [...queryKey] });
+  };
+}
+
+/** La Tienda de esta semana (`tienda_estado`). Con staleTime 0: el saldo cambia en el entrenamiento, no acá. */
+export function useEstadoDeTienda() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'tienda'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).estadoDeTienda(),
+  });
+}
+
+/** Los sobres por abrir (de hitos, ruleta o comprados) y la Suerte Épica que le queda. */
+export function useMisSobres() {
+  const cargar = useCargarRepositorio();
+  return useQuery({
+    queryKey: ['jugador', 'sobres'],
+    staleTime: 0,
+    queryFn: async () => (await cargar()).misSobres(),
+  });
+}
+
+/** Compra con puntos. Los errores llegan con su código en `message` (ERRORES_DE_ECONOMIA). */
+export function useComprar() {
+  const cargar = useCargarRepositorio();
+  const refrescar = useRefrescarEconomia();
+  return useMutation({
+    mutationFn: async (articulo: ArticuloAComprar) => (await cargar()).comprar(articulo),
+    onSettled: refrescar,
+  });
+}
+
+/**
+ * Abre un sobre: uno suyo por id o, sólo la cuenta de prueba, uno de cualquier calidad sin guardar. Se usa con
+ * `mutateAsync` desde `SobreConPremios`, que espera los premios para darlos vuelta. Lo refresca al terminar.
+ */
+export function useAbrirSobre() {
+  const cargar = useCargarRepositorio();
+  const refrescar = useRefrescarEconomia();
+  return useMutation({
+    mutationFn: async (pedido: { sobreId: string } | { calidad: CalidadDeSobre; conSuerte: boolean }) => {
+      const repo = await cargar();
+      return 'sobreId' in pedido ? repo.abrirSobre(pedido.sobreId) : repo.abrirSobreDePrueba(pedido.calidad, pedido.conSuerte);
+    },
+    onSettled: refrescar,
   });
 }

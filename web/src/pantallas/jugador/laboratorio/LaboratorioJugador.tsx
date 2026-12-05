@@ -15,14 +15,16 @@ const CAMPO = 'min-h-8 rounded-[0.375rem] border border-linea bg-sup px-1.5 text
 export function LaboratorioJugador() {
   const [params, setParams] = useSearchParams();
   const { tier, nivel } = escalonDeLaDireccion(params.get('tier'), params.get('nivel'));
-  const repo = useMemo(() => repositorioDelLaboratorio(tier, nivel), [tier, nivel]);
-  const consultas = useMemo(() => crearConsultas({ retardoMs: 0 }), [tier, nivel]);
+  // `?prueba=1`: se ve como la cuenta de prueba (el modo prueba de la Tienda).
+  const dePrueba = params.get('prueba') === '1';
+  const repo = useMemo(() => repositorioDelLaboratorio(tier, nivel, dePrueba), [tier, nivel, dePrueba]);
+  const consultas = useMemo(() => crearConsultas({ retardoMs: 0 }), [tier, nivel, dePrueba]);
   const cambiar = (nuevo: { tier?: string; nivel?: string }) =>
-    setParams({ tier: nuevo.tier ?? tier, nivel: nuevo.nivel ?? String(nivel) }, { replace: true });
+    setParams({ tier: nuevo.tier ?? tier, nivel: nuevo.nivel ?? String(nivel), ...(dePrueba ? { prueba: '1' } : {}) }, { replace: true });
 
   return (
     <PrefijoJugador.Provider value="/laboratorio/jugador">
-      <Proveedores key={`${tier}-${nivel}`} cargar={async () => repo} consultas={consultas}>
+      <Proveedores key={`${tier}-${nivel}-${dePrueba}`} cargar={async () => repo} consultas={consultas}>
         <Outlet />
       </Proveedores>
       <form
