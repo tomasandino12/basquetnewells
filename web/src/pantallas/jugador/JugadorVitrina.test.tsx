@@ -97,21 +97,21 @@ describe('Vitrina real del jugador', () => {
   });
 
   describe('cuenta de prueba', () => {
-    it('sólo la cuenta de prueba ve los sobres de las cinco calidades, y abrir uno muestra el sobre', async () => {
+    it('sólo la cuenta de prueba ve la subida de las cinco calidades, y elegir una la celebra', async () => {
       renderConDatos(rutas, {
         repo: repo({ estadoDeRuleta: async () => ({ disponible: true, entrenamientos: 0, meta: 3, lunes: '2026-11-30', resultado: null, dePrueba: true }) }),
         ruta: '/jugador/carrera',
       });
-      const panel = await screen.findByRole('region', { name: 'Sobres de prueba' });
+      const panel = await screen.findByRole('region', { name: 'Celebraciones de prueba' });
       expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce', 'Plata', 'Oro', 'Rojinegro', 'Leyenda']);
       fireEvent.click(within(panel).getByRole('button', { name: 'Leyenda' }));
-      expect(await screen.findByRole('dialog')).toBeTruthy();
+      expect(within(await screen.findByRole('dialog', { name: 'Subiste de escalón' })).getByText('Leyenda')).toBeTruthy();
     });
 
-    it('una cuenta normal no ve los sobres de prueba', async () => {
+    it('una cuenta normal no ve las celebraciones de prueba', async () => {
       renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
       await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
-      expect(screen.queryByRole('region', { name: 'Sobres de prueba' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Celebraciones de prueba' })).toBeNull();
     });
   });
 
@@ -360,16 +360,84 @@ describe('carta que progresa', () => {
     abrirCon(
       cartaInventada({ lunes: '2026-11-23', stats: { CON: 60, TEC: 60, TIR: 59, TAC: 58, FIS: 58, ACT: 58 }, ovr: 59, calidad: 'plata', division: 2 }),
     );
-    // Cruzó un corte: primero sale el sobre. Con movimiento reducido, sólo «Abrir» y el revelado directo.
-    const sobre = await screen.findByRole('dialog', { name: 'Subiste de escalón' });
-    fireEvent.click(within(sobre).getByRole('button', { name: 'Abrir' }));
-    expect(within(sobre).getByRole('status').textContent).toContain('Pasaste a Plata II');
-    fireEvent.click(within(sobre).getByRole('button', { name: 'Listo' }));
+    // Cruzó un corte: primero sale la celebración. Con movimiento reducido, el OVR nuevo de entrada.
+    const celebracion = await screen.findByRole('dialog', { name: 'Subiste de escalón' });
+    expect(within(celebracion).getByRole('status').textContent).toContain('Tu carta ya es Plata II, con OVR 59');
+    fireEvent.click(within(celebracion).getByRole('button', { name: 'Seguir' }));
     const carta = await cartaDeLaPantalla();
     expect(screen.getByText('Pasaste a Plata II')).toBeTruthy();
     expect(screen.getByText('Constancia +2, Técnica +2, Tiro +1')).toBeTruthy();
     expect(carta.getAttribute('data-rareza')).toBe('plata');
     expect(carta.getAttribute('data-division')).toBe('2');
+  });
+
+  it('subir de calidad celebra sin sobre', async () => {
+    // Con movimiento reducido el OVR nuevo sale de entrada y no hay confetti (jsdom no dibuja canvas).
+    ajustes.reducido = true;
+    recordarVista(todas(53));
+    abrirCon(cartaInventada({ lunes: '2026-11-23', stats: todas(56), ovr: 56, calidad: 'plata', division: 1 }));
+    const celebracion = await screen.findByRole('dialog', { name: 'Subiste de escalón' });
+    // El escalón nuevo y el OVR que cuenta hasta el nuevo; nada de sobre que rasgar ni imagen de sobre.
+    expect(within(celebracion).getByText('Plata I')).toBeTruthy();
+    expect(within(celebracion).getByText('+3')).toBeTruthy();
+    expect(within(celebracion).getByRole('status').textContent).toContain('OVR 56');
+    expect(within(celebracion).queryByRole('button', { name: 'Abrir' })).toBeNull();
+    expect(celebracion.querySelector('img, .vt-sobre')).toBeNull();
+    expect(within(celebracion).getByRole('button', { name: 'Seguir' })).toBeTruthy();
+  });
+
+  it('ofrece abrir el sobre de hito', async () => {
+    const abrirSobre = vi.fn(async () => ({
+      id: 's-hito',
+      calidad: 'plata' as const,
+      conSuerte: false,
+      yaAbierto: false,
+      premios: [{ tipo: 'sticker' as const, id: 'volcada', variante: 'normal' as const, rareza: 'raro' as const, repetido: false, puntos: 0 }],
+    }));
+    renderConDatos(rutas, {
+      repo: repo({
+        misSobres: async () => ({
+          sinAbrir: [
+            { id: 's-ruleta', calidad: 'bronce', origen: 'ruleta', creadoEn: '2026-12-01T12:00:00Z' },
+            { id: 's-hito', calidad: 'plata', origen: 'hito', creadoEn: '2026-12-01T12:00:00Z' },
+          ],
+          suerte: 0,
+        }),
+        abrirSobre,
+      }),
+      ruta: '/jugador/carrera',
+    });
+    // Sólo el de hito se ofrece acá (el de la ruleta espera en la Tienda).
+    const aviso = await screen.findByText('Ganaste un Sobre Plata: abrilo');
+    fireEvent.click(within(aviso.closest('[data-sobre-de-hito]') as HTMLElement).getByRole('button', { name: 'Abrir' }));
+    const hoja = await screen.findByRole('dialog', { name: 'Abrir sobre' });
+    expect(hoja).toBeTruthy();
+    expect(screen.queryByText(/Sobre Bronce: abrilo/)).toBeNull();
+  });
+
+  it('sin sobre de hito no hay aviso', async () => {
+    renderConDatos(rutas, {
+      repo: repo({ misSobres: async () => ({ sinAbrir: [{ id: 's-1', calidad: 'oro', origen: 'tienda', creadoEn: '2026-12-01T12:00:00Z' }], suerte: 0 }) }),
+      ruta: '/jugador/carrera',
+    });
+    await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    expect(document.querySelector('[data-sobre-de-hito]')).toBeNull();
+  });
+
+  it('el título elegido va bajo el nombre en la carta y en el encabezado', async () => {
+    renderConDatos(rutas, {
+      repo: repo({
+        miColeccion: async () => ({
+          stickers: [], fondos: [], fondosCarta: ['fuego'], titulos: ['clutch'], holo: [],
+          escenario: { fondo: null, carta: null, stickers: [], titulo: 'clutch', fondoCarta: 'fuego' },
+        }),
+      }),
+      ruta: '/jugador/carrera',
+    });
+    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    expect(carta.querySelector('[data-cinta="titulo"]')?.textContent).toBe('Clutch');
+    expect(carta.querySelector('[data-imagen-de-fondo]')?.getAttribute('src')).toBe('/public/fondos-carta/fuego.webp');
+    expect(document.querySelector('[data-titulo-del-encabezado]')?.textContent).toBe('Clutch');
   });
 
   it('el sobre sale una sola vez por cruce', async () => {

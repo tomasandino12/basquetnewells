@@ -5,6 +5,7 @@ import { NOMBRE_DE_EDICION } from '@datos/carta.js';
 import escudoDelClub from '../../../public/escudo.png';
 import type { EdicionDeCarta } from '../datos/repositorio';
 import { cn } from '../lib/cn';
+import { assetUrl } from './assets';
 import type { JugadorDeCarta } from './datosDePrueba';
 import {
   ADORNOS_DEL_BISEL,
@@ -99,8 +100,13 @@ type Props = {
   jugador: JugadorDeCarta;
   /** Edición especial de la semana (marco y etiqueta propios). Las stats son las mismas. */
   edicion?: EdicionDeCarta | null;
-  /** El fondo de adentro del escudo. Sin elegir, el de su edición especial o, si no tiene, el de su calidad. */
+  /**
+   * El fondo de adentro del escudo. Sin elegir, el de su edición especial o, si no tiene, el de su calidad. Uno elegido
+   * se dibuja con su webp de public/fondos-carta (lo sube Tomás) y, mientras no esté, con el de `fondos.ts`.
+   */
   fondo?: IdDeFondo;
+  /** El subtítulo elegido (ya en palabras, «Clutch»): va en la cinta debajo del nombre, en lugar del club. */
+  titulo?: string | null;
   /** La foto del jugador (URL). Sin foto, el monograma con sus iniciales. */
   foto?: string | null;
   /** El escudo del club (URL). Por defecto, el del piloto. */
@@ -136,7 +142,7 @@ type Props = {
  * división (Plata II) salen sólo del OVR: no hay un campo aparte que pueda desfasarse. Cuando el OVR cruza a
  * otra división, la carta destella una vez.
  */
-export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, dorso, girada = false, alGirar, className }: Props) {
+export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, foto = null, escudo = escudoDelClub, subiendo = null, msDeSubida = MS_POR_SUBIDA, vivo = false, merito = null, dorso, girada = false, alGirar, className }: Props) {
   // El del sistema y el que fuerza el sandbox (MotionConfig): cualquiera de los dos frena el tilt, el giro y el destello.
   const reducido = useMovimientoReducido();
   const animada = vivo && !reducido;
@@ -204,6 +210,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
             <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
               {arte.formas.map((forma, i) => createElement(forma.tipo, { key: i, ...forma.atributos }))}
             </svg>
+            {fondo && <ImagenDeFondo id={fondo} />}
             <div className="vt-arte-fundido" />
           </div>
 
@@ -266,9 +273,9 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
           <p className="vt-texto absolute truncate text-center font-titulo text-[8.2cqw] leading-none font-bold tracking-[.07em] uppercase" style={{ left: '8%', width: '84%', top: '56%' }}>
             {jugador.nombre}
           </p>
-          {jugador.arquetipo && (
-            <p className="vt-cinta absolute left-1/2 max-w-[84%] -translate-x-1/2 truncate px-[4cqw] py-[1cqw] text-center font-titulo text-[3.6cqw] leading-none font-bold tracking-[.2em] uppercase" style={{ top: '63%' }}>
-              <span className="vt-acento">{jugador.arquetipo}</span>
+          {(titulo || jugador.arquetipo) && (
+            <p data-cinta={titulo ? 'titulo' : 'club'} className="vt-cinta absolute left-1/2 max-w-[84%] -translate-x-1/2 truncate px-[4cqw] py-[1cqw] text-center font-titulo text-[3.6cqw] leading-none font-bold tracking-[.2em] uppercase" style={{ top: '63%' }}>
+              <span className="vt-acento">{titulo || jugador.arquetipo}</span>
             </p>
           )}
 
@@ -386,3 +393,19 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, foto = null, es
   );
 }
 
+/** El webp del fondo de carta elegido, sobre el degradado de `fondos.ts`; si todavía no está subido, se esconde y queda el degradado. */
+function ImagenDeFondo({ id }: { id: IdDeFondo }) {
+  const [fallida, setFallida] = useState<string | null>(null);
+  if (fallida === id) return null;
+  return (
+    <img
+      src={assetUrl('fondo_carta', id)}
+      alt=""
+      data-imagen-de-fondo
+      draggable={false}
+      decoding="async"
+      onError={() => setFallida(id)}
+      className="absolute inset-0 size-full object-cover"
+    />
+  );
+}

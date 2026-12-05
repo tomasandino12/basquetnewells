@@ -30,6 +30,9 @@ type Props = {
   /** El sticker elegido; `holo`, si se eligió esa versión (sólo para pegar alrededor: el dorso va sin variante). */
   alElegir: (id: string, holo?: boolean) => void;
   alQuitarDorso: () => void;
+  /** Dentro de un panel que ya scrollea (el workspace de Personalizar): la grilla crece entera, sin un scroll adentro de otro. */
+  alturaLibre?: boolean;
+  className?: string;
 };
 
 /**
@@ -38,7 +41,7 @@ type Props = {
  * Los que tiene en holo se ven con el foil y los destellos; al tocar uno para pegarlo se elige la versión normal o la
  * holo (tener la holo cuenta como tener el sticker, así que siempre puede las dos).
  */
-export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarDestino, dorso, alElegir, alQuitarDorso }: Props) {
+export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarDestino, dorso, alElegir, alQuitarDorso, alturaLibre = false, className }: Props) {
   const id = useId();
   const [aviso, setAviso] = useState('');
   const [eligiendo, setEligiendo] = useState<Sticker | null>(null);
@@ -70,7 +73,7 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
   };
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="vt-cajon flex flex-col gap-3 rounded-[0.6875rem] border border-linea bg-sup p-3">
+    <section aria-labelledby={`${id}-titulo`} className={cn('vt-cajon flex flex-col gap-3 rounded-[0.6875rem] border border-linea bg-sup p-3', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${id}-titulo`} className="font-titulo text-xl leading-none font-semibold uppercase">Tus stickers</h3>
         <p className="font-mono text-xs text-gris" aria-live="polite">
@@ -103,7 +106,12 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
         </ListaPestanas>
         {pestanas.map((p) => (
           <PanelPestana key={p.id} value={p.id} className="pt-3">
-            <ul className="m-0 grid max-h-[19rem] list-none grid-cols-4 gap-2 scroll-fino overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-5">
+            <ul
+              className={cn(
+                'm-0 grid list-none grid-cols-4 gap-2 p-0.5 sm:grid-cols-5',
+                !alturaLibre && 'scroll-fino max-h-[19rem] overflow-y-auto overscroll-contain',
+              )}
+            >
               {p.lista.map((s) => {
                 const propio = propios.has(s.id);
                 const esHolo = propio && holos.has(s.id);

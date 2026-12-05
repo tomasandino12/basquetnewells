@@ -62,8 +62,8 @@ export function useSubidasDeLaCarta({
   }, [listo, jugadorId, actual]);
 
   const cambios = mirada?.cambios ?? null;
-  // Si cruzó un corte de calidad, el festejo es el sobre (`SobreDeSubida`, que cuenta el OVR): los +1 no se repiten
-  // detrás de él, y al cerrarlo la carta ya está con los valores nuevos.
+  // Si cruzó un corte de calidad, el festejo es la celebración (`CelebracionDeSubida`, que cuenta el OVR): los +1 no
+  // se repiten detrás de ella, y al cerrarla la carta ya está con los valores nuevos.
   const secuencia = !reducido && cambios && !cambios.nuevoEscalon ? cambios.subieron : [];
 
   useEffect(() => {

@@ -1,5 +1,7 @@
 import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_RESERVADOS } from '@datos/coleccion.js';
-import type { RarezaDePremio } from './sobre';
+
+/** La rareza de un sticker o un escenario del catálogo de la Vitrina (la de coleccion.js). */
+export type RarezaDePremio = 'comun' | 'raro' | 'epico';
 
 /** Las pestañas del cajón de stickers. */
 export type CategoriaDeSticker = 'newells' | 'basquet' | 'nba' | 'logros';
@@ -20,8 +22,6 @@ export type Sticker = { id: string; nombre: string; rareza: RarezaDePremio; cate
 
 // `clase` vive en vitrina.css: los degradados son CSS, sin imágenes que bajar.
 export type Fondo = { id: string; nombre: string; rareza: RarezaDePremio; clase: string };
-
-export type Premio = { tipo: 'sticker'; item: Sticker } | { tipo: 'fondo'; item: Fondo };
 
 // Vite les pone hash y los sirve desde /nueva; en las pruebas son rutas. Un id sin imagen rompe al cargar (abajo).
 const IMAGENES = import.meta.glob<string>('../../../public/stickers/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -130,12 +130,6 @@ export const FONDOS: Fondo[] = FONDOS_DE_ESCENARIO.map(({ id, rareza }) => ({ id
 
 // El escenario con el que arranca cualquier carta (la cancha de parquet): elegir otro es de la fase 2b.
 export const FONDO_POR_DEFECTO: Fondo = FONDOS[0];
-
-// Todo lo que puede salir de un sobre.
-export const PREMIOS: (Premio & { rareza: RarezaDePremio })[] = [
-  ...STICKERS.map((item) => ({ tipo: 'sticker' as const, item, rareza: item.rareza })),
-  ...FONDOS.map((item) => ({ tipo: 'fondo' as const, item, rareza: item.rareza })),
-];
 
 export const stickerPorId = (id: string): Sticker | undefined => STICKERS.find((s) => s.id === id);
 export const fondoPorId = (id: string): Fondo | undefined => FONDOS.find((f) => f.id === id);

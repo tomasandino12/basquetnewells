@@ -105,6 +105,15 @@ con Suerte Épica x2 (`probabilidadesConSuerte`), resaltada si el buff está act
 - Modo Personalizar: grid 2 columnas en `lg` (escenario + acciones / panel con pestañas Stickers, Escenario, Fondo de
   carta, Subtítulo); drawer inferior en mobile. Selector de escenarios con miniaturas 16:9. Título bajo el nombre.
   Celebración de subida de OVR sin sobre.
+- Hecho (05/12): `EditorDeEscenario` es el workspace (grid 2 col en `lg`, panel 22rem y 27rem desde `xl`; en el celular
+  el panel es un cajón debajo del escenario con su scroll fino). `SelectoresDeVitrina.tsx`: Escenario, Fondo de carta y
+  Subtítulo salen de `CATALOGO` (todo el catálogo, con candado). `CelebracionDeSubida` reemplaza a `SobreDeSubida`
+  (borrados, con `sobre.ts` y su CSS; `RarezaDePremio` pasó a `catalogo.ts`); el sobre de hito (`origen` 'hito') se
+  ofrece en Tu Carrera con `SobreConPremios`. `useGuardarMiVitrina` reemplaza a `useGuardarMiEscenario`.
+- Fuera de la spec: el título va en la cinta debajo del nombre en lugar del club (el escudo ya está en la carta). Un
+  escenario elegido se dibuja sólo con su webp sobre superficie neutra: el degradado de `vt-fondo-*` ya no se usa en Tu
+  Carrera (sigue en el lienzo del prototipo). Las imágenes que subió Tomás a public/escenarios son `.jpg`: `assetUrl`
+  pide `.webp`, hay que convertirlas. Capturas en docs/prototipos/capturas/e11 (sin versionar). Peso: 489 kB, igual.
 
 ## E12 — Protector aplicado
 - Investigar `carta_asistencia_dias` y `puntos_rachas`; un día cubierto cuenta para la racha y no para los puntos.

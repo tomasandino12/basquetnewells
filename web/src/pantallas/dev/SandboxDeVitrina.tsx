@@ -9,7 +9,7 @@ import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
 import { GAJOS, etiquetaDeGajo, premioDelGajo as premioDeEjemplo } from '../../vitrina/ruleta';
-import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
+import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
 import { SobreConPremios } from '../../vitrina/SobreConPremios';
 import { Hoja } from '../../components/ui/sheet';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
@@ -158,7 +158,7 @@ export function SandboxDeVitrina() {
   const { escalon, ovr } = ESCALONES[indice]!;
   const jugador = { ...JUGADOR_DE_PRUEBA, atributos: atributosDeOvr(ovr) };
   const reflectores = reflectoresDeEscalon(escalon.calidad, escalon.division);
-  // El sobre va del escalón anterior al elegido (A → B): el cruce más chico posible, el que más se va a ver.
+  // La celebración va del escalón anterior al elegido (A → B): el cruce más chico posible, el que más se va a ver.
   const anterior = indice > 0 ? ESCALONES[indice - 1]! : null;
   const carta = (
     <CartaDeJugador
@@ -215,13 +215,7 @@ export function SandboxDeVitrina() {
         </section>
 
         {anterior && (
-          <SobreDeSubida
-            abierto={conSobre}
-            desde={anterior.ovr}
-            hasta={ovr}
-            carta={<CartaDeJugador jugador={jugador} foto={conFoto ? FOTO_DE_PRUEBA : null} />}
-            alCerrar={() => setConSobre(false)}
-          />
+          <CelebracionDeSubida abierta={conSobre} desde={anterior.ovr} hasta={ovr} alCerrar={() => setConSobre(false)} />
         )}
 
         <Hoja abierta={sobreDePremios !== null} alCambiar={(a) => !a && setSobreDePremios(null)} titulo="Abrir sobre" descripcion="Un sobre con 3 premios." etiquetaCerrar="Cerrar el sobre">
@@ -294,7 +288,7 @@ export function SandboxDeVitrina() {
             </button>
             <hr className="border-linea" />
             <button type="button" className={CAMPO} disabled={!anterior} onClick={() => setConSobre(true)}>
-              {anterior ? `Abrir sobre: ${nombreDeEscalon(anterior.escalon)} → ${nombreDeEscalon(escalon)}` : 'Abrir sobre (elegí un escalón más alto)'}
+              {anterior ? `Celebrar subida: ${nombreDeEscalon(anterior.escalon)} → ${nombreDeEscalon(escalon)}` : 'Celebrar subida (elegí un escalón más alto)'}
             </button>
             <hr className="border-linea" />
             <div className="flex flex-col gap-1">

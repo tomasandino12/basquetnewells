@@ -1,13 +1,14 @@
 import { costoDePunto } from '@datos/carta.js';
 import { PRECIO_DE_SOBRE } from '@datos/economia.js';
 import { fechaLocal } from '@datos/escalones.js';
-import { repositorioInventado } from '../../../datos/repositorioInventado';
+import { coleccionInventada, repositorioInventado } from '../../../datos/repositorioInventado';
 import { GAJOS, premioDelGajo } from '../../../vitrina/ruleta';
 import type {
   AperturaDeSobre,
   CalidadDeCarta,
   CalidadDeSobre,
   EstadoDeTienda,
+  MiColeccion,
   SobreSinAbrir,
   CartaDelJugador,
   DatosDePizarra,
@@ -163,7 +164,21 @@ function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio 
     cierraEn: proximoLunes(),
     dePrueba,
   };
-  let sinAbrir: SobreSinAbrir[] = [{ id: 'lab-sobre-1', calidad: 'plata', origen: 'ruleta', creadoEn: new Date().toISOString() }];
+  // Uno de la ruleta y uno de hito (por subir de escalón): ese se ofrece abrir en Tu Carrera.
+  let sinAbrir: SobreSinAbrir[] = [
+    { id: 'lab-sobre-1', calidad: 'plata', origen: 'ruleta', creadoEn: new Date().toISOString() },
+    { id: 'lab-sobre-hito', calidad: 'oro', origen: 'hito', creadoEn: new Date().toISOString() },
+  ];
+  // Su Vitrina: algo de cada cosa para que Personalizar muestre lo que tiene y lo bloqueado. Guardar la cambia en memoria.
+  let coleccion: MiColeccion = {
+    ...coleccionInventada(),
+    stickers: [...coleccionInventada().stickers, 'volcada', 'corona', 'lakers', 'jumpman'],
+    fondos: ['parquet', 'cancha-nocturna', 'estadio', 'tunel'],
+    fondosCarta: ['tactica', 'marmol', 'fuego'],
+    titulos: ['clutch', 'motor', 'capitan'],
+    holo: ['volcada'],
+    escenario: { fondo: 'estadio', carta: null, stickers: [], titulo: 'clutch', fondoCarta: null },
+  };
   let proximo = 2;
   const premios = (calidad: CalidadDeSobre, id: string | null, conSuerte: boolean): AperturaDeSobre => ({
     id,
@@ -208,6 +223,11 @@ function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio 
       if (!dePrueba) return null;
       await espera();
       return { ...giroInventado(forzar ?? Math.floor(Math.random() * GAJOS.length)), dePrueba: true };
+    },
+    miColeccion: async () => coleccion,
+    guardarMiVitrina: async (vitrina) => {
+      coleccion = { ...coleccion, escenario: vitrina };
+      return coleccion;
     },
     estadoDeTienda: async () => ({ ...estado, sobresSinAbrir: sinAbrir.length }),
     misSobres: async () => ({ sinAbrir, suerte: 2 }),

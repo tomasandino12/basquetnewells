@@ -4,10 +4,11 @@ import { Minus, Plus, RotateCcw, RotateCw, X } from 'lucide-react';
 import { Aviso } from '../components/ui/aviso';
 import { Boton } from '../components/ui/button';
 import { mensajeDeGuardado } from '../datos/errores';
-import type { EscenarioDelJugador, MiColeccion, StickerEnEscenario } from '../datos/repositorio';
+import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui/pestanas';
+import type { MiColeccion, StickerEnEscenario, VitrinaDelJugador } from '../datos/repositorio';
 import { cn } from '../lib/cn';
 import { CajonDeStickers, type DestinoDelCajon } from './CajonDeStickers';
-import { FONDOS, fondoPorId, stickerPorId, type Fondo } from './catalogo';
+import { stickerPorId } from './catalogo';
 import { EscenarioDeCarta } from './EscenarioDeCarta';
 import {
   PASO_DE_ESCALA, PASO_DE_GIRO, afueraDelEscenario, agregarSticker, alFrente, escalarSticker, girarSticker, ladoDe,
@@ -15,6 +16,7 @@ import {
 } from './escenarioLibre';
 import { ImagenDeSticker } from './ImagenDeSticker';
 import type { Reflectores } from './reflectores';
+import { SelectorDeEscenario, SelectorDeFondoDeCarta, SelectorDeTitulo } from './SelectoresDeVitrina';
 import { useMovimientoReducido } from './useMovimientoReducido';
 import './vitrina.css';
 
@@ -22,10 +24,13 @@ type Props = {
   /** Lo que tiene (lo calcula la base) y el escenario de ahora, del que arranca el borrador. */
   coleccion: MiColeccion;
   reflectores?: Reflectores;
-  /** La misma carta que se ve fuera de la edición: el escenario se arma alrededor de ella. */
-  carta: ReactNode;
-  /** Guarda el escenario elegido; si la promesa falla, el editor queda abierto y cuenta el error. */
-  alGuardar: (escenario: EscenarioDelJugador) => Promise<unknown>;
+  /**
+   * La misma carta que se ve fuera de la edición: el escenario se arma alrededor de ella. Como función, recibe el
+   * borrador, así el título y el fondo de carta que se van eligiendo se ven en la carta antes de guardar.
+   */
+  carta: ReactNode | ((borrador: VitrinaDelJugador) => ReactNode);
+  /** Guarda todo junto (escenario, stickers, título y fondo de carta); si la promesa falla, queda abierto y cuenta el error. */
+  alGuardar: (vitrina: VitrinaDelJugador) => Promise<unknown>;
   /** Al guardar bien o al cancelar. */
   alTerminar: () => void;
 };
@@ -54,7 +59,12 @@ type Arrastre = { id: string; x: number; y: number; afuera: boolean };
  */
 export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, alTerminar }: Props) {
   const id = useId();
-  const [borrador, setBorrador] = useState<EscenarioDelJugador>(() => ({ ...coleccion.escenario, stickers: normalizarCapas(coleccion.escenario.stickers) }));
+  const [borrador, setBorrador] = useState<VitrinaDelJugador>(() => ({
+    ...coleccion.escenario,
+    titulo: coleccion.escenario.titulo ?? null,
+    fondoCarta: coleccion.escenario.fondoCarta ?? null,
+    stickers: normalizarCapas(coleccion.escenario.stickers),
+  }));
   const [elegido, setElegido] = useState<string | null>(null);
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
   const [destino, setDestino] = useState<DestinoDelCajon>('escenario');
@@ -65,7 +75,6 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
   const gesto = useRef<Gesto | null>(null);
   const reducido = useMovimientoReducido();
 
-  const fondos = FONDOS.filter((f) => coleccion.fondos.includes(f.id));
   const pegados = borrador.stickers;
   const cambiarPegados = (f: (p: StickerEnEscenario[]) => StickerEnEscenario[]) => setBorrador((b) => ({ ...b, stickers: f(b.stickers) }));
   const actual = pegados.find((p) => p.instanceId === elegido) ?? null;
@@ -210,78 +219,119 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
   const nombreElegido = actual ? stickerPorId(actual.stickerId)?.nombre : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <EscenarioDeCarta
-        ref={escenarioRef}
-        reflectores={reflectores}
-        fondo={borrador.fondo ? fondoPorId(borrador.fondo) : null}
-        carta={carta}
-        editando
-        capaDeStickers={capa}
-        aria-describedby={`${id}-ayuda`}
-        // En edición el dedo arrastra stickers, no la página. Tocar el fondo (o la carta, que deja pasar el dedo) suelta el elegido.
-        style={{ touchAction: 'none' }}
-        onPointerDown={(e) => {
-          if (!(e.target as HTMLElement).closest('[data-sticker-pegado], [data-control-de-sticker]')) setElegido(null);
-        }}
-      >
-        {actual && !arrastre && nombreElegido && (
-          <ControlesDeSticker
-            pegado={actual}
-            nombre={nombreElegido}
-            alGirar={(g) => cambiarPegados((l) => girarSticker(l, actual.instanceId, g))}
-            alEscalar={(d) => cambiarPegados((l) => escalarSticker(l, actual.instanceId, d))}
-            alSacar={() => sacar(actual.instanceId)}
-          />
-        )}
-      </EscenarioDeCarta>
+    // El workspace: en `lg`, el escenario con sus acciones a la izquierda y el panel de pestañas a la derecha, cada uno
+    // con su alto (el panel scrollea solo); en el celular, el escenario arriba y el panel como un cajón que sube debajo.
+    <div data-workspace className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,27rem)]">
+      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4">
+        {/* El escenario es cuadrado: en compu se achica para entrar entero en la ventana con las acciones debajo. */}
+        <div className="mx-auto w-full" style={{ maxWidth: 'max(18rem, min(100%, calc(100svh - 13rem)))' }}>
+          <EscenarioDeCarta
+            ref={escenarioRef}
+            reflectores={reflectores}
+            idDeEscenario={borrador.fondo}
+            carta={typeof carta === 'function' ? carta(borrador) : carta}
+            editando
+            capaDeStickers={capa}
+            aria-describedby={`${id}-ayuda`}
+            // En edición el dedo arrastra stickers, no la página. Tocar el fondo (o la carta, que deja pasar el dedo) suelta el elegido.
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => {
+              if (!(e.target as HTMLElement).closest('[data-sticker-pegado], [data-control-de-sticker]')) setElegido(null);
+            }}
+          >
+            {actual && !arrastre && nombreElegido && (
+              <ControlesDeSticker
+                pegado={actual}
+                nombre={nombreElegido}
+                alGirar={(g) => cambiarPegados((l) => girarSticker(l, actual.instanceId, g))}
+                alEscalar={(d) => cambiarPegados((l) => escalarSticker(l, actual.instanceId, d))}
+                alSacar={() => sacar(actual.instanceId)}
+              />
+            )}
+          </EscenarioDeCarta>
+        </div>
 
-      <p id={`${id}-ayuda`} className="text-center text-sm text-gris" aria-live="polite">
-        {pegados.length === 0
-          ? 'Tocá un sticker de tu cajón para pegarlo; después arrastralo a donde quieras alrededor de tu carta.'
-          : 'Arrastrá los stickers a donde quieras: pueden asomar detrás de la carta. Soltalos fuera del escenario para sacarlos.'}
-      </p>
-      <p id={`${id}-teclas`} className="sr-only">Flechas para moverlo, Q y E para girarlo, más y menos para el tamaño, Suprimir para sacarlo.</p>
+        <p id={`${id}-ayuda`} className="text-center text-sm text-gris" aria-live="polite">
+          {pegados.length === 0
+            ? 'Tocá un sticker del panel para pegarlo; después arrastralo a donde quieras alrededor de tu carta.'
+            : 'Arrastrá los stickers a donde quieras: pueden asomar detrás de la carta. Soltalos fuera del escenario para sacarlos.'}
+        </p>
+        <p id={`${id}-teclas`} className="sr-only">Flechas para moverlo, Q y E para girarlo, más y menos para el tamaño, Suprimir para sacarlo.</p>
 
-      {error && <Aviso tono="error" titulo={error} />}
-      {/* Guardar ocupa toda la fila: en el celular, al lado de los otros dos, se partía en dos líneas. */}
-      <div className="grid grid-cols-2 gap-2">
-        <Boton className="col-span-2" disabled={guardando} onClick={() => void guardar()}>
-          {guardando ? 'Guardando…' : 'Guardar diseño'}
-        </Boton>
-        <Boton
-          variante="contorno"
-          disabled={guardando || pegados.length === 0}
-          onClick={() => {
-            cambiarPegados(() => []);
-            setElegido(null);
-          }}
-        >
-          Limpiar todo
-        </Boton>
-        <Boton variante="contorno" disabled={guardando} onClick={alTerminar}>Cancelar</Boton>
+        {error && <Aviso tono="error" titulo={error} />}
+        {/* Guardar ocupa toda la fila: al lado de los otros dos se partía en dos líneas en las columnas angostas. */}
+        <div className="grid grid-cols-2 gap-2">
+          <Boton className="col-span-2" disabled={guardando} onClick={() => void guardar()}>
+            {guardando ? 'Guardando…' : 'Guardar diseño'}
+          </Boton>
+          <Boton
+            variante="contorno"
+            disabled={guardando || pegados.length === 0}
+            onClick={() => {
+              cambiarPegados(() => []);
+              setElegido(null);
+            }}
+          >
+            Limpiar
+          </Boton>
+          <Boton variante="contorno" disabled={guardando} onClick={alTerminar}>Cancelar</Boton>
+        </div>
       </div>
 
-      <CajonDeStickers
-        tiene={coleccion.stickers}
-        holo={coleccion.holo}
-        pegados={pegados.length}
-        destino={destino}
-        alCambiarDestino={setDestino}
-        dorso={borrador.carta}
-        alElegir={elegirDelCajon}
-        alQuitarDorso={() => setBorrador((b) => ({ ...b, carta: null }))}
-      />
-
-      <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold">Fondo</legend>
-        <div className="scroll-fino flex gap-3 overflow-x-auto pb-1">
-          <Miniatura grupo={`${id}-fondo`} nombre="Sin fondo" elegida={borrador.fondo === null} alElegir={() => setBorrador({ ...borrador, fondo: null })} />
-          {fondos.map((f) => (
-            <Miniatura key={f.id} grupo={`${id}-fondo`} nombre={f.nombre} fondo={f} elegida={borrador.fondo === f.id} alElegir={() => setBorrador({ ...borrador, fondo: f.id })} />
-          ))}
-        </div>
-      </fieldset>
+      <section
+        aria-label="Qué personalizar"
+        data-panel-de-personalizar
+        className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-t-[1.125rem] border border-linea bg-sup shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:rounded-[0.875rem]"
+      >
+        {/* El asa del cajón: sólo dice «esto es un panel que sube» en el celular. */}
+        <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-linea lg:hidden" />
+        <Pestanas defaultValue="stickers" className="flex min-h-0 flex-1 flex-col">
+          <ListaPestanas aria-label="Qué personalizar" className="scroll-fino shrink-0 overflow-x-auto px-2">
+            {(
+              [
+                ['stickers', 'Stickers'],
+                ['escenario', 'Escenario'],
+                ['fondo-carta', 'Fondo de carta'],
+                ['subtitulo', 'Subtítulo'],
+              ] as const
+            ).map(([valor, nombre]) => (
+              // Chicas y con corte de línea: las cuatro entran en el panel angosto sin scroll de costado.
+              <Pestana key={valor} value={valor} className="px-1 py-1 text-sm leading-tight tracking-normal">
+                {nombre}
+              </Pestana>
+            ))}
+          </ListaPestanas>
+          <div data-scroll-del-panel className="scroll-fino max-h-[60svh] min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 lg:max-h-none">
+            <PanelPestana value="stickers" className="pt-0">
+              <CajonDeStickers
+                className="border-0 bg-transparent p-0"
+                alturaLibre
+                tiene={coleccion.stickers}
+                holo={coleccion.holo}
+                pegados={pegados.length}
+                destino={destino}
+                alCambiarDestino={setDestino}
+                dorso={borrador.carta}
+                alElegir={elegirDelCajon}
+                alQuitarDorso={() => setBorrador((b) => ({ ...b, carta: null }))}
+              />
+            </PanelPestana>
+            <PanelPestana value="escenario" className="pt-0">
+              <SelectorDeEscenario tiene={coleccion.fondos} elegido={borrador.fondo} alElegir={(fondo) => setBorrador((b) => ({ ...b, fondo }))} />
+            </PanelPestana>
+            <PanelPestana value="fondo-carta" className="pt-0">
+              <SelectorDeFondoDeCarta
+                tiene={coleccion.fondosCarta ?? []}
+                elegido={borrador.fondoCarta ?? null}
+                alElegir={(fondoCarta) => setBorrador((b) => ({ ...b, fondoCarta }))}
+              />
+            </PanelPestana>
+            <PanelPestana value="subtitulo" className="pt-0">
+              <SelectorDeTitulo tiene={coleccion.titulos ?? []} elegido={borrador.titulo ?? null} alElegir={(titulo) => setBorrador((b) => ({ ...b, titulo }))} />
+            </PanelPestana>
+          </div>
+        </Pestanas>
+      </section>
     </div>
   );
 }
@@ -342,23 +392,5 @@ function ControlesDeSticker({ pegado, nombre, alGirar, alEscalar, alSacar }: {
         <X aria-hidden className="size-4" strokeWidth={2.5} />
       </button>
     </>
-  );
-}
-
-/** Una opción de fondo: la miniatura es el mismo degradado del escenario, quieta (sin reflectores ni brillos). */
-function Miniatura({ grupo, nombre, fondo, elegida, alElegir }: { grupo: string; nombre: string; fondo?: Fondo; elegida: boolean; alElegir: () => void }) {
-  return (
-    // `relative`: el input sr-only es absoluto y, sin esto, se escapa del carrusel con scroll y ensancha la página.
-    <label className="relative flex w-20 shrink-0 cursor-pointer flex-col items-center gap-1 text-center text-xs">
-      <input type="radio" name={grupo} checked={elegida} onChange={alElegir} className="peer sr-only" />
-      <span
-        aria-hidden
-        className={cn(
-          'block aspect-square w-full rounded-[0.375rem] border border-linea outline-offset-2 peer-checked:outline-3 peer-checked:outline-tinta peer-focus-visible:outline-2 peer-focus-visible:outline-tinta',
-          fondo ? fondo.clase : 'bg-sup-2',
-        )}
-      />
-      <span className={cn('leading-tight', elegida && 'font-semibold')}>{nombre}</span>
-    </label>
   );
 }

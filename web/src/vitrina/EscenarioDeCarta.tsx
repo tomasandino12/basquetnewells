@@ -1,6 +1,7 @@
-import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
+import { useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import type { StickerEnEscenario } from '../datos/repositorio';
 import { cn } from '../lib/cn';
+import { assetUrl } from './assets';
 import { FONDO_POR_DEFECTO, stickerPorId, type Fondo } from './catalogo';
 import { ladoDe } from './escenarioLibre';
 import { ImagenDeSticker } from './ImagenDeSticker';
@@ -13,6 +14,11 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
    * reflectores, null o sin pasar es «sin fondo»: la carta flota y sólo la alumbran ellos, como antes de poder elegir.
    */
   fondo?: Fondo | null;
+  /**
+   * El escenario elegido (un id del catálogo, tipo `fondo`): se dibuja con su webp de public/escenarios (lo sube Tomás)
+   * y, si todavía no está, sobre una superficie neutra. Con él no se usa `fondo`: nada de escenarios dibujados con CSS.
+   */
+  idDeEscenario?: string | null;
   /** Los haces de luz del escalón (Tu Carrera). Van encima del fondo, si lo hay. */
   reflectores?: Reflectores;
   /** La carta: se ubica con las medidas de `lienzo.ts`, las mismas que usan las zonas protegidas de los stickers. */
@@ -34,21 +40,37 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
  * carta (z-20); y lo que va encima (z-30). Lo comparten la Vitrina del jugador, el editor y el lienzo del laboratorio,
  * así el lugar de la carta no puede desfasarse.
  */
-export function EscenarioDeCarta({ fondo, reflectores, carta, stickers = [], capaDeStickers, editando = false, children, className, style, ref, ...resto }: Props) {
-  const elegido = reflectores ? (fondo ?? null) : (fondo ?? FONDO_POR_DEFECTO);
+export function EscenarioDeCarta({ fondo, idDeEscenario = null, reflectores, carta, stickers = [], capaDeStickers, editando = false, children, className, style, ref, ...resto }: Props) {
+  const elegido = idDeEscenario ? null : reflectores ? (fondo ?? null) : (fondo ?? FONDO_POR_DEFECTO);
+  // Guarda qué imagen falló: si cambia el escenario, se vuelve a intentar sin un efecto que lo resetee.
+  const [fallida, setFallida] = useState<string | null>(null);
+  const conImagen = idDeEscenario !== null && fallida !== idDeEscenario;
   return (
     <div
       ref={ref}
-      data-fondo-de-escenario={elegido?.id}
+      data-fondo-de-escenario={idDeEscenario ?? elegido?.id}
       className={cn(
         'relative isolate w-full overflow-hidden',
         reflectores && 'vt-escenario-luz',
         elegido && cn('rounded-[0.6875rem] border border-linea', elegido.clase),
+        idDeEscenario && !elegido && 'rounded-[0.6875rem] border border-linea bg-sup-2',
         className,
       )}
       style={{ aspectRatio: PROPORCION_DEL_LIENZO, ...style }}
       {...resto}
     >
+      {conImagen && (
+        <img
+          src={assetUrl('escenario', idDeEscenario)}
+          alt=""
+          aria-hidden
+          data-imagen-de-escenario
+          draggable={false}
+          decoding="async"
+          onError={() => setFallida(idDeEscenario)}
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
       {reflectores && <LucesDelEscenario reflectores={reflectores} />}
       <div className="absolute inset-0 z-10 isolate">
         {capaDeStickers ??

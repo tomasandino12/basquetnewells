@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { stickersDeEscenarioValidos } from '@datos/coleccion.js';
 import { EditorDeEscenario } from './EditorDeEscenario';
 import { STICKERS } from './catalogo';
 import { enElCorazon } from './escenarioLibre';
-import type { EscenarioDelJugador, MiColeccion, StickerEnEscenario } from '../datos/repositorio';
+import type { EscenarioDelJugador, MiColeccion, StickerEnEscenario, VitrinaDelJugador } from '../datos/repositorio';
 
 afterEach(() => {
   cleanup();
@@ -20,13 +21,13 @@ const coleccion = (escenario: EscenarioDelJugador = { fondo: null, carta: null, 
 });
 
 const editor = (props: Partial<Parameters<typeof EditorDeEscenario>[0]> = {}) => {
-  const alGuardar = vi.fn<(escenario: EscenarioDelJugador) => Promise<unknown>>(async () => {});
+  const alGuardar = vi.fn<(escenario: VitrinaDelJugador) => Promise<unknown>>(async () => {});
   const alTerminar = vi.fn();
   render(<EditorDeEscenario coleccion={coleccion()} carta={<div />} alGuardar={alGuardar} alTerminar={alTerminar} {...props} />);
   return { alGuardar, alTerminar };
 };
 
-const guardado = async (alGuardar: Mock<(escenario: EscenarioDelJugador) => Promise<unknown>>) => {
+const guardado = async (alGuardar: Mock<(escenario: VitrinaDelJugador) => Promise<unknown>>) => {
   fireEvent.click(screen.getByRole('button', { name: 'Guardar diseño' }));
   await waitFor(() => expect(alGuardar).toHaveBeenCalled());
   return alGuardar.mock.calls[0]![0];
@@ -36,6 +37,9 @@ const guardado = async (alGuardar: Mock<(escenario: EscenarioDelJugador) => Prom
 const medirEscenario = () =>
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000, toJSON: () => ({}) });
 
+/** Cambia de pestaña en el panel de Personalizar (Radix las activa con el puntero, como un usuario). */
+const pestana = (nombre: string) => userEvent.setup().click(screen.getByRole('tab', { name: nombre }));
+
 const arrastrar = (el: HTMLElement, desde: [number, number], hasta: [number, number]) => {
   fireEvent.pointerDown(el, { pointerId: 1, pointerType: 'touch', button: 0, clientX: desde[0], clientY: desde[1] });
   fireEvent.pointerMove(el, { pointerId: 1, pointerType: 'touch', clientX: hasta[0], clientY: hasta[1] });
@@ -43,7 +47,7 @@ const arrastrar = (el: HTMLElement, desde: [number, number], hasta: [number, num
 };
 
 describe('EditorDeEscenario', () => {
-  it('el cajón muestra todo el catálogo: lo suyo para pegar y el resto con candado', () => {
+  it('el cajón muestra todo el catálogo: lo suyo para pegar y el resto con candado', async () => {
     editor();
     expect(screen.getByRole('button', { name: 'Pegar Zapatillas' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pegar Triple' })).toBeTruthy();
@@ -51,12 +55,19 @@ describe('EditorDeEscenario', () => {
     expect(screen.getByRole('button', { name: /^Tablero roto, bloqueado: se gana con un logro/ })).toBeTruthy();
     // El panel de «Todos» trae el catálogo entero (67 desde 0082).
     expect(screen.getAllByRole('button', { name: /^(Pegar |.+, bloqueado)/ })).toHaveLength(STICKERS.length);
-    expect(screen.getAllByRole('radio', { name: /fondo|Parquet/i }).map((r) => r.closest('label')?.textContent)).toEqual(['Sin fondo', 'Parquet clásico']);
+    // Los escenarios, en su pestaña: lo suyo primero y el resto con candado, todos con su miniatura (no un degradado).
+    await pestana('Escenario');
+    const radios = screen.getAllByRole('radio');
+    expect(radios.slice(0, 2).map((r) => r.getAttribute('aria-label'))).toEqual(['Sin escenario', 'Parquet clásico']);
+    expect(screen.getByRole('radio', { name: 'Estadio rojo y negro, bloqueado: sale en sobres' })).toBeTruthy();
+    expect(document.querySelector('img[alt="Parquet clásico"]')?.getAttribute('src')).toBe('/public/escenarios/parquet.webp');
   });
 
   it('tocar uno del cajón lo pega en un lugar libre, apenas girado, y se guarda en coordenadas libres', async () => {
     const { alGuardar, alTerminar } = editor();
-    fireEvent.click(screen.getByLabelText('Parquet clásico'));
+    await pestana('Escenario');
+    fireEvent.click(screen.getByRole('radio', { name: 'Parquet clásico' }));
+    await pestana('Stickers');
     fireEvent.click(screen.getByRole('button', { name: 'Pegar Triple' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pegar Zapatillas' }));
     expect(screen.getAllByRole('button', { name: /, pegado$/ })).toHaveLength(2);
@@ -158,17 +169,63 @@ describe('EditorDeEscenario', () => {
     expect(p).toMatchObject({ xPct: 7, yPct: 55, rotation: -10 });
   });
 
-  it('«Limpiar todo» saca los pegados y deja el fondo y el dorso', async () => {
+  it('«Limpiar» saca los pegados y deja el fondo y el dorso', async () => {
     const { alGuardar } = editor({ coleccion: coleccion({ fondo: 'parquet', carta: 'triple', stickers: [PEGADO] }) });
-    fireEvent.click(screen.getByRole('button', { name: 'Limpiar todo' }));
-    expect(await guardado(alGuardar)).toEqual({ fondo: 'parquet', carta: 'triple', stickers: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar' }));
+    expect(await guardado(alGuardar)).toEqual({ fondo: 'parquet', carta: 'triple', stickers: [], titulo: null, fondoCarta: null });
   });
 
   it('en modo dorso, tocar uno lo pone en el dorso de la carta', async () => {
     const { alGuardar } = editor();
     fireEvent.click(screen.getByRole('radio', { name: 'Dorso de la carta' }));
     fireEvent.click(screen.getByRole('button', { name: 'Poner Zapatillas en el dorso' }));
-    expect(await guardado(alGuardar)).toEqual({ fondo: null, carta: 'zapatillas', stickers: [] });
+    expect(await guardado(alGuardar)).toEqual({ fondo: null, carta: 'zapatillas', stickers: [], titulo: null, fondoCarta: null });
+  });
+
+  it('personalizar usa dos columnas en desktop', () => {
+    editor();
+    // El escenario con sus acciones a la izquierda y el panel a la derecha, sin hueco: la grilla la arma el editor.
+    const workspace = document.querySelector('[data-workspace]')!;
+    expect(workspace.className).toMatch(/xl:grid-cols-\[minmax\(0,1fr\)_minmax\(22rem,27rem\)\]/);
+    expect(workspace.className).toContain('lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]');
+    const panel = screen.getByRole('region', { name: 'Qué personalizar' });
+    expect(workspace.children[1]).toBe(panel);
+    expect(within(within(panel).getByRole('tablist', { name: 'Qué personalizar' })).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Stickers', 'Escenario', 'Fondo de carta', 'Subtítulo']);
+    // El panel scrollea solo, con la barra fina; el cajón de adentro no tiene otro scroll.
+    expect(panel.querySelector('[data-scroll-del-panel]')!.className).toMatch(/scroll-fino/);
+    expect(panel.querySelector('[role="tabpanel"] ul.overflow-y-auto')).toBeNull();
+    // Las acciones van con el escenario: Guardar diseño (la principal, en lima), Limpiar y Cancelar.
+    expect(screen.getByRole('button', { name: 'Guardar diseño' }).className).toMatch(/bg-lima/);
+    expect(workspace.children[0]!.contains(screen.getByRole('button', { name: 'Cancelar' }))).toBe(true);
+  });
+
+  it('guarda título y fondo de carta', async () => {
+    const carta = vi.fn((b: VitrinaDelJugador) => <div data-testid="carta">{`${b.titulo ?? '-'}|${b.fondoCarta ?? '-'}`}</div>);
+    const { alGuardar } = editor({
+      carta,
+      coleccion: { ...coleccion(), fondosCarta: ['tactica', 'fuego'], titulos: ['clutch', 'motor'] },
+    });
+    await pestana('Subtítulo');
+    expect(screen.getByRole('radio', { name: /^Muralla, bloqueado/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Clutch' }));
+    await pestana('Fondo de carta');
+    // Uno bloqueado no se elige: sólo cuenta cómo se consigue.
+    fireEvent.click(screen.getByRole('radio', { name: /^Holograma, bloqueado/ }));
+    expect(screen.getByText(/Holograma: todavía no es tuyo/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Fuego' }));
+    // La carta del editor ya se ve con lo elegido, antes de guardar.
+    expect(screen.getByTestId('carta').textContent).toBe('clutch|fuego');
+    const vitrina = await guardado(alGuardar);
+    expect(vitrina).toMatchObject({ titulo: 'clutch', fondoCarta: 'fuego', fondo: null, stickers: [] });
+  });
+
+  it('Cancelar descarta lo elegido', async () => {
+    const { alGuardar, alTerminar } = editor({ coleccion: { ...coleccion(), titulos: ['clutch'] } });
+    await pestana('Subtítulo');
+    fireEvent.click(screen.getByRole('radio', { name: 'Clutch' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(alTerminar).toHaveBeenCalled();
+    expect(alGuardar).not.toHaveBeenCalled();
   });
 
   it('si falla el guardado, lo cuenta y no se cierra', async () => {

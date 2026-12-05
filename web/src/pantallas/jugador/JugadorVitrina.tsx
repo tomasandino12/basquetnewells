@@ -1,28 +1,33 @@
 import { useState } from 'react';
-import { Award, Flame, HelpCircle, Palette, RefreshCcw } from 'lucide-react';
+import { Award, Flame, Gift, HelpCircle, Palette, RefreshCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
 import { CORTES_DE_CALIDAD, NOMBRE_DE_CALIDAD } from '@datos/calidad.js';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
+import { NOMBRE_DE_TITULO } from '@datos/economia.js';
 import { manoCaliente } from '@datos/merito.js';
 import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
+import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
+import { Hoja } from '../../components/ui/sheet';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useEstadoDeRuleta, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
-import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
+import { claveDeMiFoto, useAbrirSobre, useGuardarMiVitrina, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useEstadoDeRuleta, useMisHitos, useMisPuntos, useMisReconocimientos, useMisSobres } from '../../datos/consultasJugador';
+import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio, SobreSinAbrir, VitrinaDelJugador } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
-import { fondoPorId, stickerPorId } from '../../vitrina/catalogo';
+import { stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
+import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
-import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
+import { FONDOS_DE_CARTA, type IdDeFondo } from '../../vitrina/fondos';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
-import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
+import { NOMBRE_DE_RAREZA, calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
+import { SobreConPremios } from '../../vitrina/SobreConPremios';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
@@ -30,6 +35,12 @@ import { JugadorProgreso } from './JugadorProgreso';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
 const TITULO_DE_BLOQUE = 'font-titulo text-2xl leading-none font-semibold';
+
+/** El subtítulo elegido, en palabras; un id que el catálogo no conoce no se muestra. */
+const nombreDeTitulo = (id: string | null | undefined): string | null => (id ? ((NOMBRE_DE_TITULO as Record<string, string>)[id] ?? null) : null);
+/** El fondo de carta elegido, si `fondos.ts` lo conoce (sin elegir, la carta usa el de su calidad). */
+const fondoDeCarta = (id: string | null | undefined): IdDeFondo | undefined =>
+  id && FONDOS_DE_CARTA.some((f) => f.id === id) ? (id as IdDeFondo) : undefined;
 const BOTON_DE_CARTA =
   'inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-sup px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta';
 
@@ -105,23 +116,28 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   // El escenario es decorado, como el mérito: si la colección no carga, la carta se ve como siempre (sólo reflectores)
   // y no se ofrece personalizar. Un id que el catálogo no conoce no se dibuja.
   const coleccion = useMiColeccion().data ?? null;
-  const guardarEscenario = useGuardarMiEscenario();
+  const guardarVitrina = useGuardarMiVitrina();
   const [personalizando, setPersonalizando] = useState(false);
-  // El sobre sale cuando la carta cruzó un corte de calidad desde la última vez que se vio en este celular. `cambios` se
-  // mira una sola vez y la carta de hoy queda guardada: al volver a entrar ya no hay cruce, así no sale dos veces.
-  const [sobreCerrado, setSobreCerrado] = useState(false);
+  // El festejo sale cuando la carta cruzó un corte de calidad desde la última vez que se vio en este celular. `cambios` se
+  // mira una sola vez y la carta de hoy queda guardada: al volver a entrar ya no hay cruce, así no sale dos veces. Ya no
+  // abre un sobre: el sobre de hito (si la base lo dio) se ofrece aparte, con sus premios (AvisoDeSobreDeHito).
+  const [celebracionCerrada, setCelebracionCerrada] = useState(false);
   const ovrDesde = cambios?.nuevoEscalon ? calcularOvr(cambios.desde) : null;
   const ovrHasta = actual ? calcularOvr(actual.stats) : null;
   // Cuenta de prueba (0079): lo dice la base en el estado de la ruleta (la misma consulta que usa Inicio). Abre un sobre
   // de la calidad que elija, sin que la carta haya subido. Es sólo la animación: no da ni guarda nada.
   const dePrueba = useEstadoDeRuleta().data?.dePrueba === true;
-  const [sobreDePrueba, setSobreDePrueba] = useState<number | null>(null);
+  const [celebracionDePrueba, setCelebracionDePrueba] = useState<number | null>(null);
   const escenario = coleccion?.escenario;
   const porId = (id: string | null | undefined) => (id ? (stickerPorId(id) ?? null) : null);
-  // La misma carta va en el escenario y en el editor: así personalizar no cambia cómo se ve.
-  const cartaDeJugador = (datos: MiCarta, atributos: Atributos) => (
+  const titulo = nombreDeTitulo(escenario?.titulo);
+  // La misma carta va en el escenario y en el editor: así personalizar no cambia cómo se ve. En el editor, el título y
+  // el fondo de carta son los del borrador, para ver lo elegido antes de guardar.
+  const cartaDeJugador = (datos: MiCarta, atributos: Atributos, vitrina: Pick<VitrinaDelJugador, 'titulo' | 'fondoCarta'> | undefined = escenario) => (
     <CartaDeJugador
       jugador={{ ...jugadorDeCarta, atributos }}
+      titulo={nombreDeTitulo(vitrina?.titulo)}
+      fondo={fondoDeCarta(vitrina?.fondoCarta)}
       foto={fotoUrl}
       edicion={datos.actual.edicion}
       subiendo={subiendo}
@@ -153,31 +169,26 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   return (
     <>
       <header className="flex min-w-0 items-start justify-between gap-3">
-        <h1 className="font-titulo text-4xl leading-none font-semibold">Tu Carrera</h1>
+        <div className="min-w-0">
+          <h1 className="font-titulo text-4xl leading-none font-semibold">Tu Carrera</h1>
+          {titulo && (
+            <p data-titulo-del-encabezado className="mt-1 truncate font-titulo text-lg leading-none font-semibold tracking-[.12em] text-club-texto uppercase">
+              {titulo}
+            </p>
+          )}
+        </div>
         <InsigniasDelHeader />
       </header>
 
-      {/* «Mis gráficos» es una pestaña de acá, no un enlace al final: es lo primero que un jugador busca para ver cómo viene. */}
-      {ovrDesde !== null && ovrHasta !== null && actual && (
-        <SobreDeSubida
-          abierto={!sobreCerrado}
-          desde={ovrDesde}
-          hasta={ovrHasta}
-          carta={<CartaDeJugador jugador={{ ...jugadorDeCarta, atributos: actual.stats }} foto={fotoUrl} edicion={actual.edicion} />}
-          alCerrar={() => setSobreCerrado(true)}
-        />
+      {ovrDesde !== null && ovrHasta !== null && (
+        <CelebracionDeSubida abierta={!celebracionCerrada} desde={ovrDesde} hasta={ovrHasta} alCerrar={() => setCelebracionCerrada(true)} />
       )}
-      {sobreDePrueba !== null && actual && (
-        <SobreDeSubida
-          key={sobreDePrueba}
-          abierto
-          desde={sobreDePrueba - 1}
-          hasta={sobreDePrueba}
-          carta={<CartaDeJugador jugador={{ ...jugadorDeCarta, atributos: actual.stats }} foto={fotoUrl} edicion={actual.edicion} />}
-          alCerrar={() => setSobreDePrueba(null)}
-        />
+      {celebracionDePrueba !== null && (
+        <CelebracionDeSubida key={celebracionDePrueba} abierta desde={celebracionDePrueba - 1} hasta={celebracionDePrueba} alCerrar={() => setCelebracionDePrueba(null)} />
       )}
+      <AvisoDeSobreDeHito />
 
+      {/* «Mis gráficos» es una pestaña de acá, no un enlace al final: es lo primero que un jugador busca para ver cómo viene. */}
       <Pestanas defaultValue={inicial} className="mt-4">
         <ListaPestanas aria-label="Secciones de Tu Carrera">
           <Pestana value="carta">Mi carta</Pestana>
@@ -185,27 +196,28 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
         </ListaPestanas>
 
         <PanelPestana value="carta" className="flex min-w-0 flex-col gap-6">
-          {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. */}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+          {/* Mobile: la carta y debajo las stats. Desde `lg`, la grilla de stats va al costado de la carta. Personalizando,
+              el editor es un workspace a todo el ancho (sus dos columnas las arma él) y las stats se esconden. */}
+          <div className={cn('grid gap-6', !personalizando && 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start')}>
             <section aria-label="Tu carta" className="flex min-w-0 flex-col gap-3">
               <Consulta consulta={consultaCarta} errorGenerico="No se pudo cargar tu carta" filas={4}>
                 {(datos: MiCarta | null) =>
                   datos === null || mostradas === null ? null : (
                     <>
                       {cambios && <AvisoDeCartaNueva cambios={cambios} />}
-                      <div className="mx-auto w-full max-w-md">
+                      <div className={cn('mx-auto w-full', !(coleccion && personalizando) && 'max-w-md')}>
                         {coleccion && personalizando ? (
                           <EditorDeEscenario
                             coleccion={coleccion}
                             reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
-                            carta={cartaDeJugador(datos, mostradas)}
-                            alGuardar={(elegido) => guardarEscenario.mutateAsync(elegido)}
+                            carta={(borrador) => cartaDeJugador(datos, mostradas, borrador)}
+                            alGuardar={(elegido) => guardarVitrina.mutateAsync(elegido)}
                             alTerminar={() => setPersonalizando(false)}
                           />
                         ) : (
                           <EscenarioDeCarta
                             reflectores={reflectoresDeOvr(calcularOvr(mostradas))}
-                            fondo={escenario?.fondo ? fondoPorId(escenario.fondo) : null}
+                            idDeEscenario={escenario?.fondo ?? null}
                             stickers={escenario?.stickers ?? []}
                             carta={cartaDeJugador(datos, mostradas)}
                           />
@@ -233,14 +245,14 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                           )}
                         </div>
                       )}
-                      <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
-                      {dePrueba && <SobresDePrueba alAbrir={setSobreDePrueba} />}
+                      {!personalizando && <AvanceDeCalidad ovr={calcularOvr(mostradas)} />}
+                      {dePrueba && !personalizando && <CelebracionesDePrueba alAbrir={setCelebracionDePrueba} />}
                     </>
                   )
                 }
               </Consulta>
             </section>
-            <ComoSube carta={actual} mostradas={mostradas} />
+            {!personalizando && <ComoSube carta={actual} mostradas={mostradas} />}
           </div>
 
           <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
@@ -312,16 +324,16 @@ function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
   );
 }
 
-/** El primer OVR de cada calidad: el sobre de prueba «llega» justo ahí, como si recién hubiera cruzado el corte. */
+/** El primer OVR de cada calidad: la celebración de prueba «llega» justo ahí, como si recién hubiera cruzado el corte. */
 const PRIMER_OVR_DE_CALIDAD = (CORTES_DE_CALIDAD as readonly { calidad: keyof typeof NOMBRE_DE_CALIDAD; desde: number }[]).filter(
   (c, i, todos) => todos.findIndex((o) => o.calidad === c.calidad) === i,
 );
 
-/** Sólo en la cuenta de prueba: un botón por calidad para ver el sobre de cada una sin tener que subir la carta. */
-function SobresDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) {
+/** Sólo en la cuenta de prueba: un botón por calidad para ver la celebración de cada una sin tener que subir la carta. */
+function CelebracionesDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) {
   return (
-    <section aria-label="Sobres de prueba" className="mx-auto flex w-full max-w-md flex-col gap-2 rounded-tarjeta border border-dashed border-borde-control/60 p-3">
-      <p className="font-mono text-xs tracking-wide text-gris uppercase">Cuenta de prueba · abrir un sobre</p>
+    <section aria-label="Celebraciones de prueba" className="mx-auto flex w-full max-w-md flex-col gap-2 rounded-tarjeta border border-dashed border-borde-control/60 p-3">
+      <p className="font-mono text-xs tracking-wide text-gris uppercase">Cuenta de prueba · ver la subida</p>
       <div className="flex flex-wrap gap-2">
         {PRIMER_OVR_DE_CALIDAD.map((c) => (
           <button key={c.calidad} type="button" onClick={() => alAbrir(c.desde)} className={BOTON_DE_CARTA}>
@@ -330,6 +342,50 @@ function SobresDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) {
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * El sobre que la base le dio por subir de escalón (`origen` 'hito'), si todavía no lo abrió: un aviso con «Abrir» que
+ * monta el mismo sobre con premios de la Tienda. Los premios los sortea la base al abrir. Si los sobres no cargan, no
+ * se avisa nada: el sobre sigue esperando en la Tienda («Para abrir»).
+ */
+function AvisoDeSobreDeHito() {
+  const sobres = useMisSobres().data;
+  const abrirSobre = useAbrirSobre();
+  const [abierto, setAbierto] = useState<SobreSinAbrir | null>(null);
+  const hito = sobres?.sinAbrir.find((s) => s.origen === 'hito') ?? null;
+  const nombre = (s: SobreSinAbrir) => `Sobre ${NOMBRE_DE_RAREZA[s.calidad]}`;
+  return (
+    <>
+      {hito && (
+        <div role="status" data-sobre-de-hito className="mt-4 flex flex-wrap items-center gap-3 rounded-tarjeta border border-linea bg-sup px-4 py-3 shadow-sm">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-negro text-sobre-negro">
+            <Gift className="size-5" />
+          </span>
+          <p className="m-0 min-w-0 flex-1 font-semibold">{`Ganaste un ${nombre(hito)}: abrilo`}</p>
+          {/* Negro y no lima: la lima es de la acción principal de la pantalla (DESIGN.md). */}
+          <Boton variante="secundario" tamano="chico" onClick={() => setAbierto(hito)}>
+            Abrir
+          </Boton>
+        </div>
+      )}
+      <Hoja abierta={abierto !== null} alCambiar={(a) => !a && setAbierto(null)} titulo="Abrir sobre" descripcion="Un sobre con 3 premios." etiquetaCerrar="Cerrar el sobre">
+        {abierto && (
+          <div className="px-4 pt-12 pb-6">
+            <SobreConPremios
+              calidad={abierto.calidad}
+              abrir={async () => {
+                const a = await abrirSobre.mutateAsync({ sobreId: abierto.id });
+                if (!a) throw new Error('No se pudo abrir el sobre.');
+                return { premios: a.premios, conSuerte: a.conSuerte };
+              }}
+              alCerrar={() => setAbierto(null)}
+            />
+          </div>
+        )}
+      </Hoja>
+    </>
   );
 }
 

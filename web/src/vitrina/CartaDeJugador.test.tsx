@@ -31,6 +31,28 @@ describe('CartaDeJugador', () => {
     }
   });
 
+  it('el título aparece bajo el nombre', () => {
+    const { rerender } = render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} titulo="Clutch" />);
+    const nombre = screen.getByText(JUGADOR_DE_PRUEBA.nombre);
+    const cinta = screen.getByText('Clutch').closest('[data-cinta]') as HTMLElement;
+    expect(cinta.getAttribute('data-cinta')).toBe('titulo');
+    // La cinta va debajo del nombre (top 63 % contra 56 %) y reemplaza al club, que ya está en el escudo.
+    expect(parseFloat(cinta.style.top)).toBeGreaterThan(parseFloat(nombre.style.top));
+    expect(screen.queryByText(JUGADOR_DE_PRUEBA.arquetipo)).toBeNull();
+    // Sin título, la cinta vuelve a ser la del club.
+    rerender(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} titulo={null} />);
+    expect(screen.getByText(JUGADOR_DE_PRUEBA.arquetipo).closest('[data-cinta]')?.getAttribute('data-cinta')).toBe('club');
+  });
+
+  it('un fondo de carta elegido se dibuja con su webp, sobre el degradado', () => {
+    const { container } = render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} fondo="fuego" />);
+    expect(container.querySelector('[data-imagen-de-fondo]')?.getAttribute('src')).toBe('/public/fondos-carta/fuego.webp');
+    fireEvent.error(container.querySelector('[data-imagen-de-fondo]')!);
+    // Si todavía no se subió, queda el render de fondos.ts.
+    expect(container.querySelector('[data-imagen-de-fondo]')).toBeNull();
+    expect(container.querySelector('[data-fondo-de-carta="fuego"]')).toBeTruthy();
+  });
+
   it('marca como validados por el profe sólo CON, TIR y FIS', () => {
     render(<CartaDeJugador jugador={JUGADOR_DE_PRUEBA} />);
     expect(screen.getAllByLabelText('Validado por el profe')).toHaveLength(3);
