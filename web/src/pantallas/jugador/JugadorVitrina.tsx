@@ -10,15 +10,14 @@ import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useEstadoDeRuleta, useGirarRuleta, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
-import type { CartaDelJugador, DiaDeAsistenciaPropia, EstadoDeRuleta, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
+import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { fondoPorId, stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
-import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
 import { SobreDeSubida } from '../../vitrina/SobreDeSubida';
 import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atributos } from '../../vitrina/ovr';
 import { calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
@@ -228,7 +227,6 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
             <ComoSube carta={actual} mostradas={mostradas} />
           </div>
 
-          <RuletaDeLaSemana />
           <FotoDeTuCarta jugadorId={ficha?.jugadorId} jugador={jugadorDeCarta} edicion={actual?.edicion ?? null} />
           <DelProfe />
           <Puntos />
@@ -327,29 +325,6 @@ function Puntos() {
             </>
           );
         }}
-      </Consulta>
-    </section>
-  );
-}
-
-/**
- * La ruleta de la semana: con 3 entrenamientos (los días que el profe marcó presente) se gira una vez. El premio lo
- * decide la base; acá se anima y se anuncia. Falla sola, como los otros bloques: si no carga se avisa acá y el resto se
- * ve. Quien no es jugador con cuenta (null) no la ve.
- */
-function RuletaDeLaSemana() {
-  const estado = useEstadoDeRuleta();
-  const girar = useGirarRuleta();
-  return (
-    <section aria-labelledby="vitrina-ruleta" className="flex flex-col gap-3">
-      <h2 id="vitrina-ruleta" className={TITULO_DE_BLOQUE}>Ruleta de la semana</h2>
-      <Consulta consulta={estado} errorGenerico="No se pudo cargar la ruleta" filas={2}>
-        {(datos: EstadoDeRuleta | null) =>
-          datos === null ? null : (
-            // La key por semana: el lunes arranca una ruleta nueva, sin arrastrar la animación ni el resultado de la anterior.
-            <RuletaSemanal key={datos.lunes} estado={datos} alGirar={() => girar.mutateAsync()} />
-          )
-        }
       </Consulta>
     </section>
   );

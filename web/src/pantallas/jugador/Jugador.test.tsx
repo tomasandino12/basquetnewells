@@ -335,6 +335,20 @@ describe('Inicio del jugador', () => {
     }
   });
 
+  it('Inicio: la ruleta de la semana está acá, con cuánto falta para girar, y no en Tu Carrera', async () => {
+    renderConDatos(rutas, {
+      repo: jugador({ estadoDeRuleta: async () => ({ disponible: false, entrenamientos: 1, meta: 3, lunes: '2026-11-30', resultado: null }) }),
+      ruta: '/jugador/inicio',
+    });
+    const ruleta = await screen.findByRole('region', { name: 'Ruleta de la semana' });
+    expect(await within(ruleta).findByText('1 de 3 entrenamientos')).toBeTruthy();
+    expect(within(ruleta).getByRole('button', { name: 'Te faltan 2 entrenamientos' })).toBeTruthy();
+    cleanup();
+    renderConDatos(rutas, { repo: jugador(), ruta: '/jugador/carrera' });
+    await screen.findByRole('heading', { name: 'Tu Carrera' });
+    expect(screen.queryByRole('region', { name: 'Ruleta de la semana' })).toBeNull();
+  });
+
   describe('asistencia', () => {
     // Se fija el día para que «mes» y «año» no dependan de cuándo corre el test.
     const dia = (fecha: string, vino: boolean | null) => ({ fecha, vino });

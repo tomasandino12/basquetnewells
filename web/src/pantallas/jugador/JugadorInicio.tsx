@@ -14,10 +14,11 @@ import { NOMBRE_DE_RAREZA, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { FilaDeSesion, sesionesDelJugador, type SesionDelJugador } from './JugadorFisico';
 import { useRutaJugador } from './prefijo';
+import { RuletaDeLaSemana } from './RuletaDeLaSemana';
 
 /**
  * Inicio del jugador: lo que sigue (la sesión de físico de hoy o la próxima), «Tu semana» (el check de la rutina
- * y la constancia) y «Tu asistencia». Cada bloque pide lo suyo y falla solo: si uno no carga, los otros se ven.
+ * y la constancia), la ruleta de la semana y «Tu asistencia». Cada bloque pide lo suyo y falla solo: si uno no carga, los otros se ven.
  * Lo que el jugador marca o ve lo decide la base (marcar_practica, mi_asistencia); acá sólo se muestra.
  */
 export function JugadorInicio() {
@@ -31,6 +32,7 @@ export function JugadorInicio() {
         <div className="flex min-w-0 flex-col gap-6">
           <LoQueSigue />
           <TuSemana />
+          <RuletaDeLaSemana />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <TuCarta />
