@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { stickersDeEscenarioValidos } from '@datos/coleccion.js';
 import { EditorDeEscenario } from './EditorDeEscenario';
 import { STICKERS } from './catalogo';
@@ -49,7 +49,7 @@ describe('EditorDeEscenario', () => {
     expect(screen.getByRole('button', { name: 'Pegar Triple' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Corona MVP, bloqueado: sale en la Ruleta semanal/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Tablero roto, bloqueado: se gana con un logro/ })).toBeTruthy();
-    // El panel de «Todos» trae los 38.
+    // El panel de «Todos» trae el catálogo entero (67 desde 0082).
     expect(screen.getAllByRole('button', { name: /^(Pegar |.+, bloqueado)/ })).toHaveLength(STICKERS.length);
     expect(screen.getAllByRole('radio', { name: /fondo|Parquet/i }).map((r) => r.closest('label')?.textContent)).toEqual(['Sin fondo', 'Parquet clásico']);
   });
@@ -69,6 +69,40 @@ describe('EditorDeEscenario', () => {
       expect(Math.abs(p.rotation)).toBeLessThanOrEqual(10);
       expect(enElCorazon(p.xPct, p.yPct, p.scale)).toBe(false);
     }
+  });
+
+  it('el cajón marca los holo', () => {
+    editor({ coleccion: { ...coleccion(), stickers: ['zapatillas', 'triple', 'jumpman'], holo: ['jumpman'] } });
+    const holo = screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' });
+    expect(holo.querySelector('[data-holo] svg')).toBeTruthy();
+    expect(holo.querySelector('.sticker-holo img')?.getAttribute('alt')).toBe('Jumpman holo');
+    expect(screen.getByRole('button', { name: 'Pegar Triple' }).querySelector('[data-holo]')).toBeNull();
+    // Uno de la NBA que no tiene dice que sale en sobres.
+    expect(screen.getByRole('button', { name: /^Chicago Bulls, bloqueado: sale en los sobres y en la Tienda/ })).toBeTruthy();
+  });
+
+  it('pega la versión holo y la guarda', async () => {
+    const { alGuardar } = editor({ coleccion: { ...coleccion(), stickers: ['zapatillas', 'triple', 'jumpman'], holo: ['jumpman'] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' }));
+    const eleccion = screen.getByRole('group', { name: 'Qué versión de Jumpman pegás' });
+    expect(screen.queryAllByRole('button', { name: /, pegado$/ })).toHaveLength(0);
+    fireEvent.click(within(eleccion).getByRole('button', { name: 'Holo' }));
+    const pegado = screen.getByRole('button', { name: 'Jumpman holo, pegado' });
+    expect(pegado.querySelector('.sticker-holo')).toBeTruthy();
+    // La misma, en normal: tener la holo cuenta como tenerla.
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Normal' }));
+    const escenario = await guardado(alGuardar);
+    expect(escenario.stickers.map((p) => [p.stickerId, p.variante])).toEqual([['jumpman', 'holo'], ['jumpman', undefined]]);
+    expect(stickersDeEscenarioValidos(escenario.stickers)).toBe(true);
+  });
+
+  it('sin holo no ofrece la variante', () => {
+    editor({ coleccion: { ...coleccion(), holo: [] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar Triple' }));
+    expect(screen.queryByRole('group', { name: /Qué versión/ })).toBeNull();
+    const pegado = screen.getByRole('button', { name: 'Triple, pegado' });
+    expect(pegado.querySelector('.sticker-holo')).toBeNull();
   });
 
   it('uno bloqueado no se pega y dice cómo se consigue', () => {

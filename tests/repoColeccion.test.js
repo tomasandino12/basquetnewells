@@ -94,6 +94,15 @@ test('guardarMiEscenario manda fondo, carta y los stickers pegados (sólo sus 7 
   assert.deepEqual(r.escenario, { fondo: 'parquet', carta: null, stickers: [PEGADO], titulo: null, fondoCarta: null });
 });
 
+test('un pegado holo conserva su variante al leer y al guardar; la normal no manda la clave', async () => {
+  const holo = { ...PEGADO, instanceId: 'p-2', variante: 'holo' };
+  responderRpc({ stickers: ['bandera'], fondos: [], escenario: { fondo: null, carta: null, stickers: [holo, { ...PEGADO, variante: 'normal' }] } });
+  assert.deepEqual((await miColeccion()).escenario.stickers, [holo, PEGADO]);
+  responderRpc({ stickers: ['bandera'], fondos: [], escenario: { fondo: null, carta: null, stickers: [holo] } });
+  await guardarMiEscenario({ fondo: null, carta: null, stickers: [holo, { ...PEGADO, variante: 'normal' }] });
+  assert.deepEqual(llamadas.at(-1).args.p_stickers, [holo, PEGADO]);
+});
+
 test('null si no es jugador', async () => {
   responderRpc(null);
   assert.equal(await miColeccion(), null);

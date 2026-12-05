@@ -431,6 +431,41 @@
 .vt-bloqueado { filter: grayscale(1) brightness(.4) opacity(.5); }
 [data-tema='oscuro'] .vt-bloqueado { filter: grayscale(1) brightness(.75) opacity(.4); }
 
+/* Sticker holo (ImagenDeSticker con `holo`): sobre el MISMO webp, dos capas con la imagen como máscara (el brillo no
+   se sale de la silueta y tiñe también el borde blanco). El prisma es un degradado cónico que gira y tiñe con
+   multiply; el brillo, una franja de luz que cruza con screen y descansa. Excepción de bucle como el barrido de Plata
+   (DESIGN.md): sólo transform, y con movimiento reducido el foil queda quieto. */
+.sticker-holo { isolation: isolate; }
+.sticker-holo-capa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: var(--sticker-mascara) center / contain no-repeat;
+  mask: var(--sticker-mascara) center / contain no-repeat;
+}
+.sticker-holo-capa > span { position: absolute; display: block; }
+.sticker-holo-prisma { mix-blend-mode: multiply; opacity: .7; }
+.sticker-holo-prisma > span {
+  inset: -50%;
+  background: conic-gradient(from 0deg, #ff7ad9, #ffd36b, #7dffb2, #6fd3ff, #a98bff, #ff7ad9);
+}
+.sticker-holo-brillo { mix-blend-mode: screen; }
+.sticker-holo-brillo > span {
+  inset: 0 -100%;
+  background: linear-gradient(105deg, transparent 43%, rgba(255, 255, 255, .8) 50%, transparent 57%);
+  transform: translateX(-18%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticker-holo-prisma > span { animation: sticker-holo-girar 7s linear infinite; }
+  .sticker-holo-brillo > span { animation: sticker-holo-barrido 3.6s ease-in-out infinite; }
+}
+@keyframes sticker-holo-girar { to { transform: rotate(1turn); } }
+@keyframes sticker-holo-barrido {
+  0% { transform: translateX(-40%); }
+  55%, 100% { transform: translateX(40%); }
+}
+
 /* ---------- Escenario libre (personalizar) ---------- */
 
 .vt-carta-en-escenario { transition: opacity .2s ease; }

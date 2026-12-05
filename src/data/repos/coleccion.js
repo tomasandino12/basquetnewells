@@ -9,7 +9,7 @@ import { stickersDeEscenarioValidos } from '../coleccion.js';
 
 const textoONull = (v) => (v == null ? null : String(v));
 
-// Sólo las 7 claves del escenario libre (0078), sin nada de más.
+// Las 7 claves del escenario libre (0078) y, sólo si es holo, la `variante` de 0080: sin nada de más.
 const pegadoDesdeFila = (p) => ({
   instanceId: String(p?.instanceId ?? ''),
   stickerId: String(p?.stickerId ?? ''),
@@ -18,6 +18,7 @@ const pegadoDesdeFila = (p) => ({
   rotation: Number(p?.rotation),
   scale: Number(p?.scale),
   zIndex: Number(p?.zIndex),
+  ...(p?.variante === 'holo' ? { variante: 'holo' } : {}),
 });
 
 // { fondo, carta, stickers, titulo, fondoCarta }: sin escenario, null, null, [], null y null. Un sticker roto se deja

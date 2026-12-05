@@ -11,8 +11,11 @@ import type { JugadorDeCarta } from './datosDePrueba';
 import { ImagenDeSticker } from './ImagenDeSticker';
 import { PROPORCION_DEL_LIENZO, TAMANIO_DE_STICKER, ZONAS_PROTEGIDAS } from './lienzo';
 
-/** Un sticker puesto en el lienzo. `x` e `y` son la esquina de arriba a la izquierda, en % del lienzo. */
-export type StickerPegado = { uid: string; stickerId: string; x: number; y: number; giro: number };
+/**
+ * Un sticker puesto en el lienzo. `x` e `y` son la esquina de arriba a la izquierda, en % del lienzo. `variante`
+ * sólo si es la versión holo (como en el escenario de la base, 0080).
+ */
+export type StickerPegado = { uid: string; stickerId: string; x: number; y: number; giro: number; variante?: 'holo' };
 
 // Cuánto se mueve una flecha del teclado, en % del lienzo.
 const PASO_DE_FLECHA = 2;
@@ -118,8 +121,8 @@ export function LienzoDeStickers({
             <StickerEnLienzo
               key={p.uid}
               pegado={p}
-              nombre={sticker.nombre}
-              imagen={<ImagenDeSticker sticker={sticker} />}
+              nombre={p.variante === 'holo' ? `${sticker.nombre} holo` : sticker.nombre}
+              imagen={<ImagenDeSticker sticker={sticker} holo={p.variante === 'holo'} />}
               elegido={p.uid === elegido}
               lienzo={lienzo}
               alElegir={() => setElegido(p.uid)}

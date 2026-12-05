@@ -65,6 +65,10 @@ import { gzipSync } from 'node:zlib';
  * `confeti-`: no se llaman `vitrina-` porque llevan íconos de lucide. Los dos se bajan recién con la Tienda o la
  * ruleta (import dinámico): no cuentan, y la prueba de abajo vigila que la entrada no los importe.
  *
+ * 05/12 (stickers NBA y holo, E10): los 29 ids nuevos viven en src/data/coleccion.js, que la entrada también usa: la
+ * cuenta pasó de 488 a 489 kB. El ícono `Sparkles` del holo, compartido entre el cajón y el sobre, sacaba de su nombre
+ * al trozo `vitrina-` (+5 kB a la cuenta sin que la entrada creciera): vite.config.ts lo cuenta como de la Vitrina.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */

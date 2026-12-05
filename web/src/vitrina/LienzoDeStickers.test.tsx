@@ -34,6 +34,15 @@ async function elegir() {
 }
 
 describe('LienzoDeStickers', () => {
+  it('un pegado holo se ve con el foil y lo conserva al moverlo', async () => {
+    const { alCambiar } = montar([{ ...pegado(2, 40), variante: 'holo' }]);
+    const holo = screen.getByRole('button', { name: 'Zapatillas holo' });
+    expect(holo.querySelector('.sticker-holo')).toBeTruthy();
+    await userEvent.setup().click(holo);
+    fireEvent.keyDown(holo, { key: 'ArrowRight' });
+    expect(alCambiar).toHaveBeenLastCalledWith([{ ...pegado(4, 40), variante: 'holo' }]);
+  });
+
   it('flecha mueve el sticker elegido', async () => {
     const { alCambiar } = montar([pegado(2, 40)]);
     const usuario = await elegir();

@@ -99,7 +99,7 @@ con Suerte Épica x2 (`probabilidadesConSuerte`), resaltada si el buff está act
 ## E10 — NBA + holo
 - Recortar la plancha NBA con `scripts/stickers/recortar.py` (entradas en `stickers.json`), sumar ids a
   `coleccion.js`, `catalogo.ts` y una migración que amplíe el catálogo. `.sticker-holo` (foil animado) en lienzo e
-  inventario con `✨`.
+  inventario con el ícono `Sparkles` (el portal del jugador no lleva emojis).
 
 ## E11 — Tu Carrera
 - Modo Personalizar: grid 2 columnas en `lg` (escenario + acciones / panel con pestañas Stickers, Escenario, Fondo de

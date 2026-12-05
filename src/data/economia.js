@@ -4,6 +4,8 @@
 // La base sortea, cobra y guarda (migraciones 0080 y 0081); esto es el espejo de sus tablas fijas, para que la
 // pantalla muestre probabilidades y precios sin inventarlos. tests/contratoEconomia.test.js compara las dos.
 
+import { STICKERS_NBA } from './coleccion.js';
+
 /** @typedef {'bronce' | 'plata' | 'oro' | 'club' | 'leyenda'} CalidadDeSobre */
 /** @typedef {'comun' | 'raro' | 'epico' | 'legendario'} RarezaDeItem */
 /** @typedef {Record<RarezaDeItem, number>} Probabilidades */
@@ -138,7 +140,7 @@ const stickerDeSobre = item('sticker', 'sobre');
 const stickerDeMerito = item('sticker', 'merito');
 
 /**
- * El catálogo único (la tabla `coleccionable` de 0080, en el mismo orden). `fondo` es un escenario de la Vitrina;
+ * El catálogo único (la tabla `coleccionable` de 0080 y después lo que suma 0082, en el mismo orden). `fondo` es un escenario de la Vitrina;
  * `fondo_carta`, el de adentro de la carta. `merito` nunca sale de sobres, Tienda ni ruleta. El arte (nombre,
  * imagen) lo pone web/src/vitrina; el de los títulos, NOMBRE_DE_TITULO.
  * @type {readonly ItemDelCatalogo[]}
@@ -173,6 +175,8 @@ export const CATALOGO = Object.freeze([
   ...['corazon-rojinegro', 'leyenda-del-coloso'].map((id) => item('titulo', 'sobre')(id, 'legendario')),
   ...['capitan', 'mano-caliente', 'hombre-de-hierro'].map((id) => item('titulo', 'merito')(id, 'epico')),
   item('titulo', 'merito')('record-personal', 'raro'),
+  // 0082: los de básquet NBA, todos de sobre (STICKERS_NBA de coleccion.js, en el mismo orden).
+  ...STICKERS_NBA.map(({ id, rareza }) => stickerDeSobre(id, rareza)),
 ]);
 
 /** Lo que dice cada título debajo del nombre en la carta y en Tu Carrera. */

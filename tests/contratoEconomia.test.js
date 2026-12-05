@@ -21,6 +21,11 @@ const sql = readFileSync('supabase/migrations/0080_economia_coleccion.sql', 'utf
   .replace(/\r\n/g, '\n')
   .replace(/--[^\n]*/g, '');
 
+// 0082 suma stickers al catálogo: el catálogo es el insert de 0080 y después el de 0082.
+const sql82 = readFileSync('supabase/migrations/0082_stickers_nba.sql', 'utf8')
+  .replace(/\r\n/g, '\n')
+  .replace(/--[^\n]*/g, '');
+
 const bloque = (desde, hasta) => {
   const i = sql.indexOf(desde);
   assert.ok(i >= 0, `no encontré «${desde}»`);
@@ -33,11 +38,24 @@ const funcion = (nombre) => {
   return m[2];
 };
 
-test('contrato economía: el catálogo de 0080 es CATALOGO, en el mismo orden', () => {
-  const seed = bloque('insert into coleccionable', ';');
-  const filas = [...seed.matchAll(/\('(\w+)', '([a-z0-9-]+)', '(\w+)', '(\w+)'\)/g)]
+const filasDelCatalogo = (texto) => {
+  const i = texto.indexOf('insert into coleccionable');
+  assert.ok(i >= 0, 'no encontré el insert en coleccionable');
+  return [...texto.slice(i, texto.indexOf(';', i)).matchAll(/\('(\w+)', '([a-z0-9-]+)', '(\w+)', '(\w+)'\)/g)]
     .map(([, tipo, id, rareza, origen]) => ({ tipo, id, rareza, origen }));
-  assert.deepEqual(filas, CATALOGO.map((c) => ({ ...c })));
+};
+
+test('contrato economía: el catálogo de 0080 + 0082 es CATALOGO, en el mismo orden', () => {
+  assert.deepEqual([...filasDelCatalogo(sql), ...filasDelCatalogo(sql82)], CATALOGO.map((c) => ({ ...c })));
+});
+
+test('contrato economía: 0082 sólo suma stickers de sobre (nada inicial ni de mérito) y no repite ids', () => {
+  const nuevos = filasDelCatalogo(sql82);
+  assert.ok(nuevos.length > 0);
+  for (const f of nuevos) assert.deepEqual([f.tipo, f.origen], ['sticker', 'sobre'], f.id);
+  const ids = CATALOGO.map((c) => `${c.tipo}:${c.id}`);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.doesNotMatch(sql82, /(grant|create (table|function|policy))/);
 });
 
 test('contrato economía: los stickers de coleccion.js son los del catálogo, con la misma rareza', () => {

@@ -57,7 +57,7 @@ export function EscenarioDeCarta({ fondo, reflectores, carta, stickers = [], cap
             // Quietos a propósito: el escenario rodea una carta que ya brilla y se inclina; otro movimiento compite con ella.
             return sticker ? (
               <div key={p.instanceId} data-sticker-pegado={p.stickerId} className="pointer-events-none absolute" style={estiloDePegado(p)}>
-                <ImagenDeSticker sticker={sticker} />
+                <ImagenDeSticker sticker={sticker} holo={p.variante === 'holo'} />
               </div>
             ) : null;
           })}

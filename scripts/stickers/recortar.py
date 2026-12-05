@@ -6,8 +6,8 @@ Uso:
   python scripts/stickers/recortar.py exportar <carpeta-fuente> [public/stickers]
       Exporta los de scripts/stickers/stickers.json.
 
-Las planchas no van a git (docs/privado/stickers-fuente/): traen marcas y caras de terceros que la app no usa. Este
-script y stickers.json sí, para poder rehacer los recortes. Sólo Pillow y numpy: en la máquina no hay sharp ni scipy.
+Las planchas no van a git (docs/privado/stickers-fuente/): traen piezas que la app no usa. Este script y stickers.json
+sí, para poder rehacer los recortes. La de NBA (5.png) se recorta entera desde E10 (decisión de Tomás, 05/12). Sólo Pillow y numpy: en la máquina no hay sharp ni scipy.
 
 Dos modos, según la plancha:
   * «borde» (fondo oscuro, madera o degradado): el borde blanco del troquel encierra cada sticker. Lo que se llega
@@ -15,6 +15,14 @@ Dos modos, según la plancha:
     adentro (la mitad negra de la bandera) no se confunden con el fondo gris.
   * «blanco» (plancha blanca): el borde blanco se funde con el fondo, así que se separa el dibujo del blanco y el
     troquel se le vuelve a poner engordando la silueta.
+  * «fondo» (degradado claro con sombra, la plancha de NBA): el troquel casi no se distingue del fondo pastel, así que
+    se ajusta un polinomio al color del marco (el fondo «esperado» en cada punto) y es fondo lo que se le parece o es
+    una versión más oscura del mismo tono (la sombra que proyecta cada sticker).
+
+«escala» en una plancha la agranda antes de recortar (los puntos se siguen dando en píxeles de la original): en una
+plancha chica el canto sale más prolijo. «separar» en un sticker corta los puentes finos con el vecino (troqueles que se
+tocan): se erosiona ese radio, se toma la pieza y se la vuelve a engordar dentro de la máscara. Si ni así se separan,
+«caja» recorta la pieza a un rectángulo.
 
 Un sticker en varias piezas sueltas (la «O» del NOB no toca la N ni la B) lleva más de un punto en «puntos»: se suman
 las piezas y el troquel las une.
@@ -69,12 +77,46 @@ def dilatar(m: np.ndarray, radio: int) -> np.ndarray:
     return np.array(img) > 0
 
 
+def fondo_esperado(rgb: np.ndarray) -> np.ndarray:
+    """Polinomio cúbico en (x, y) por canal, ajustado a una franja del marco, que es todo fondo."""
+    h, w, _ = rgb.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    franja = max(h, w) // 60
+    marco = np.zeros((h, w), bool)
+    marco[:franja] = marco[-franja:] = True
+    marco[:, :franja] = marco[:, -franja:] = True
+
+    def base(x, y):
+        x, y = x / w, y / h
+        return np.stack([np.ones_like(x), x, y, x * x, x * y, y * y, x ** 3, y ** 3, x * x * y, x * y * y], -1)
+
+    a = base(xx[marco], yy[marco])
+    todo = base(xx, yy)
+    modelo = np.zeros(rgb.shape, float)
+    for c in range(3):
+        coef, *_ = np.linalg.lstsq(a, rgb[..., c][marco].astype(float), rcond=None)
+        modelo[..., c] = todo @ coef
+    return modelo
+
+
+def mascara_por_fondo(rgb: np.ndarray, umbral: float = 14, sombra: float = 0.5, croma: float = 16) -> np.ndarray:
+    modelo = fondo_esperado(rgb)
+    f = rgb.astype(float)
+    parecido = np.abs(f - modelo).max(-1) < umbral
+    k = f.mean(-1) / np.maximum(modelo.mean(-1), 1)
+    # Sombra: el mismo tono del fondo, más oscuro. El troquel blanco es más claro (k > 1) y frena el relleno.
+    es_sombra = (k > sombra) & (k < 1.03) & (np.abs(f - k[..., None] * modelo).max(-1) < croma)
+    return ~desde_el_marco(parecido | es_sombra)
+
+
 def mascara_de_sticker(rgb: np.ndarray, modo: str, blanco: dict | None = None) -> np.ndarray:
     if modo == 'borde':
         # En una foto el blanco del troquel sale gris o cálido por la luz: ahí se afloja el umbral («blanco» en stickers.json).
         return ~desde_el_marco(~es_blanco(rgb, **(blanco or {})))
     if modo == 'blanco':
         return ~desde_el_marco(es_blanco(rgb, minimo=238, tono=18))
+    if modo == 'fondo':
+        return mascara_por_fondo(rgb)
     raise ValueError(modo)
 
 
@@ -125,15 +167,26 @@ def recortar(rgb: np.ndarray, comp: np.ndarray, modo: str, troquel: int) -> Imag
     return img
 
 
-def cargar(ruta: Path) -> np.ndarray:
-    return np.array(Image.open(ruta).convert('RGB')).astype(np.uint8)
+def cargar(ruta: Path, escala: int = 1) -> np.ndarray:
+    img = Image.open(ruta).convert('RGB')
+    if escala > 1:
+        img = img.resize((img.width * escala, img.height * escala), Image.LANCZOS)
+    return np.array(img).astype(np.uint8)
+
+
+def separado(mascara: np.ndarray, x: int, y: int, radio: int) -> np.ndarray:
+    img = Image.fromarray((mascara * 255).astype(np.uint8))
+    for _ in range(radio):
+        img = img.filter(ImageFilter.MinFilter(3))
+    nucleo = componente_en(np.array(img) > 0, x, y)
+    return dilatar(nucleo, radio + 1) & mascara
 
 
 def listar(fuente: Path, salida: Path) -> None:
     salida.mkdir(parents=True, exist_ok=True)
     modos = json.loads((RAIZ / 'stickers.json').read_text(encoding='utf-8'))['planchas']
     for nombre, plancha in modos.items():
-        rgb = cargar(fuente / nombre)
+        rgb = cargar(fuente / nombre, plancha.get('escala', 1))
         hoja = Image.fromarray(rgb).convert('RGB')
         dib = ImageDraw.Draw(hoja)
         for i, comp in enumerate(componentes(mascara_de_sticker(rgb, plancha['modo'], plancha.get('blanco')))):
@@ -155,13 +208,21 @@ def exportar(fuente: Path, destino: Path) -> None:
         nombre = s['plancha']
         plancha = conf['planchas'][nombre]
         modo = plancha['modo']
+        escala = plancha.get('escala', 1)
         if nombre not in mascaras:
-            rgb = cargar(fuente / nombre)
+            rgb = cargar(fuente / nombre, escala)
             mascaras[nombre] = (rgb, mascara_de_sticker(rgb, modo, plancha.get('blanco')))
         rgb, mascara = mascaras[nombre]
         comp = np.zeros_like(mascara)
         for punto in s.get('puntos', [s.get('punto')]):
-            comp |= componente_en(mascara, *punto)
+            x, y = punto[0] * escala, punto[1] * escala
+            comp |= separado(mascara, x, y, s['separar'] * escala) if s.get('separar') else componente_en(mascara, x, y)
+        if s.get('caja'):
+            # Dos troqueles fundidos que la erosión no separa: se corta por una caja (x0, y0, x1, y1 de la original).
+            x0, y0, x1, y1 = (v * escala for v in s['caja'])
+            dentro = np.zeros_like(comp)
+            dentro[y0:y1, x0:x1] = True
+            comp &= dentro
         img = recortar(rgb, comp, modo, s.get('troquel', 6))
         img.save(destino / f"{s['id']}.webp", 'WEBP', quality=88, method=6)
         print(f"{s['id']:<24} {img.size}")

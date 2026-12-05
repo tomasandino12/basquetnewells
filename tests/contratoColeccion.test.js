@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   ENTRENAMIENTOS_PARA_GIRAR, ERRORES_DE_ESCENARIO, ERRORES_DE_RULETA, ESCENARIO_LIBRE, FONDOS_DE_ESCENARIO, FONDOS_INICIALES,
-  GAJOS_DE_LA_RULETA, STICKERS, STICKERS_INICIALES, STICKERS_RESERVADOS, stickersDeEscenarioValidos,
+  GAJOS_DE_LA_RULETA, IDS_DEL_DOMINIO_DE_STICKER, STICKERS, STICKERS_INICIALES, STICKERS_RESERVADOS, stickersDeEscenarioValidos,
 } from '../src/data/coleccion.js';
 import { MOTIVOS, PUNTOS_POR_MOTIVO } from '../src/data/puntos.js';
 
@@ -51,7 +51,9 @@ const constante = (cuerpo, nombre) => {
 };
 
 test('ids de SQL = coleccion.js: los dominios de stickers y fondos, en orden', () => {
-  assert.deepEqual(idsDelDominio('id_de_sticker'), STICKERS.map((s) => s.id));
+  assert.deepEqual(idsDelDominio('id_de_sticker'), [...IDS_DEL_DOMINIO_DE_STICKER]);
+  // Después de 0078 el catálogo crece por inserts (0082): el dominio de 0078 es el principio de STICKERS.
+  assert.deepEqual(STICKERS.slice(0, IDS_DEL_DOMINIO_DE_STICKER.length).map((s) => s.id), [...IDS_DEL_DOMINIO_DE_STICKER]);
   assert.deepEqual(idsDelDominio('id_de_fondo'), FONDOS_DE_ESCENARIO.map((f) => f.id));
 });
 
@@ -87,10 +89,12 @@ test('la meta de entrenamientos es la misma en las dos funciones de la ruleta', 
   for (const f of ['ruleta_estado_de', 'ruleta_girar']) assert.equal(constante(cuerpoDe(f), 'c_meta'), ENTRENAMIENTOS_PARA_GIRAR, f);
 });
 
-test('lo inicial son todos los stickers comunes, y los reservados son los no comunes que no da la ruleta', () => {
-  assert.deepEqual([...STICKERS_INICIALES], STICKERS.filter((s) => s.rareza === 'comun').map((s) => s.id));
+test('lo inicial son todos los stickers comunes de 0078, y los reservados son los no comunes que no da la ruleta', () => {
+  const de0078 = STICKERS.filter((s) => IDS_DEL_DOMINIO_DE_STICKER.includes(s.id));
+  assert.deepEqual([...STICKERS_INICIALES], de0078.filter((s) => s.rareza === 'comun').map((s) => s.id));
   const enLaRuleta = GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id);
-  assert.deepEqual([...STICKERS_RESERVADOS], STICKERS.filter((s) => s.rareza !== 'comun' && !enLaRuleta.includes(s.id)).map((s) => s.id));
+  // Los reservados son de los de 0078: lo que sumó 0082 sale de sobres, no espera un logro.
+  assert.deepEqual([...STICKERS_RESERVADOS], de0078.filter((s) => s.rareza !== 'comun' && !enLaRuleta.includes(s.id)).map((s) => s.id));
 });
 
 test('escenario libre: los topes de stickers_de_escenario_validos = ESCENARIO_LIBRE, y la tabla lo exige', () => {
@@ -125,6 +129,11 @@ test('stickersDeEscenarioValidos rechaza lo mismo que la base', () => {
   assert.equal(stickersDeEscenarioValidos([ok, ok]), false, 'instanceId repetido');
   assert.equal(stickersDeEscenarioValidos(Array.from({ length: 13 }, (_, i) => ({ ...ok, instanceId: `i${i}` }))), false, 'más de 12');
   assert.equal(stickersDeEscenarioValidos(null), false);
+  // 0080: `variante` opcional, normal u holo (y nada más).
+  assert.ok(stickersDeEscenarioValidos([{ ...ok, variante: 'holo' }]));
+  assert.ok(stickersDeEscenarioValidos([{ ...ok, variante: 'normal' }]));
+  assert.equal(stickersDeEscenarioValidos([{ ...ok, variante: 'dorado' }]), false);
+  assert.equal(stickersDeEscenarioValidos([{ ...ok, variante: 1 }]), false);
 });
 
 test('los errores con código de coleccion.js son los que levanta la base, y antes de escribir', () => {

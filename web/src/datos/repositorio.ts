@@ -561,6 +561,8 @@ export interface StickerEnEscenario {
   rotation: number;
   scale: number;
   zIndex: number;
+  /** Sólo si se pegó la versión holo (0080); sin la clave, la normal. */
+  variante?: 'holo';
 }
 
 /**

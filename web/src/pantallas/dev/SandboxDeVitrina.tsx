@@ -56,7 +56,8 @@ const FOTO_DE_PRUEBA = `data:image/svg+xml,${encodeURIComponent(
 
 // «Desbloquear todos»: se tiene todo, así se prueba cualquier fondo y sticker, también los que sólo da la ruleta o un
 // logro. Sin eso, lo de cualquier jugador que arranca: los comunes, y el resto con candado en el cajón.
-const TODA_LA_COLECCION = { stickers: STICKERS.map((s) => s.id), fondos: FONDOS.map((f) => f.id) };
+// Con algunos en holo (de la NBA y del club), para ver el foil en el cajón y elegir la versión al pegar.
+const TODA_LA_COLECCION = { stickers: STICKERS.map((s) => s.id), fondos: FONDOS.map((f) => f.id), holo: ['jumpman', 'lakers', 'bulls', 'trofeo-nba', 'corona', 'bandera'] };
 const COLECCION_INICIAL = { stickers: [...STICKERS_INICIALES], fondos: [...FONDOS_INICIALES] };
 
 // Un escenario armado a mano para arrancar: asoman detrás del escudo, en las esquinas y arriba.
@@ -68,6 +69,8 @@ const ESCENARIO_DE_PRUEBA: EscenarioDelJugador = {
     { instanceId: 'd-2', stickerId: 'glorioso', xPct: 86, yPct: 79, rotation: 8, scale: 1.15, zIndex: 2 },
     { instanceId: 'd-3', stickerId: 'adentro', xPct: 88.5, yPct: 22, rotation: 10, scale: 1, zIndex: 3 },
     { instanceId: 'd-4', stickerId: 'nob-1903', xPct: 12, yPct: 84, rotation: -6, scale: 1, zIndex: 4 },
+    { instanceId: 'd-5', stickerId: 'jumpman', xPct: 87, yPct: 50, rotation: 6, scale: 1.1, zIndex: 5, variante: 'holo' },
+    { instanceId: 'd-6', stickerId: 'lakers', xPct: 13, yPct: 50, rotation: -8, scale: 1.1, zIndex: 6 },
   ],
 };
 // Lo que «devuelve la base» al abrir un sobre del sandbox: uno de cada tipo, con un holo y un repetido para ver todo.

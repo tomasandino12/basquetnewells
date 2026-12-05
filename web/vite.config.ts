@@ -61,14 +61,14 @@ function servirArteDeLaVitrina(): Plugin {
   };
 }
 
-// Código de la Vitrina y su economía (web/src/vitrina, src/data/economia.js), las URLs de sus stickers y las animaciones
-// de `motion` que usan.
+// Código de la Vitrina y su economía (web/src/vitrina, src/data/economia.js), las URLs de sus stickers, las animaciones
+// de `motion` que usan y el ícono `Sparkles` del holo (lo comparten el cajón y el sobre con premios desde E10).
 // Un trozo compartido hecho sólo de esto se llama siempre `vitrina-…`: si no, Rollup lo nombra por uno de sus módulos
 // (`useMovimientoReducido-`, `fondos-`…) y el nombre cambia cada vez que otra pantalla lazy empieza a compartirlo
 // (pasó con la Tienda, E8). tests/pesoMudanzaReact.test.js mide por nombre y vigila que la entrada nunca importe un
 // `vitrina-`: si un día lo hace, esa prueba falla en vez de esconder peso.
 const CODIGO_DE_LA_VITRINA =
-  /[\\/]web[\\/]src[\\/]vitrina[\\/]|[\\/]src[\\/]data[\\/]economia\.js$|[\\/]public[\\/]stickers[\\/][^\\/]+\.webp\?url$|[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/;
+  /[\\/]web[\\/]src[\\/]vitrina[\\/]|[\\/]src[\\/]data[\\/]economia\.js$|[\\/]public[\\/]stickers[\\/][^\\/]+\.webp\?url$|[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]|[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]sparkles\.mjs$/;
 
 function nombreDeTrozo(trozo: { name: string; moduleIds: readonly string[]; isDynamicEntry: boolean }): string {
   const deLaVitrina = !trozo.isDynamicEntry && trozo.moduleIds.length > 0 && trozo.moduleIds.every((id) => CODIGO_DE_LA_VITRINA.test(id));

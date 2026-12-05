@@ -632,7 +632,7 @@ Spec: `docs/superpowers/specs/2026-10-19-datos-conectados-design.md`.
 
 Spec: `docs/gamificacion-visual/ECONOMIA-SPEC.md`. Todo de un jugador, cerrado: sin grants ni policies, se entra sólo por RPC que arrancan por `mi_jugador()`.
 
-- `coleccionable` (tipo, id, rareza, origen): el catálogo único. `tipo` sticker, fondo (escenario), fondo_carta o titulo; `origen` inicial, sobre o merito (este nunca se sortea ni se vende). La única tabla de la economía que `authenticated` lee.
+- `coleccionable` (tipo, id, rareza, origen): el catálogo único. `tipo` sticker, fondo (escenario), fondo_carta o titulo; `origen` inicial, sobre o merito (este nunca se sortea ni se vende). La única tabla de la economía que `authenticated` lee. 0082 le suma 29 stickers de NBA (origen sobre).
 - `coleccion_jugador`: lo ganado, con variante normal u holo. `coleccion_de()` = inicial + giros + esto (+ todo para la cuenta de prueba).
 - `sobre_jugador`: sobres de Tienda, ruleta o hitos de la carta; se abren una vez y guardan sus 3 premios.
 - `compra`: cada compra con su precio; la fila `compra` (negativa) de `movimiento_puntos` lo copia.

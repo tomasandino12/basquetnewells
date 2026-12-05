@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui/pestanas';
 import { Pagina } from '../components/ui/pagina';
@@ -8,6 +9,7 @@ import { primerLugarLibre } from './colision';
 import {
   BILLETERA_INICIAL,
   FONDO_INICIAL,
+  HOLO_INICIAL,
   INVENTARIO_INICIAL,
   JUGADOR_DE_PRUEBA,
   MISION_DEL_PLANTEL,
@@ -50,7 +52,7 @@ export function VitrinaDelJugador() {
     setBilletera(ganar(billetera, t.puntos));
   }
 
-  function pegar(stickerId: string) {
+  function pegar(stickerId: string, holo = false) {
     const alto = TAMANIO_DE_STICKER * PROPORCION_DEL_LIENZO;
     const lugar = primerLugarLibre(TAMANIO_DE_STICKER, alto, [...ZONAS_PROTEGIDAS, ...pegados.map(rectDeSticker)]);
     if (!lugar) {
@@ -59,7 +61,8 @@ export function VitrinaDelJugador() {
     }
     setAviso('');
     proximoUid.current += 1;
-    setPegados([...pegados, { uid: `pegado-${proximoUid.current}`, stickerId, x: lugar.x, y: lugar.y, giro: 0 }]);
+    const nuevo: StickerPegado = { uid: `pegado-${proximoUid.current}`, stickerId, x: lugar.x, y: lugar.y, giro: 0 };
+    setPegados([...pegados, holo ? { ...nuevo, variante: 'holo' } : nuevo]);
   }
 
   const faltan = Math.max(MISION_DEL_PLANTEL.meta - MISION_DEL_PLANTEL.actual, 0);
@@ -159,23 +162,29 @@ export function VitrinaDelJugador() {
             <section aria-label="Inventario" className="flex flex-col gap-2">
               <p className={TITULO_DE_BLOQUE}>Mis stickers</p>
               <ul className="flex flex-wrap gap-2">
-                {inventario.map((id) => {
+                {inventario.flatMap((id) => {
                   const s = stickerPorId(id);
-                  if (!s) return null;
-                  return (
-                    <li key={id}>
+                  if (!s) return [];
+                  // Uno que también tiene en holo aparece dos veces: la normal y la holo.
+                  return [false, ...(HOLO_INICIAL.includes(id) ? [true] : [])].map((holo) => (
+                    <li key={`${id}${holo ? '-holo' : ''}`}>
                       <button
                         type="button"
-                        aria-label={`Pegar ${s.nombre} en el lienzo`}
-                        onClick={() => pegar(id)}
-                        className="size-14 rounded-full outline-offset-2 transition-transform duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-tinta active:scale-90"
+                        aria-label={`Pegar ${s.nombre}${holo ? ' holo' : ''} en el lienzo`}
+                        onClick={() => pegar(id, holo)}
+                        className="relative size-14 rounded-full outline-offset-2 transition-transform duration-[var(--dur-1)] focus-visible:outline-2 focus-visible:outline-tinta active:scale-90"
                       >
                         <span aria-hidden className="block size-full">
-                          <ImagenDeSticker sticker={s} />
+                          <ImagenDeSticker sticker={s} holo={holo} />
                         </span>
+                        {holo && (
+                          <span aria-hidden data-holo className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-tinta text-fondo">
+                            <Sparkles className="size-3" strokeWidth={2.5} />
+                          </span>
+                        )}
                       </button>
                     </li>
-                  );
+                  ));
                 })}
               </ul>
               <p role="status" className="min-h-5 text-sm text-gris">

@@ -1,5 +1,5 @@
 {
-  "planchas": {"1.webp": {"modo": "borde"}, "2.webp": {"modo": "blanco"}, "3.png": {"modo": "borde", "blanco": {"minimo": 175, "tono": 55}}, "4.png": {"modo": "blanco"}, "6.webp": {"modo": "borde"}, "8.webp": {"modo": "borde"}},
+  "planchas": {"1.webp": {"modo": "borde"}, "2.webp": {"modo": "blanco"}, "3.png": {"modo": "borde", "blanco": {"minimo": 175, "tono": 55}}, "4.png": {"modo": "blanco"}, "5.png": {"modo": "fondo", "escala": 2}, "6.webp": {"modo": "borde"}, "8.webp": {"modo": "borde"}},
   "stickers": [
     {"id": "zapatillas", "plancha": "6.webp", "punto": [170, 200]},
     {"id": "bandera", "plancha": "1.webp", "punto": [161, 156]},
@@ -38,6 +38,35 @@
     {"id": "banner-rojinegro", "plancha": "2.webp", "punto": [427, 884], "troquel": 4},
     {"id": "newells-letras", "plancha": "3.png", "punto": [290, 395]},
     {"id": "adentro", "plancha": "4.png", "punto": [345, 255], "troquel": 0},
-    {"id": "coloso", "plancha": "8.webp", "punto": [600, 420]}
+    {"id": "coloso", "plancha": "8.webp", "punto": [600, 420]},
+    {"id": "pelota-corona", "plancha": "5.png", "punto": [112, 62]},
+    {"id": "magic-1", "plancha": "5.png", "punto": [182, 64]},
+    {"id": "nuggets", "plancha": "5.png", "punto": [249, 49]},
+    {"id": "mano-pelota", "plancha": "5.png", "punto": [309, 80]},
+    {"id": "aro-y-red", "plancha": "5.png", "punto": [371, 42]},
+    {"id": "knicks", "plancha": "5.png", "punto": [376, 106]},
+    {"id": "bulls", "plancha": "5.png", "punto": [186, 133]},
+    {"id": "jumpman", "plancha": "5.png", "punto": [254, 140]},
+    {"id": "raptors", "plancha": "5.png", "punto": [113, 148]},
+    {"id": "zapatilla-retro", "plancha": "5.png", "punto": [323, 141]},
+    {"id": "basketball", "plancha": "5.png", "punto": [373, 167]},
+    {"id": "gorra-nba", "plancha": "5.png", "punto": [244, 196]},
+    {"id": "trofeo-nba", "plancha": "5.png", "punto": [109, 233]},
+    {"id": "heat", "plancha": "5.png", "punto": [167, 217]},
+    {"id": "warriors-festejo", "plancha": "5.png", "punto": [376, 226]},
+    {"id": "warriors-30", "plancha": "5.png", "punto": [310, 243]},
+    {"id": "lakers-24", "plancha": "5.png", "punto": [249, 261]},
+    {"id": "orlando-magic", "plancha": "5.png", "punto": [179, 284]},
+    {"id": "lakers-23", "plancha": "5.png", "punto": [365, 305]},
+    {"id": "pelota-nba", "plancha": "5.png", "punto": [289, 314]},
+    {"id": "logo-nba", "plancha": "5.png", "punto": [109, 339]},
+    {"id": "spurs-1", "plancha": "5.png", "punto": [172, 370], "separar": 3},
+    {"id": "spurs-espuela", "plancha": "5.png", "punto": [233, 355], "separar": 3},
+    {"id": "lakers", "plancha": "5.png", "caja": [252, 340, 412, 422], "punto": [320, 378], "separar": 3},
+    {"id": "bulls-letras", "plancha": "5.png", "caja": [78, 383, 131, 483], "punto": [105, 435]},
+    {"id": "jugador-pelota", "plancha": "5.png", "caja": [131, 383, 206, 483], "punto": [170, 450]},
+    {"id": "entradas-nba", "plancha": "5.png", "punto": [230, 445], "separar": 3},
+    {"id": "spurs", "plancha": "5.png", "caja": [252, 383, 358, 483], "punto": [305, 450], "separar": 3},
+    {"id": "mano-lakers", "plancha": "5.png", "caja": [358, 383, 412, 483], "punto": [385, 440], "separar": 3}
   ]
 }

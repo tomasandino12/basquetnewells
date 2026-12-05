@@ -142,10 +142,10 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
     setElegido(null);
   };
 
-  const elegirDelCajon = (stickerId: string) => {
+  const elegirDelCajon = (stickerId: string, holo = false) => {
     if (destino === 'dorso') return setBorrador((b) => ({ ...b, carta: stickerId }));
     const antes = new Set(pegados.map((p) => p.instanceId));
-    const lista = agregarSticker(pegados, stickerId);
+    const lista = agregarSticker(pegados, stickerId, { holo });
     const nuevo = lista.find((p) => !antes.has(p.instanceId));
     if (!nuevo) return;
     setBorrador((b) => ({ ...b, stickers: lista }));
@@ -182,7 +182,7 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
         key={p.instanceId}
         type="button"
         data-sticker-pegado={p.stickerId}
-        aria-label={`${sticker.nombre}, pegado`}
+        aria-label={`${sticker.nombre}${p.variante === 'holo' ? ' holo' : ''}, pegado`}
         aria-describedby={`${id}-teclas`}
         aria-pressed={elegido === p.instanceId}
         onPointerDown={(e) => alApoyar(e, p)}
@@ -202,7 +202,7 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
           arrastrado && 'vt-pegado-arrastrando cursor-grabbing',
         )}
       >
-        <ImagenDeSticker sticker={sticker} />
+        <ImagenDeSticker sticker={sticker} holo={p.variante === 'holo'} />
       </motion.button>
     );
   });
@@ -264,6 +264,7 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
 
       <CajonDeStickers
         tiene={coleccion.stickers}
+        holo={coleccion.holo}
         pegados={pegados.length}
         destino={destino}
         alCambiarDestino={setDestino}

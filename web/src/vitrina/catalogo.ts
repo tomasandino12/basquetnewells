@@ -1,17 +1,18 @@
-import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_RESERVADOS } from '@datos/coleccion.js';
+import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_RESERVADOS } from '@datos/coleccion.js';
 import type { RarezaDePremio } from './sobre';
 
 /** Las pestañas del cajón de stickers. */
-export type CategoriaDeSticker = 'newells' | 'basquet' | 'logros';
+export type CategoriaDeSticker = 'newells' | 'basquet' | 'nba' | 'logros';
 
 export const CATEGORIAS_DE_STICKER: readonly { id: CategoriaDeSticker; nombre: string }[] = [
   { id: 'newells', nombre: "Newell's" },
   { id: 'basquet', nombre: 'Básquet' },
+  { id: 'nba', nombre: 'NBA' },
   { id: 'logros', nombre: 'Logros' },
 ];
 
 /** Cómo se consigue uno que todavía no se tiene: lo muestra el candado del cajón. */
-export type OrigenDeSticker = 'inicial' | 'ruleta' | 'logro';
+export type OrigenDeSticker = 'inicial' | 'ruleta' | 'logro' | 'sobre';
 
 // Cada sticker es un calco troquelado de verdad (webp con fondo transparente y su borde blanco), recortado de las
 // planchas por scripts/stickers/recortar.py. La sombra la pone CSS.
@@ -69,6 +70,36 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   'escudo-monograma': { nombre: 'Escudo monograma', categoria: 'newells' },
   'tablero-roto': { nombre: 'Tablero roto', categoria: 'logros' },
   'cero-uno': { nombre: 'Sobre la chicharra', categoria: 'logros' },
+  // 0082: la plancha de NBA (logos, el Jumpman, jugadores). Los jugadores van por equipo y número, sin nombre.
+  'pelota-corona': { nombre: 'Pelota coronada', categoria: 'nba' },
+  nuggets: { nombre: 'Denver Nuggets', categoria: 'nba' },
+  'mano-pelota': { nombre: 'Pelota en la mano', categoria: 'nba' },
+  'aro-y-red': { nombre: 'Aro y red', categoria: 'nba' },
+  knicks: { nombre: 'New York Knicks', categoria: 'nba' },
+  raptors: { nombre: 'Toronto Raptors', categoria: 'nba' },
+  basketball: { nombre: 'Basketball', categoria: 'nba' },
+  'gorra-nba': { nombre: 'Gorra NBA', categoria: 'nba' },
+  heat: { nombre: 'Miami Heat', categoria: 'nba' },
+  'warriors-festejo': { nombre: 'Festejo Warriors', categoria: 'nba' },
+  'orlando-magic': { nombre: 'Orlando Magic', categoria: 'nba' },
+  'pelota-nba': { nombre: 'Pelota NBA', categoria: 'nba' },
+  'spurs-espuela': { nombre: 'Espuela de los Spurs', categoria: 'nba' },
+  'bulls-letras': { nombre: 'Bulls', categoria: 'nba' },
+  'jugador-pelota': { nombre: 'Con la pelota', categoria: 'nba' },
+  'entradas-nba': { nombre: 'Entradas NBA', categoria: 'nba' },
+  spurs: { nombre: 'San Antonio Spurs', categoria: 'nba' },
+  'mano-lakers': { nombre: 'Mano de espuma Lakers', categoria: 'nba' },
+  'magic-1': { nombre: 'Magic #1', categoria: 'nba' },
+  'zapatilla-retro': { nombre: 'Zapatilla retro', categoria: 'nba' },
+  'logo-nba': { nombre: 'Logo NBA', categoria: 'nba' },
+  'lakers-24': { nombre: 'Lakers #24', categoria: 'nba' },
+  'warriors-30': { nombre: 'Warriors #30', categoria: 'nba' },
+  'lakers-23': { nombre: 'Lakers #23', categoria: 'nba' },
+  'spurs-1': { nombre: 'Spurs #1', categoria: 'nba' },
+  bulls: { nombre: 'Chicago Bulls', categoria: 'nba' },
+  jumpman: { nombre: 'Jumpman', categoria: 'nba' },
+  lakers: { nombre: 'Los Angeles Lakers', categoria: 'nba' },
+  'trofeo-nba': { nombre: 'Trofeo de campeón', categoria: 'nba' },
 };
 
 const ARTE_DE_FONDO: Record<string, Pick<Fondo, 'nombre' | 'clase'>> = {
@@ -85,8 +116,9 @@ function arte<T>(tabla: Record<string, T>, id: string): T {
 }
 
 const EN_LA_RULETA = new Set(GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id));
+const DE_SOBRE = new Set(STICKERS_NBA.map((s) => s.id));
 const origenDe = (id: string): OrigenDeSticker =>
-  EN_LA_RULETA.has(id) ? 'ruleta' : (STICKERS_RESERVADOS as readonly string[]).includes(id) ? 'logro' : 'inicial';
+  DE_SOBRE.has(id) ? 'sobre' : EN_LA_RULETA.has(id) ? 'ruleta' : (STICKERS_RESERVADOS as readonly string[]).includes(id) ? 'logro' : 'inicial';
 
 export const STICKERS: Sticker[] = IDS_DE_STICKERS.map(({ id, rareza }) => {
   const imageUrl = imagenDe(id);

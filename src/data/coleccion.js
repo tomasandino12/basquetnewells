@@ -11,12 +11,12 @@
 /** @typedef {{ tipo: 'puntos', id: null } | { tipo: 'sticker' | 'fondo', id: string }} PremioDeRuleta */
 
 /**
- * Los stickers, en el orden del dominio `id_de_sticker` (0077, cambiado en 0078). Los 8 primeros vienen de 0077 (0078
+ * Los stickers de 0078, en el orden del dominio `id_de_sticker` (0077, cambiado en 0078). Los 8 primeros vienen de 0077 (0078
  * sacó `escudo` y `figura`); sus ids quedaron aunque el arte cambió (`tapon` es la pelota girando en el dedo,
  * `zapatillas` la botita roja y blanca): cambiarlos obligaba a reescribir colecciones y giros ya guardados.
  * @type {readonly Coleccionable[]}
  */
-export const STICKERS = Object.freeze([
+const STICKERS_DE_0078 = Object.freeze([
   { id: 'zapatillas', rareza: 'comun' },
   { id: 'triple', rareza: 'comun' },
   { id: 'tapon', rareza: 'comun' },
@@ -59,6 +59,26 @@ export const STICKERS = Object.freeze([
 ]);
 
 /**
+ * Los de básquet NBA (0082, en el orden de su insert): salen sólo de sobres, Tienda y ruleta, nunca de inicio. Desde
+ * 0080 el dominio ya no lleva la lista: un sticker nuevo es un insert en `coleccionable`.
+ * @type {readonly Coleccionable[]}
+ */
+export const STICKERS_NBA = Object.freeze([
+  ...['pelota-corona', 'nuggets', 'mano-pelota', 'aro-y-red', 'knicks', 'raptors', 'basketball', 'gorra-nba', 'heat',
+    'warriors-festejo', 'orlando-magic', 'pelota-nba', 'spurs-espuela', 'bulls-letras', 'jugador-pelota', 'entradas-nba',
+    'spurs', 'mano-lakers'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('comun') })),
+  ...['magic-1', 'zapatilla-retro', 'logo-nba', 'lakers-24', 'warriors-30', 'lakers-23', 'spurs-1']
+    .map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('raro') })),
+  ...['bulls', 'jumpman', 'lakers', 'trofeo-nba'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('epico') })),
+]);
+
+/** Todos los stickers: los de 0078 (el dominio viejo) y después los de 0082. */
+export const STICKERS = Object.freeze([...STICKERS_DE_0078, ...STICKERS_NBA]);
+
+/** Los del dominio `id_de_sticker` de 0078, para el contrato con esa migración. */
+export const IDS_DEL_DOMINIO_DE_STICKER = Object.freeze(STICKERS_DE_0078.map((s) => s.id));
+
+/**
  * Los fondos del ESCENARIO (lo que hay detrás de la carta), en el orden del dominio `id_de_fondo` de 0077. No
  * confundir con los fondos de adentro de la carta (web/src/vitrina/fondos.ts).
  * @type {readonly Coleccionable[]}
@@ -71,7 +91,7 @@ export const FONDOS_DE_ESCENARIO = Object.freeze([
 ]);
 
 /** Lo que tiene cualquier jugador desde el arranque (coleccion_inicial de 0078): los stickers comunes y dos fondos. */
-export const STICKERS_INICIALES = Object.freeze(STICKERS.filter((s) => s.rareza === 'comun').map((s) => s.id));
+export const STICKERS_INICIALES = Object.freeze(STICKERS_DE_0078.filter((s) => s.rareza === 'comun').map((s) => s.id));
 export const FONDOS_INICIALES = Object.freeze(['parquet', 'cancha-nocturna']);
 
 /**
@@ -127,6 +147,7 @@ export const ESCENARIO_LIBRE = Object.freeze({
 });
 
 const CLAVES_DE_PEGADO = Object.freeze(['instanceId', 'rotation', 'scale', 'stickerId', 'xPct', 'yPct', 'zIndex']);
+const VARIANTES_DE_PEGADO = Object.freeze(['normal', 'holo']);
 
 const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
@@ -141,7 +162,9 @@ export function stickersDeEscenarioValidos(lista) {
   const vistos = new Set();
   for (const s of lista) {
     if (s === null || typeof s !== 'object' || Array.isArray(s)) return false;
-    if (Object.keys(s).sort().join() !== CLAVES_DE_PEGADO.join()) return false;
+    // Desde 0080, una octava clave opcional: `variante` (normal u holo).
+    if (Object.keys(s).filter((k) => k !== 'variante').sort().join() !== CLAVES_DE_PEGADO.join()) return false;
+    if ('variante' in s && !VARIANTES_DE_PEGADO.includes(s.variante)) return false;
     if (typeof s.instanceId !== 'string' || s.instanceId.length < 1 || s.instanceId.length > maxLargoDeInstancia) return false;
     if (vistos.has(s.instanceId)) return false;
     vistos.add(s.instanceId);

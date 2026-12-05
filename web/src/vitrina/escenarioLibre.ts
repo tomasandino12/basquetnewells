@@ -105,17 +105,18 @@ export function lugarLibre(pegados: readonly StickerEnEscenario[], azar: () => n
   return { xPct: redondear(mejor.x), yPct: redondear(mejor.y) };
 }
 
-type Opciones = { azar?: () => number; nuevoId?: () => string; en?: { x: number; y: number } };
+type Opciones = { azar?: () => number; nuevoId?: () => string; en?: { x: number; y: number }; holo?: boolean };
 
 const idAlAzar = () => `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /**
  * Pega un sticker del cajón: encima de los otros stickers (siempre detrás de la carta), con un giro chico al azar y
- * en `en` (si se soltó en un lugar) o en el lugar libre más lejos. Lleno, devuelve los mismos.
+ * en `en` (si se soltó en un lugar) o en el lugar libre más lejos. Con `holo`, la versión holo (la base exige que la
+ * tenga). Lleno, devuelve los mismos.
  */
 export function agregarSticker(pegados: readonly StickerEnEscenario[], stickerId: string, opciones: Opciones = {}): StickerEnEscenario[] {
   if (estaLleno(pegados)) return [...pegados];
-  const { azar = Math.random, nuevoId = idAlAzar, en } = opciones;
+  const { azar = Math.random, nuevoId = idAlAzar, en, holo = false } = opciones;
   const lugar = en ? lugarAlSoltar(en.x, en.y, 1) : lugarLibre(pegados, azar);
   const nuevo: StickerEnEscenario = {
     instanceId: nuevoId(),
@@ -124,6 +125,7 @@ export function agregarSticker(pegados: readonly StickerEnEscenario[], stickerId
     rotation: redondear((azar() * 2 - 1) * GIRO_INICIAL),
     scale: 1,
     zIndex: pegados.length + 1,
+    ...(holo ? { variante: 'holo' as const } : {}),
   };
   return normalizarCapas([...pegados, nuevo]);
 }
