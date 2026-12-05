@@ -56,7 +56,9 @@ export default defineConfig({
   },
   // Las fuentes se reusan de /public de la app vieja, que queda fuera de web/.
   server: { fs: { allow: ['..'] } },
-  build: { outDir: 'dist', emptyOutDir: true },
+  // assetsInlineLimit 0: por defecto Vite mete como `data:` las imágenes de menos de 4 KB, y la CSP de vercel.json
+  // no deja cargar `data:` en img-src. Así se rompía el sticker «El más grande del interior» (2,6 KB) en producción.
+  build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0 },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

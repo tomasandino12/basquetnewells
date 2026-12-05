@@ -44,6 +44,14 @@ test('el deploy arma web/ y la sirve en /app; la de siempre queda en /app/clasic
   assert.match(leer('web/vite.config.ts'), /base: '\/nueva\/'/, 'lo armado tiene que pedir sus archivos en /nueva/');
 });
 
+test('ninguna imagen de web/ se incrusta como data: (la CSP no la deja cargar)', () => {
+  const csp = JSON.stringify(json('vercel.json').headers);
+  const imgSrc = [...csp.matchAll(/img-src ([^;]*)/g)].map((m) => m[1]);
+  assert.ok(imgSrc.length > 0, 'vercel.json tiene que declarar img-src');
+  if (imgSrc.every((s) => /\bdata:/.test(s))) return;
+  assert.match(leer('web/vite.config.ts'), /assetsInlineLimit: 0\b/, 'sin data: en img-src, Vite no puede incrustar las imágenes chicas');
+});
+
 test('la app vieja no carga nada de web/ ni de React', () => {
   const html = leer('public/index.html');
   assert.ok(!/web\/|react/i.test(html), 'public/index.html no referencia web/ ni React');
