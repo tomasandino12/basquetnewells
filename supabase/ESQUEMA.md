@@ -628,6 +628,19 @@ Spec: `docs/superpowers/specs/2026-10-19-datos-conectados-design.md`.
   `tests/rollback0059.sql`; contratos: `tests/contratoEmergencia.test.js`.
 - Texto legal que hay que publicar con esta migración: `docs/privado/LEGAL-EMERGENCIAS.md`.
 
+## Economía de la Vitrina (0080)
+
+Spec: `docs/gamificacion-visual/ECONOMIA-SPEC.md`. Todo de un jugador, cerrado: sin grants ni policies, se entra sólo por RPC que arrancan por `mi_jugador()`.
+
+- `coleccionable` (tipo, id, rareza, origen): el catálogo único. `tipo` sticker, fondo (escenario), fondo_carta o titulo; `origen` inicial, sobre o merito (este nunca se sortea ni se vende). La única tabla de la economía que `authenticated` lee.
+- `coleccion_jugador`: lo ganado, con variante normal u holo. `coleccion_de()` = inicial + giros + esto (+ todo para la cuenta de prueba).
+- `sobre_jugador`: sobres de Tienda, ruleta o hitos de la carta; se abren una vez y guardan sus 3 premios.
+- `compra`: cada compra con su precio; la fila `compra` (negativa) de `movimiento_puntos` lo copia.
+- `buff_jugador`: Suerte Épica x2 (por sobres) y Puntos x2 (7 días, por trigger `bonus_x2`).
+- `protector_racha`: hasta 2 guardados.
+- `escenario_jugador` suma `titulo_id` y `fondo_carta_id`; los stickers pegados aceptan `variante`.
+- RPC: `mi_coleccion`, `guardar_mi_vitrina`, `mis_sobres`, `abrir_sobre`, `abrir_sobre_de_prueba`. Verificación: `tests/verificarEconomia.sql`.
+
 ## Orden de persistencia de una importación
 
 `src/data/repositorio.js` expone una función por operación de base de datos, sin transacción que las envuelva. Persistir un partido importado requiere, en este orden:

@@ -126,3 +126,71 @@ export function sobreDeHito(antes, ahora) {
   if (antes.division !== ahora.division) return 'bronce';
   return null;
 }
+
+/** @typedef {'sticker' | 'fondo' | 'fondo_carta' | 'titulo'} TipoDeColeccionable */
+/** @typedef {'inicial' | 'sobre' | 'merito'} OrigenDeColeccionable */
+/** @typedef {{ tipo: TipoDeColeccionable, id: string, rareza: RarezaDeItem, origen: OrigenDeColeccionable }} ItemDelCatalogo */
+
+const item = (tipo, origen) => (id, rareza) => Object.freeze({ tipo, id, rareza, origen });
+
+const stickerInicial = item('sticker', 'inicial');
+const stickerDeSobre = item('sticker', 'sobre');
+const stickerDeMerito = item('sticker', 'merito');
+
+/**
+ * El catálogo único (la tabla `coleccionable` de 0080, en el mismo orden). `fondo` es un escenario de la Vitrina;
+ * `fondo_carta`, el de adentro de la carta. `merito` nunca sale de sobres, Tienda ni ruleta. El arte (nombre,
+ * imagen) lo pone web/src/vitrina; el de los títulos, NOMBRE_DE_TITULO.
+ * @type {readonly ItemDelCatalogo[]}
+ */
+export const CATALOGO = Object.freeze([
+  ...['zapatillas', 'triple', 'tapon', 'bandera', 'latido-leproso', 'glorioso', 'megafono', 'escudo-historico',
+    'escudo-estrellas', 'escudo-clasico', 'amar-estos-colores', 'nob-letras', 'nob-ovalo', 'nob-1903', 'newells-letras',
+    'silencio-no-es-mi-idioma', 'prohibido-el-silencio', 'dejarlo-todo', 'dos-colores-una-pasion', 'banner-rojinegro',
+    'tablero', 'red-limpia', 'adentro', 'pizarra'].map((id) => stickerInicial(id, 'comun')),
+  ...['ice-in-my-veins', 'volcada', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra',
+    'mas-grande-del-interior'].map((id) => stickerDeSobre(id, 'raro')),
+  ...['corona', 'escudo-monograma', 'cero-uno'].map((id) => stickerDeSobre(id, 'epico')),
+  stickerDeMerito('coloso', 'raro'),
+  ...['aro-en-llamas', 'copa', 'tablero-roto'].map((id) => stickerDeMerito(id, 'epico')),
+  item('fondo', 'inicial')('parquet', 'comun'),
+  item('fondo', 'inicial')('cancha-nocturna', 'comun'),
+  item('fondo', 'sobre')('tunel', 'comun'),
+  item('fondo', 'sobre')('estadio', 'raro'),
+  item('fondo', 'sobre')('tribuna-rojinegra', 'raro'),
+  item('fondo', 'sobre')('vestuario', 'epico'),
+  item('fondo', 'sobre')('coloso-de-noche', 'legendario'),
+  item('fondo', 'merito')('noche-de-campeon', 'epico'),
+  item('fondo_carta', 'inicial')('tactica', 'comun'),
+  item('fondo_carta', 'inicial')('marmol', 'comun'),
+  item('fondo_carta', 'sobre')('fuego', 'raro'),
+  item('fondo_carta', 'sobre')('rayos', 'raro'),
+  item('fondo_carta', 'sobre')('holograma', 'epico'),
+  ...['destacado', 'en-llamas', 'volvio', 'record'].map((id) => item('fondo_carta', 'merito')(id, 'epico')),
+  ...['sexto-hombre', 'incansable', 'buen-companero', 'motor'].map((id) => item('titulo', 'sobre')(id, 'comun')),
+  ...['francotirador', 'muralla', 'ladron-de-pelotas', 'rey-del-rebote'].map((id) => item('titulo', 'sobre')(id, 'raro')),
+  ...['clutch', 'todo-terreno'].map((id) => item('titulo', 'sobre')(id, 'epico')),
+  ...['corazon-rojinegro', 'leyenda-del-coloso'].map((id) => item('titulo', 'sobre')(id, 'legendario')),
+  ...['capitan', 'mano-caliente', 'hombre-de-hierro'].map((id) => item('titulo', 'merito')(id, 'epico')),
+  item('titulo', 'merito')('record-personal', 'raro'),
+]);
+
+/** Lo que dice cada título debajo del nombre en la carta y en Tu Carrera. */
+export const NOMBRE_DE_TITULO = Object.freeze({
+  'sexto-hombre': 'Sexto Hombre',
+  incansable: 'Incansable',
+  'buen-companero': 'Buen Compañero',
+  motor: 'Motor',
+  francotirador: 'Francotirador',
+  muralla: 'Muralla',
+  'ladron-de-pelotas': 'Ladrón de Pelotas',
+  'rey-del-rebote': 'Rey del Rebote',
+  clutch: 'Clutch',
+  'todo-terreno': 'Todo Terreno',
+  'corazon-rojinegro': 'Corazón Rojinegro',
+  'leyenda-del-coloso': 'Leyenda del Coloso',
+  capitan: 'Capitán',
+  'mano-caliente': 'Mano Caliente',
+  'hombre-de-hierro': 'Hombre de Hierro',
+  'record-personal': 'Récord Personal',
+});
