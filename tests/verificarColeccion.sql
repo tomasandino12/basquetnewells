@@ -1,3 +1,4 @@
+-- (0080 sumó al escenario titulo y fondoCarta, y a mi_coleccion fondosCarta, holo y titulos.)
 -- Verificación de 0077 y 0078 (colección, escenario libre, ruleta semanal e hitos de la carta).
 -- Spec: docs/gamificacion-visual/SPEC.md (§3 y §4). Tasks: docs/gamificacion-visual/TASKS.md (TASK-04).
 --
@@ -155,8 +156,8 @@ begin
       if v_res->'stickers' is distinct from (select jsonb_agg(c.id order by c.id) from coleccion_inicial() c where c.tipo = 'sticker')
          or jsonb_array_length(v_res->'stickers') <> 24 then txt := txt || 'stickers: ' || (v_res->'stickers')::text || '; '; end if;
       if v_res->'fondos' is distinct from '["cancha-nocturna", "parquet"]'::jsonb then txt := txt || 'fondos: ' || (v_res->'fondos')::text || '; '; end if;
-      if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "stickers": []}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
-      if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) <> array['escenario', 'fondos', 'stickers'] then txt := txt || 'trae claves de más; '; end if;
+      if v_res->'escenario' is distinct from '{"fondo": null, "carta": null, "stickers": [], "titulo": null, "fondoCarta": null}'::jsonb then txt := txt || 'escenario: ' || (v_res->'escenario')::text || '; '; end if;
+      if (select array_agg(k order by k) from jsonb_object_keys(v_res) k) <> array['escenario', 'fondos', 'fondosCarta', 'holo', 'stickers', 'titulos'] then txt := txt || 'trae claves de más; '; end if;
     end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
     detalles[1] := case when txt = '' then '24 stickers comunes, 2 fondos, escenario vacío, sin claves de más.' else txt end;
@@ -251,7 +252,7 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
     v_res := guardar_mi_escenario('vestuario', 'corona', v_pegados_a);
     perform set_config('role', v_rol_previo, true);
-    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'vestuario', 'carta', 'corona', 'stickers', v_pegados_a) then
+    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'vestuario', 'carta', 'corona', 'stickers', v_pegados_a, 'titulo', null, 'fondoCarta', null) then
       txt := txt || 'A guardó y volvió ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
     end if;
 
@@ -298,7 +299,7 @@ begin
                from generate_series(1, 12) g);
     v_res := guardar_mi_escenario('parquet', null, v_res2);
     perform set_config('role', v_rol_previo, true);
-    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'parquet', 'carta', null, 'stickers', v_res2) then
+    if v_res->'escenario' is distinct from jsonb_build_object('fondo', 'parquet', 'carta', null, 'stickers', v_res2, 'titulo', null, 'fondoCarta', null) then
       txt := txt || 'B no pudo guardar lo suyo: ' || coalesce((v_res->'escenario')::text, 'null') || '; ';
     end if;
     select count(*) into n from escenario_jugador where jugador_id in (v_a, v_b);
