@@ -714,3 +714,18 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* ---------- Scroll fino ---------- */
+
+/* La barra de 4 px para los paneles de la Vitrina (cajón de stickers, selector de fondos): la del sistema es gruesa
+   y clara, y en el tema oscuro corta el panel. El color sale de --tinta, así se lee en los dos temas. */
+.scroll-fino {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tinta) 28%, transparent) transparent;
+}
+.scroll-fino::-webkit-scrollbar { width: 4px; height: 4px; }
+.scroll-fino::-webkit-scrollbar-track { background: transparent; }
+.scroll-fino::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--tinta) 28%, transparent);
+  border-radius: 999px;
+}

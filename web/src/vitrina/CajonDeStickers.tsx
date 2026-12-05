@@ -5,6 +5,7 @@ import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui
 import { cn } from '../lib/cn';
 import { CATEGORIAS_DE_STICKER, STICKERS, type CategoriaDeSticker, type Sticker } from './catalogo';
 import { ImagenDeSticker } from './ImagenDeSticker';
+import './vitrina.css';
 
 /** Dónde va el sticker que se toca: pegado en el escenario o en el dorso de la carta (uno solo). */
 export type DestinoDelCajon = 'escenario' | 'dorso';
@@ -74,7 +75,7 @@ export function CajonDeStickers({ tiene, pegados, destino, alCambiarDestino, dor
       </div>
 
       <Pestanas defaultValue="todos">
-        <ListaPestanas aria-label="Categorías de stickers" className="overflow-x-auto">
+        <ListaPestanas aria-label="Categorías de stickers" className="scroll-fino overflow-x-auto">
           {pestanas.map((p) => (
             <Pestana key={p.id} value={p.id} className="min-w-fit px-1.5 text-[0.9375rem]">
               {p.nombre}
@@ -83,7 +84,7 @@ export function CajonDeStickers({ tiene, pegados, destino, alCambiarDestino, dor
         </ListaPestanas>
         {pestanas.map((p) => (
           <PanelPestana key={p.id} value={p.id} className="pt-3">
-            <ul className="m-0 grid max-h-[19rem] list-none grid-cols-4 gap-2 overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-5">
+            <ul className="m-0 grid max-h-[19rem] list-none grid-cols-4 gap-2 scroll-fino overflow-y-auto overscroll-contain p-0.5 sm:grid-cols-5">
               {p.lista.map((s) => {
                 const propio = propios.has(s.id);
                 const enDorso = destino === 'dorso' && dorso === s.id;

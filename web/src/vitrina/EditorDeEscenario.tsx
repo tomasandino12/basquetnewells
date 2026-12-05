@@ -16,6 +16,7 @@ import {
 import { ImagenDeSticker } from './ImagenDeSticker';
 import type { Reflectores } from './reflectores';
 import { useMovimientoReducido } from './useMovimientoReducido';
+import './vitrina.css';
 
 type Props = {
   /** Lo que tiene (lo calcula la base) y el escenario de ahora, del que arranca el borrador. */
@@ -273,7 +274,7 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
 
       <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-2 text-sm font-semibold">Fondo</legend>
-        <div className="flex gap-3 overflow-x-auto pb-1">
+        <div className="scroll-fino flex gap-3 overflow-x-auto pb-1">
           <Miniatura grupo={`${id}-fondo`} nombre="Sin fondo" elegida={borrador.fondo === null} alElegir={() => setBorrador({ ...borrador, fondo: null })} />
           {fondos.map((f) => (
             <Miniatura key={f.id} grupo={`${id}-fondo`} nombre={f.nombre} fondo={f} elegida={borrador.fondo === f.id} alElegir={() => setBorrador({ ...borrador, fondo: f.id })} />

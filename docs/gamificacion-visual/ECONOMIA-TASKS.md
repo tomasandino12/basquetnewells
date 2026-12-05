@@ -12,7 +12,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E3 | Migración 0081 (ruleta v2, tienda) | [x] ecec981, en prod 05/12 (verificarTienda 10/10) |
 | E4 | Repo `src/data/repos/economia.js` + fachada | [x] ver git log |
 | E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
-| E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [ ] |
+| E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [x] |
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [ ] |
 | E8 | Pantalla Tienda + nav | [ ] |
 | E9 | Ruleta v2 en Inicio | [ ] |

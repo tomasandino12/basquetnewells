@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -34,12 +35,38 @@ function precargarFuentes(): Plugin {
   };
 }
 
+// Las carpetas de arte de la Vitrina (src/vitrina/assets.ts). En Vercel la raíz del repo se publica tal cual y
+// /public/packs/… existe; en `vite dev` no, porque Vite sólo sirve web/. Esto las sirve en desarrollo, sólo webp
+// y sólo de estas cuatro carpetas. Si el archivo no está, 404 y la pantalla muestra el fallback.
+const CARPETAS_DE_ARTE = new Set(['packs', 'escenarios', 'fondos-carta', 'stickers']);
+
+function servirArteDeLaVitrina(): Plugin {
+  const raiz = fileURLToPath(new URL('../public/', import.meta.url));
+  return {
+    name: 'oficina-arte-de-la-vitrina',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const partes = /^\/public\/([a-z-]+)\/([a-z0-9-]+\.webp)$/.exec((req.url ?? '').split('?')[0]);
+        if (!partes || !CARPETAS_DE_ARTE.has(partes[1])) return next();
+        try {
+          const datos = await readFile(`${raiz}${partes[1]}/${partes[2]}`);
+          res.setHeader('Content-Type', 'image/webp');
+          res.end(datos);
+        } catch {
+          res.statusCode = 404;
+          res.end();
+        }
+      });
+    },
+  };
+}
+
 // La app vieja se sirve sin armado desde /public y /src. Esto se arma en el deploy
 // de Vercel y se publica aparte, en /nueva, para que Tomás vaya viendo la mudanza
 // (vercel.json). Mudar una pantalla de la app vieja a React sigue siendo un paso aparte.
 export default defineConfig({
   base: '/nueva/',
-  plugins: [react(), tailwindcss(), precargarFuentes()],
+  plugins: [react(), tailwindcss(), precargarFuentes(), servirArteDeLaVitrina()],
   // Que /src/data de la app vieja (lógica pura) se pueda importar tal cual.
   // fileURLToPath y no .pathname: en Windows .pathname da «/C:/…» y el atajo no anda.
   resolve: {
