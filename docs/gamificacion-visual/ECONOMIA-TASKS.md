@@ -13,7 +13,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E4 | Repo `src/data/repos/economia.js` + fachada | [x] ec40929 |
 | E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [x] 02381e8 |
-| E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [ ] |
+| E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [x] 767b313 |
 | E8 | Pantalla Tienda + nav | [ ] |
 | E9 | Ruleta v2 en Inicio | [ ] |
 | E10 | Stickers NBA + variante holo | [ ] |
