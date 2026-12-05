@@ -9,7 +9,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 |---|---|---|
 | E1 | Lógica pura `src/data/economia.js` | [x] 88837d7 |
 | E2 | Migración 0080 (catálogo, colección, sobres, compras, buffs, puntos) | [x] f96a952, **sin aplicar** |
-| E3 | Migración 0081 (ruleta v2, tienda) | [ ] |
+| E3 | Migración 0081 (ruleta v2, tienda) | [x] (este commit), aplicada **sólo en local** |
 | E4 | Repo `src/data/repos/economia.js` + fachada | [ ] |
 | E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [ ] |
@@ -51,6 +51,9 @@ no tienen caso SQL (necesitan semanas de carta): probarlos a mano.
   prueba con `p_forzar`. `tienda_estado()`, `comprar(p_tipo, p_id)`, rotación determinista por lunes.
 - Acepta: sin saldo → `SALDO_INSUFICIENTE`; tercer protector → `TOPE_DE_PROTECTORES`; ítem fuera de rotación →
   `FUERA_DE_ROTACION`; prueba compra a 0 sin escribir.
+- Hecho: verificación en `tests/verificarTienda.sql` (10 casos, OK en local); `verificarColeccion` y
+  `verificarCuentaDePrueba` validan los giros con `ruleta_premio_valido`. Firma final: `comprar(p_tipo, p_id, p_variante
+  default 'normal')` y `girar_ruleta_de_prueba(p_forzar)` aparte (girar_ruleta no cambia de firma).
 
 ## E4 — Repo
 - `src/data/repos/economia.js` (mappers camelCase), línea en `repositorio.js`, `tests/repoEconomia.test.js`.

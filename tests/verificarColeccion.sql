@@ -1,4 +1,5 @@
--- (0080 sumó al escenario titulo y fondoCarta, y a mi_coleccion fondosCarta, holo y titulos.)
+-- (0080 sumó al escenario titulo y fondoCarta, y a mi_coleccion fondosCarta, holo y titulos.
+--  0081 cambió la ruleta a la v2: los casos 3, 5 y 10 validan con ruleta_premio_valido.)
 -- Verificación de 0077 y 0078 (colección, escenario libre, ruleta semanal e hitos de la carta).
 -- Spec: docs/gamificacion-visual/SPEC.md (§3 y §4). Tasks: docs/gamificacion-visual/TASKS.md (TASK-04).
 --
@@ -73,7 +74,7 @@ declare
     '2. Con menos de 3 entrenamientos no se gira (FALTAN_ENTRENAMIENTOS) y no queda nada',
     '3. Girar: el premio es el de su gajo y ruleta_estado_de lo muestra',
     '4. Idempotente: dos giros en la misma semana devuelven lo mismo',
-    '5. Nunca un premio repetido mientras quede algo nuevo; con todo, puntos (+5, motivo ruleta)',
+    '5. Ruleta v2: cada premio es de su gajo y se otorga; un ítem nunca se repite; puntos 10/15 en la libreta',
     '6. guardar_mi_escenario: guarda lo que tiene; NO_LO_TENES, NO_EXISTE y STICKERS_INVALIDOS sin escribir',
     '7. mis_hitos_de_carta: la primera semana y cada cambio de escalón',
     '8. Quien no es jugador (profe, coordinador, familia, sin vínculo) recibe null',
@@ -186,10 +187,7 @@ begin
     txt := '';
     v_res := ruleta_girar(v_a, v_l - 7 + 6);
     if (v_res->>'yaGirada')::boolean is distinct from false then txt := txt || 'el primer giro dice yaGirada; '; end if;
-    if not exists (select 1 from ruleta_gajos() g
-                   where g.gajo = (v_res->>'gajo')::integer
-                     and g.premio_tipo = v_res->'premio'->>'tipo'
-                     and g.premio_id is not distinct from v_res->'premio'->>'id') then
+    if not ruleta_premio_valido((v_res->>'gajo')::integer, v_res->'premio'->>'tipo', v_res->'premio'->>'id') then
       txt := txt || 'el premio no es el de su gajo: ' || v_res::text || '; ';
     end if;
     v_res2 := ruleta_estado_de(v_a, v_l - 7 + 6);
@@ -212,42 +210,54 @@ begin
     detalles[4] := case when txt = '' then 'Mismo gajo y premio, yaGirada true, un solo giro.' else txt end;
 
 
-    /* ---------- 5: nunca repetido ---------- */
+    /* ---------- 5: ruleta v2 (0081): cada premio es de su gajo y se otorga ---------- */
 
     txt := '';
     for k in 2..20 loop
       v_res := ruleta_girar(v_a, v_l - 7 * k + 6);
-      if not exists (select 1 from ruleta_gajos() g
-                     where g.gajo = (v_res->>'gajo')::integer
-                       and g.premio_tipo = v_res->'premio'->>'tipo'
-                       and g.premio_id is not distinct from v_res->'premio'->>'id') then
+      if not ruleta_premio_valido((v_res->>'gajo')::integer, v_res->'premio'->>'tipo', v_res->'premio'->>'id') then
         txt := txt || 'semana ' || k || ': el premio no es el de su gajo; ';
       end if;
     end loop;
     select count(*), count(distinct (premio_tipo, premio_id)) into n, m
-    from giro_semanal where jugador_id = v_a and premio_tipo <> 'puntos';
-    if n <> m then txt := txt || 'hay premios repetidos (' || n || ' giros, ' || m || ' distintos); '; end if;
-    if n <> 6 then txt := txt || 'en 20 giros salieron ' || n || ' premios (esperaba los 6); '; end if;
+    from giro_semanal where jugador_id = v_a and premio_tipo in ('sticker', 'fondo', 'fondo_carta', 'titulo');
+    if n <> m then txt := txt || 'hay ítems repetidos (' || n || ' giros, ' || m || ' distintos); '; end if;
+    if n <> (select count(*) from coleccion_jugador where jugador_id = v_a and origen = 'ruleta') then
+      txt := txt || 'ítems sin otorgar; ';
+    end if;
+    if (select count(*) from giro_semanal where jugador_id = v_a and premio_tipo = 'buff')
+       <> (select count(*) from buff_jugador where jugador_id = v_a and origen = 'ruleta') then
+      txt := txt || 'buffs sin otorgar; ';
+    end if;
+    if (select count(*) from giro_semanal where jugador_id = v_a and premio_tipo = 'sobre')
+       <> (select count(*) from sobre_jugador where jugador_id = v_a and origen = 'ruleta') then
+      txt := txt || 'sobres sin otorgar; ';
+    end if;
+    if (select count(*) from giro_semanal where jugador_id = v_a and premio_tipo = 'protector')
+       <> (select count(*) from protector_racha where jugador_id = v_a and origen = 'ruleta')
+       or (select count(*) from protector_racha where jugador_id = v_a) > 2 then
+      txt := txt || 'protectores sin otorgar o de más; ';
+    end if;
     select count(*) into v_puntos_giros from giro_semanal where jugador_id = v_a and premio_tipo = 'puntos';
     select count(*), coalesce(sum(puntos), 0) into n, m from movimiento_puntos where jugador_id = v_a and motivo = 'ruleta';
-    if n <> v_puntos_giros or m <> 5 * v_puntos_giros then
+    if n <> v_puntos_giros
+       or m <> (select coalesce(sum(premio_id::integer), 0) from giro_semanal where jugador_id = v_a and premio_tipo = 'puntos') then
       txt := txt || v_puntos_giros || ' giros de puntos dieron ' || n || ' movimientos y ' || m || ' puntos; ';
     end if;
-    -- Ya tiene todo: un giro más (semana 21, con asistencia cargada acá) da puntos.
-    perform set_config('request.jwt.claims', json_build_object('sub', v_p, 'role', 'authenticated')::text, true);
-    for d in 0..2 loop
-      insert into entrenamiento (club_id, plantel_id, fecha) values (v_club, v_pl, v_l - 7 * 21 + d) returning id into v_ent;
-      insert into asistencia (entrenamiento_id, jugador_id, club_id, estado) values (v_ent, v_a, v_club, 'presente');
-    end loop;
-    v_res := ruleta_girar(v_a, v_l - 7 * 21 + 6);
-    if v_res->'premio'->>'tipo' <> 'puntos' then txt := txt || 'con todo, salió ' || v_res::text || '; '; end if;
     estados[5] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[5] := case when txt = '' then '6 premios distintos en 20 giros; ' || v_puntos_giros || ' de puntos con su movimiento; con todo, puntos.' else txt end;
+    detalles[5] := case when txt = '' then '20 giros v2: ' ||
+      (select string_agg(premio_tipo || coalesce(':' || premio_id, ''), ', ' order by lunes) from giro_semanal where jugador_id = v_a)
+      else txt end;
 
 
     /* ---------- 6: guardar el escenario ---------- */
 
     txt := '';
+    -- Con la ruleta v1 A los ganaba girando; con la v2 (0081) se le dan acá.
+    insert into coleccion_jugador (club_id, jugador_id, tipo, item_id, origen)
+    select v_club, v_a, x.tipo, x.id, 'sobre'
+    from (values ('fondo', 'vestuario'), ('sticker', 'corona'), ('sticker', 'mas-grande-del-interior')) as x(tipo, id)
+    on conflict (jugador_id, tipo, item_id, variante) do nothing;
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_k1, 'role', 'authenticated')::text, true);
     v_res := guardar_mi_escenario('vestuario', 'corona', v_pegados_a);
@@ -399,7 +409,9 @@ begin
     end;
     begin
       insert into giro_semanal (club_id, jugador_id, lunes, gajo, premio_tipo, premio_id)
-      values (v_club, v_a, v_l - 7 * 22, 2, 'fondo', 'estadio');
+      values (v_club, v_b, v_l - 7 * 22, 7, 'fondo', 'estadio');
+      insert into giro_semanal (club_id, jugador_id, lunes, gajo, premio_tipo, premio_id)
+      values (v_club, v_b, v_l - 7 * 23, 7, 'fondo', 'estadio');
       txt := txt || 'dejó un premio repetido; ';
     exception when unique_violation then null;
     when others then txt := txt || 'premio repetido dio ' || sqlerrm || '; ';

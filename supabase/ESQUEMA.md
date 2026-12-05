@@ -641,6 +641,16 @@ Spec: `docs/gamificacion-visual/ECONOMIA-SPEC.md`. Todo de un jugador, cerrado: 
 - `escenario_jugador` suma `titulo_id` y `fondo_carta_id`; los stickers pegados aceptan `variante`.
 - RPC: `mi_coleccion`, `guardar_mi_vitrina`, `mis_sobres`, `abrir_sobre`, `abrir_sobre_de_prueba`. Verificación: `tests/verificarEconomia.sql`.
 
+### Ruleta v2 y Tienda semanal (0081)
+
+Sin tablas nuevas: escribe en las de 0080.
+
+- `ruleta_gajos()` v2 (8 gajos, `GAJOS_V2`): Suerte Épica x2, +10, sobre Bronce, protector, Puntos x2, +15, sobre Plata, ítem de la rotación. `ruleta_girar` otorga en `buff_jugador`, `protector_racha`, `sobre_jugador`, `movimiento_puntos` (motivo `ruleta`) o `coleccion_jugador` (origen `ruleta`), todo con referencia el lunes. Protector con 2 guardados o rotación sin nada nuevo: +10.
+- `giro_semanal`: `premio_tipo` suma fondo_carta, titulo, buff, sobre y protector; los puntos v2 guardan el monto en `premio_id` ('10', '15'; los de 0077 quedan null). El unique de premios es el índice parcial `giro_semanal_item_unico` (sólo ítems). El sello valida con `ruleta_premio_valido(gajo, tipo, id)`.
+- Rotación (`tienda_rotacion(jugador, lunes)`, interna): 1 escenario o fondo de carta, 1 título, 1 sticker y 1 sticker holo de origen `sobre`, por `hashtext(lunes || id)`, sin lo que el jugador tenía al arrancar la semana (estable aunque compre). Precios: `economia_precio(tipo, id, variante)`; el holo, al de legendario.
+- RPC: `tienda_estado()` (saldo, protectores, buffs, sobres sin abrir, rotación con `loTenes`, precios, `cierraEn`, `dePrueba`), `comprar(tipo, id, variante)` (compra + movimiento `compra` negativo + lo comprado; errores `NO_EXISTE`, `YA_LO_TENES`, `FUERA_DE_ROTACION`, `TOPE_DE_PROTECTORES`, `SALDO_INSUFICIENTE`) y `girar_ruleta_de_prueba(gajo)`. La cuenta de prueba compra a 0 y gira sin escribir nada.
+- Verificación: `tests/verificarTienda.sql` (10 casos); `verificarColeccion.sql` y `verificarCuentaDePrueba.sql` validan los giros con `ruleta_premio_valido`.
+
 ## Orden de persistencia de una importación
 
 `src/data/repositorio.js` expone una función por operación de base de datos, sin transacción que las envuelva. Persistir un partido importado requiere, en este orden:

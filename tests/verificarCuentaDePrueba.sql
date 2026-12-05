@@ -132,10 +132,8 @@ begin
     v_res2 := girar_ruleta();
     perform set_config('role', v_rol_previo, true);
     if v_res is null or v_res2 is null then txt := txt || 'P recibió null; '; end if;
-    if not exists (select 1 from ruleta_gajos() g
-                   where g.gajo = (v_res->>'gajo')::integer
-                     and g.premio_tipo = v_res->'premio'->>'tipo'
-                     and g.premio_id is not distinct from v_res->'premio'->>'id') then
+    -- Ruleta v2 (0081): el premio de un gajo puede ser un ítem de la rotación.
+    if not ruleta_premio_valido((v_res->>'gajo')::integer, v_res->'premio'->>'tipo', v_res->'premio'->>'id') then
       txt := txt || 'el premio no es el de su gajo: ' || coalesce(v_res::text, 'null') || '; ';
     end if;
     if (v_res2->>'yaGirada')::boolean is distinct from false then txt := txt || 'el segundo giro dice yaGirada; '; end if;

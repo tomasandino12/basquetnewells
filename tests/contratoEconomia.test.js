@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STICKERS } from '../src/data/coleccion.js';
 import {
-  CALIDADES_DE_SOBRE, CATALOGO, COMPENSACION_POR_RAREZA, MAX_PROTECTORES, NOMBRE_DE_TITULO, PROBABILIDADES, RAREZAS_DE_ITEM,
+  CALIDADES_DE_SOBRE, CATALOGO, COMPENSACION_POR_RAREZA, DIAS_DE_PUNTOS_X2, ERRORES_DE_ECONOMIA, GAJOS_V2, MAX_PROTECTORES,
+  NOMBRE_DE_TITULO, PRECIO_DE_ITEM, PRECIO_DE_PROTECTOR, PRECIO_DE_SOBRE, PROBABILIDADES, RAREZAS_DE_ITEM, SOBRES_CON_SUERTE,
 } from '../src/data/economia.js';
 
 /**
  * La economía vive en la base (0080: la que sortea y cobra) y su espejo en src/data/economia.js. Este test lee la
  * migración y compara el catálogo, las probabilidades, las compensaciones y el tope de protectores, y fija lo que
  * promete sobre privacidad: tablas de chicos cerradas y RPC que arrancan por mi_jugador().
+ *
+ * 0081 (ruleta v2 y Tienda): gajos, precios, topes, días y errores, con el mismo criterio.
  *
  * Modelo: tests/contratoColeccion.test.js.
  */
@@ -88,4 +91,78 @@ test('contrato economía: lo de mérito no entra al sorteo', () => {
   const pool = funcion('sobre_pool');
   assert.match(pool, /c\.origen = 'sobre'/);
   assert.match(pool, /c\.origen <> 'merito'/);
+});
+
+
+/* ---------- 0081: ruleta v2 y Tienda ---------- */
+
+const sql81 = readFileSync('supabase/migrations/0081_ruleta_v2_tienda.sql', 'utf8')
+  .replace(/\r\n/g, '\n')
+  .replace(/--[^\n]*/g, '');
+
+const funcion81 = (nombre) => {
+  const m = sql81.match(new RegExp(`create (or replace )?function ${nombre}\\([\\s\\S]*?\\$fn\\$([\\s\\S]*?)\\$fn\\$`));
+  assert.ok(m, `no encontré la función ${nombre} en 0081`);
+  return m[2];
+};
+
+const constante81 = (cuerpo, nombre) => {
+  const m = cuerpo.match(new RegExp(`${nombre} constant integer := (\\d+);`));
+  assert.ok(m, `no encontré ${nombre}`);
+  return Number(m[1]);
+};
+
+test('contrato economía 0081: los gajos de ruleta_gajos son GAJOS_V2, en orden', () => {
+  const filas = [...funcion81('ruleta_gajos').matchAll(/\((\d+), '(\w+)', (?:'([\w-]+)'|null::text)\)/g)]
+    .map(([, n, tipo, id]) => ({ n: Number(n), tipo, id: id ?? null }));
+  assert.deepEqual(filas.map((g) => g.n), GAJOS_V2.map((_, i) => i));
+  assert.deepEqual(filas.map(({ tipo, id }) => ({ tipo, id })), GAJOS_V2.map((g) => ({ ...g })));
+  assert.equal(constante81(funcion81('ruleta_girar'), 'c_total_gajos'), GAJOS_V2.length);
+  // El random() de los giros de prueba también cubre los 8.
+  for (const f of ['girar_ruleta', 'girar_ruleta_de_prueba']) {
+    assert.match(funcion81(f), new RegExp(`floor\\(random\\(\\) \\* ${GAJOS_V2.length}\\)`), f);
+  }
+});
+
+test('contrato economía 0081: precios de sobres, ítems, holo y protector', () => {
+  const precio = funcion81('economia_precio');
+  for (const c of CALIDADES_DE_SOBRE) assert.match(precio, new RegExp(`when '${c}' then ${PRECIO_DE_SOBRE[c]}\\b`), c);
+  assert.match(precio, new RegExp(`p_tipo = 'protector' then ${PRECIO_DE_PROTECTOR}\\b`));
+  assert.match(precio, /p_variante = 'holo' then public\.precio_de_rareza\('legendario'\)/);
+  const porRareza = funcion81('precio_de_rareza');
+  for (const r of RAREZAS_DE_ITEM) assert.match(porRareza, new RegExp(`when '${r}' then ${PRECIO_DE_ITEM[r]}\\b`), r);
+});
+
+test('contrato economía 0081: topes, días de Puntos x2 y sobres con suerte', () => {
+  const girar = funcion81('ruleta_girar');
+  assert.equal(constante81(girar, 'c_max_protectores'), MAX_PROTECTORES);
+  assert.equal(constante81(girar, 'c_dias_de_puntos_x2'), DIAS_DE_PUNTOS_X2);
+  assert.equal(constante81(girar, 'c_sobres_con_suerte'), SOBRES_CON_SUERTE);
+  assert.equal(constante81(funcion81('comprar'), 'c_max_protectores'), MAX_PROTECTORES);
+  assert.equal(constante81(funcion81('tienda_estado'), 'c_max_protectores'), MAX_PROTECTORES);
+});
+
+test('contrato economía 0081: los errores de comprar son los de ERRORES_DE_ECONOMIA', () => {
+  const lanzados = new Set([...funcion81('comprar').matchAll(/raise exception '(\w+)'/g)].map((m) => m[1]));
+  for (const e of lanzados) assert.ok(ERRORES_DE_ECONOMIA.includes(e), `${e} no está en ERRORES_DE_ECONOMIA`);
+  for (const e of ['SALDO_INSUFICIENTE', 'TOPE_DE_PROTECTORES', 'FUERA_DE_ROTACION', 'YA_LO_TENES', 'NO_EXISTE']) {
+    assert.ok(lanzados.has(e), `comprar no lanza ${e}`);
+  }
+});
+
+test('contrato economía 0081: las RPC arrancan por mi_jugador(); la de prueba exige la cuenta de prueba', () => {
+  for (const f of ['tienda_estado', 'comprar', 'girar_ruleta', 'girar_ruleta_de_prueba']) {
+    assert.match(funcion81(f), /v_jugador uuid := public\.mi_jugador\(\);/, f);
+    assert.match(funcion81(f), /if v_jugador is null/, f);
+  }
+  assert.match(funcion81('girar_ruleta_de_prueba'), /not public\.es_cuenta_de_prueba\(v_jugador\)/);
+  for (const f of ['tienda_estado()', 'comprar(text, text, text)', 'girar_ruleta_de_prueba(integer)']) {
+    assert.match(sql81, new RegExp(`grant execute on function ${f.replace(/[()]/g, '\\$&')}\\s+to authenticated;`), f);
+  }
+});
+
+test('contrato economía 0081: la rotación sólo vende lo de origen sobre', () => {
+  const rotacion = funcion81('tienda_rotacion');
+  assert.doesNotMatch(rotacion, /'merito'|'inicial'/);
+  assert.equal([...rotacion.matchAll(/c\.origen = 'sobre'/g)].length, 2);
 });
