@@ -60,12 +60,12 @@
     {"id": "lakers-23", "plancha": "5.png", "punto": [365, 305]},
     {"id": "pelota-nba", "plancha": "5.png", "punto": [289, 314]},
     {"id": "logo-nba", "plancha": "5.png", "punto": [109, 339]},
-    {"id": "spurs-1", "plancha": "5.png", "punto": [172, 370], "separar": 3},
+    {"id": "spurs-1", "plancha": "5.png", "punto": [172, 370], "repartir": 3},
     {"id": "spurs-espuela", "plancha": "5.png", "punto": [233, 355], "separar": 3},
-    {"id": "lakers", "plancha": "5.png", "caja": [252, 340, 412, 422], "punto": [320, 378], "separar": 3},
+    {"id": "lakers", "plancha": "5.png", "punto": [320, 378], "repartir": 3},
     {"id": "bulls-letras", "plancha": "5.png", "caja": [78, 383, 131, 483], "punto": [105, 435]},
-    {"id": "jugador-pelota", "plancha": "5.png", "caja": [131, 383, 206, 483], "punto": [170, 450]},
-    {"id": "entradas-nba", "plancha": "5.png", "punto": [230, 445], "separar": 3},
+    {"id": "jugador-pelota", "plancha": "5.png", "punto": [170, 450], "repartir": 6},
+    {"id": "entradas-nba", "plancha": "5.png", "punto": [230, 445], "repartir": 3, "cerrar": 3},
     {"id": "spurs", "plancha": "5.png", "caja": [252, 383, 358, 483], "punto": [305, 450], "separar": 3},
     {"id": "mano-lakers", "plancha": "5.png", "caja": [358, 383, 412, 483], "punto": [385, 440], "separar": 3}
   ]

@@ -182,6 +182,32 @@ def separado(mascara: np.ndarray, x: int, y: int, radio: int) -> np.ndarray:
     return dilatar(nucleo, radio + 1) & mascara
 
 
+def repartir(mascara: np.ndarray, semillas: list[tuple[int, int]], radio: int) -> np.ndarray:
+    """Troqueles pegados: se erosiona hasta que cada semilla quede en su propio núcleo y después todos crecen a la vez
+    dentro de la máscara; cada píxel es del núcleo que llega primero. El corte cae sólo en el puente que los une, sin
+    caja recta ni puntas comidas (la erosión de «separar» se lleva lo fino, como las letras del logo de Lakers)."""
+    img = Image.fromarray((mascara * 255).astype(np.uint8))
+    for _ in range(radio):
+        img = img.filter(ImageFilter.MinFilter(3))
+    erosionada = np.array(img) > 0
+    etiquetas = np.full(mascara.shape, -1, np.int32)
+    for i, (x, y) in enumerate(semillas):
+        try:
+            nucleo = componente_en(erosionada, x, y)
+        except ValueError:
+            continue
+        etiquetas[nucleo & (etiquetas < 0)] = i
+    while True:
+        libre = mascara & (etiquetas < 0)
+        nuevas = etiquetas.copy()
+        for corrida in (np.roll(etiquetas, 1, 0), np.roll(etiquetas, -1, 0), np.roll(etiquetas, 1, 1), np.roll(etiquetas, -1, 1)):
+            tomar = libre & (nuevas < 0) & (corrida >= 0)
+            nuevas[tomar] = corrida[tomar]
+        if np.array_equal(nuevas, etiquetas):
+            return etiquetas
+        etiquetas = nuevas
+
+
 def listar(fuente: Path, salida: Path) -> None:
     salida.mkdir(parents=True, exist_ok=True)
     modos = json.loads((RAIZ / 'stickers.json').read_text(encoding='utf-8'))['planchas']
@@ -214,9 +240,25 @@ def exportar(fuente: Path, destino: Path) -> None:
             mascaras[nombre] = (rgb, mascara_de_sticker(rgb, modo, plancha.get('blanco')))
         rgb, mascara = mascaras[nombre]
         comp = np.zeros_like(mascara)
-        for punto in s.get('puntos', [s.get('punto')]):
+        if s.get('repartir'):
+            # Semillas: el primer punto de cada sticker de la plancha, así el vecino pegado reclama su parte.
+            hermanos = [o for o in conf['stickers'] if o['plancha'] == nombre]
+            clave = (nombre, s['repartir'])
+            if clave not in mascaras:
+                semillas = [tuple(v * escala for v in o.get('puntos', [o.get('punto')])[0]) for o in hermanos]
+                mascaras[clave] = repartir(mascara, semillas, s['repartir'] * escala)
+            comp = mascaras[clave] == hermanos.index(s)
+        for punto in [] if s.get('repartir') else s.get('puntos', [s.get('punto')]):
             x, y = punto[0] * escala, punto[1] * escala
             comp |= separado(mascara, x, y, s['separar'] * escala) if s.get('separar') else componente_en(mascara, x, y)
+        if s.get('cerrar'):
+            # Una raya clara adentro del dibujo (la del ticket) que llega al borde se lee como fondo y deja una muesca:
+            # engordar y volver a adelgazar la pieza la tapa sin cambiar el contorno.
+            r = s['cerrar'] * escala
+            img = Image.fromarray((comp * 255).astype(np.uint8))
+            for f in [ImageFilter.MaxFilter(3)] * r + [ImageFilter.MinFilter(3)] * r:
+                img = img.filter(f)
+            comp = np.array(img) > 0
         if s.get('caja'):
             # Dos troqueles fundidos que la erosión no separa: se corta por una caja (x0, y0, x1, y1 de la original).
             x0, y0, x1, y1 = (v * escala for v in s['caja'])
