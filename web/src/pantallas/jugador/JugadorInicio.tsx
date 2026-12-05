@@ -1,7 +1,7 @@
 import { CalendarCheck, ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { rachaSemanal, recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
+import { asistenciaSeguida, presenciaDeRacha, rachaSemanal, recursosPracticables, semanaDePracticas, vecesEnLaSemana, vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
 import { proximaSesion } from '@datos/planDelJugador.js';
 import { Consulta } from '../../components/ui/consulta';
@@ -259,12 +259,13 @@ function TuAsistencia() {
   );
 }
 
-function Periodo({ dias, vista, hoy }: { dias: { fecha: string; vino: boolean | null }[]; vista: Vista; hoy: string }) {
+function Periodo({ dias, vista, hoy }: { dias: { fecha: string; vino: boolean | null; cubierto?: boolean }[]; vista: Vista; hoy: string }) {
   const v = vistaDeAsistencia(dias, vista, hoy);
   const presencias = v.dias.map((d: { vino: boolean | null }) => d.vino);
   // key: al cambiar de vista la tarjeta entra de nuevo, como al cambiar de dato en el laboratorio.
   return vista === 'ultimos' ? (
-    <AsistenciaContinuada key={vista} presencias={presencias} />
+    // La racha de la tira, con las faltas cubiertas por un protector sin cortar (en los mismos 10 de siempre).
+    <AsistenciaContinuada key={vista} presencias={presencias} racha={asistenciaSeguida(v.dias.map(presenciaDeRacha))} mejor={v.mejorRacha} />
   ) : (
     <AsistenciaDelPeriodo key={vista} presencias={presencias} vino={v.vino} tomadas={v.tomadas} mejor={v.mejorRacha} />
   );

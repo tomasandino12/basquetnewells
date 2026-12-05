@@ -20,6 +20,17 @@ export function asistenciaSeguida(presencias) {
 }
 
 /**
+ * Cómo cuenta un día para la racha: `vino`, salvo que un protector haya cubierto esa falta (`cubierto`, 0083):
+ * entonces es null, no suma ni corta, como un día sin tomar. La asistencia sigue diciendo falta.
+ * racha_dias de 0083 hace lo mismo en la base.
+ * @param {{ vino: boolean | null, cubierto?: boolean }} dia
+ * @returns {boolean | null}
+ */
+export function presenciaDeRacha(dia) {
+  return dia.cubierto === true ? null : dia.vino;
+}
+
+/**
  * La racha más larga de presencias en la lista (con la misma regla: un día sin tomar no corta).
  * @param {(boolean | null)[]} presencias
  * @returns {number}
@@ -132,8 +143,9 @@ export function recursosPracticables(recursos) {
  * se haya tomado asistencia o no), `mes` o `anio` (los del mes o el año de `hoy`).
  * `dias` trae un día por entrenamiento con `vino`: `true`, `false` o `null` (no se tomó: no cuenta como
  * falta ni como tomada). Devuelve los días del período, a cuántos vino de cuántos tomados, y las rachas.
- * La racha actual es la de toda su historia, no la del período: mirar el mes no la reinicia.
- * @param {{ fecha: string, vino: boolean | null }[]} dias
+ * La racha actual es la de toda su historia, no la del período: mirar el mes no la reinicia. Una falta
+ * cubierta por un protector (`cubierto`) cuenta como tomada pero no corta las rachas (`presenciaDeRacha`).
+ * @param {{ fecha: string, vino: boolean | null, cubierto?: boolean }[]} dias
  * @param {'ultimos' | 'mes' | 'anio'} vista
  * @param {string} hoy
  */
@@ -150,7 +162,7 @@ export function vistaDeAsistencia(dias, vista, hoy) {
     dias: delPeriodo,
     vino: presencias.filter((p) => p === true).length,
     tomadas: presencias.filter((p) => p != null).length,
-    racha: asistenciaSeguida(hasta.map((d) => d.vino)),
-    mejorRacha: mejorRacha(presencias),
+    racha: asistenciaSeguida(hasta.map(presenciaDeRacha)),
+    mejorRacha: mejorRacha(delPeriodo.map(presenciaDeRacha)),
   };
 }

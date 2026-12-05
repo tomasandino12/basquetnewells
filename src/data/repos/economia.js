@@ -57,6 +57,7 @@ const tiendaDesdeFila = (t) => ({
   saldo: Number(t.saldo),
   protectores: Number(t.protectores),
   maxProtectores: Number(t.maxProtectores),
+  faltasCubribles: lista(t.faltasCubribles).map(String),
   buffs: lista(t.buffs).map(buffDesdeFila),
   sobresSinAbrir: Number(t.sobresSinAbrir),
   rotacion: lista(t.rotacion).map(itemDeRotacionDesdeFila),
@@ -124,4 +125,18 @@ export async function comprar({ tipo, id = null, variante = 'normal' }) {
   const { data, error } = await obtenerCliente().rpc('comprar', { p_tipo: tipo, p_id: id ?? null, p_variante: variante ?? 'normal' });
   if (error) throw error;
   return data ? compraDesdeFila(data) : null;
+}
+
+/**
+ * Cubre con un protector guardado la falta de `fecha` (AAAA-MM-DD, una de `faltasCubribles`): ese día no corta la
+ * racha, pero tampoco suma presente. Devuelve la fecha, los protectores que le quedan y los puntos de racha que se
+ * acreditaron al cubrirla. Errores: ERRORES_DE_PROTECTOR. La cuenta de prueba no gasta nada (`dePrueba`).
+ * @param {string} fecha
+ */
+export async function usarProtector(fecha) {
+  const { data, error } = await obtenerCliente().rpc('usar_protector', { p_fecha: fecha });
+  if (error) throw error;
+  return data
+    ? { fecha: String(data.fecha), protectores: Number(data.protectores), puntos: Number(data.puntos ?? 0), dePrueba: data.dePrueba === true }
+    : null;
 }

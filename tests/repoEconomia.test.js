@@ -8,7 +8,7 @@ process.env.SUPABASE_URL = 'http://localhost:54321';
 process.env.SUPABASE_PUBLISHABLE_KEY = 'clave-de-prueba';
 
 const { obtenerCliente } = await import('../src/data/cliente.js');
-const { misSobres, abrirSobre, abrirSobreDePrueba, estadoDeTienda, comprar } = await import('../src/data/repos/economia.js');
+const { misSobres, abrirSobre, abrirSobreDePrueba, estadoDeTienda, comprar, usarProtector } = await import('../src/data/repos/economia.js');
 const { girarRuletaDePrueba, guardarMiVitrina } = await import('../src/data/repos/coleccion.js');
 const { ERRORES_DE_ECONOMIA } = await import('../src/data/economia.js');
 
@@ -28,7 +28,7 @@ beforeEach(() => {
 
 test('mapea tienda_estado', async () => {
   responderRpc({
-    saldo: '120', protectores: 1, maxProtectores: 2, jugador_id: 'j-1',
+    saldo: '120', protectores: 1, maxProtectores: 2, jugador_id: 'j-1', faltasCubribles: ['2026-12-01'],
     buffs: [{ tipo: 'puntos_x2', hasta: '2026-12-11', sobresRestantes: null }, { tipo: 'suerte_epica_x2', hasta: null, sobresRestantes: '2' }],
     sobresSinAbrir: 3,
     rotacion: [{ tipo: 'sticker', id: 'tapon', variante: 'holo', rareza: 'epico', precio: '96', loTenes: false, lugar: 1 }],
@@ -37,7 +37,7 @@ test('mapea tienda_estado', async () => {
     lunes: '2026-11-30', cierraEn: '2026-12-07T03:00:00+00:00', dePrueba: false,
   });
   assert.deepEqual(await estadoDeTienda(), {
-    saldo: 120, protectores: 1, maxProtectores: 2,
+    saldo: 120, protectores: 1, maxProtectores: 2, faltasCubribles: ['2026-12-01'],
     buffs: [{ tipo: 'puntos_x2', hasta: '2026-12-11', sobresRestantes: null }, { tipo: 'suerte_epica_x2', hasta: null, sobresRestantes: 2 }],
     sobresSinAbrir: 3,
     rotacion: [{ tipo: 'sticker', id: 'tapon', variante: 'holo', rareza: 'epico', precio: 96, loTenes: false }],
@@ -49,7 +49,7 @@ test('mapea tienda_estado', async () => {
 
   responderRpc({ saldo: 0, protectores: 0, maxProtectores: 2, buffs: null, sobresSinAbrir: 0, rotacion: null, sobres: null, protector: { precio: 60, max: 2 }, lunes: '2026-11-30', cierraEn: 'x' });
   const vacia = await estadoDeTienda();
-  assert.deepEqual([vacia.buffs, vacia.rotacion, vacia.sobres, vacia.dePrueba], [[], [], [], false]);
+  assert.deepEqual([vacia.buffs, vacia.rotacion, vacia.sobres, vacia.faltasCubribles, vacia.dePrueba], [[], [], [], [], false]);
 });
 
 test('mapea abrir_sobre y mis_sobres', async () => {
@@ -119,6 +119,17 @@ test('null sin jugador', async () => {
   assert.equal(await abrirSobreDePrueba('oro'), null);
   assert.equal(await estadoDeTienda(), null);
   assert.equal(await comprar({ tipo: 'protector' }), null);
+  assert.equal(await usarProtector('2026-12-01'), null);
   assert.equal(await girarRuletaDePrueba(), null);
   assert.equal(await guardarMiVitrina({ fondo: null, carta: null, stickers: [], titulo: null, fondoCarta: null }), null);
+});
+
+test('usarProtector llama a usar_protector con la fecha y mapea la respuesta', async () => {
+  responderRpc({ fecha: '2026-12-01', protectores: '1', puntos: 15, dePrueba: false, jugador_id: 'j-1' });
+  assert.deepEqual(await usarProtector('2026-12-01'), { fecha: '2026-12-01', protectores: 1, puntos: 15, dePrueba: false });
+  assert.deepEqual(llamadas.at(-1), { nombre: 'usar_protector', args: { p_fecha: '2026-12-01' } });
+  for (const codigo of ['SIN_PROTECTOR', 'FECHA_INVALIDA', 'NO_HAY_FALTA', 'YA_CUBIERTO']) {
+    responderRpc(null, { message: codigo, code: 'P0001' });
+    await assert.rejects(usarProtector('2026-12-01'), (e) => e.message === codigo);
+  }
 });

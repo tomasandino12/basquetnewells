@@ -117,3 +117,14 @@ con Suerte Épica x2 (`probabilidadesConSuerte`), resaltada si el buff está act
 
 ## E12 — Protector aplicado
 - Investigar `carta_asistencia_dias` y `puntos_rachas`; un día cubierto cuenta para la racha y no para los puntos.
+- Hecho (05/12): 0083 aplicada en local (falta producción). `racha_dias` = `carta_asistencia_dias` con el día cubierto
+  en null; la leen `puntos_rachas` y «En llamas» de `carta_edicion`. `usar_protector(fecha)` (últimos 7 días, uno por
+  día, el guardado más viejo; FECHA_INVALIDA, YA_CUBIERTO, NO_HAY_FALTA, SIN_PROTECTOR; la de prueba no escribe).
+  `mi_asistencia` suma `cubierto` y `tienda_estado`, `faltasCubribles`. Espejo JS: `presenciaDeRacha` y
+  `rachasCumplidas`; contrato en `tests/contratoProtector.test.js`. UI: «Usar protector» con confirmación en
+  Utilidades de la Tienda. `verificarProtector.sql` 8/8 y Economia, Tienda, Coleccion, CuentaDePrueba, Puntos y Carta OK.
+- Fuera de la spec: la falta sigue siendo falta para la CON de la carta (presentes sobre tomados) y para la
+  asistencia; sólo deja de cortar. Al cubrir, se acreditan en el momento los puntos de racha (cada 5) que la cobertura
+  destraba en los presentes de después (mismo motivo y referencia que `puntos_acreditar`: no se duplican). El
+  `BannerDeRacha` sigue con `escudo={false}`: no se tocó. El Inicio (tira de los últimos 10) cuenta la racha con
+  `presenciaDeRacha`.

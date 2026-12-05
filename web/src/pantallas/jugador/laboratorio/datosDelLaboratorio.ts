@@ -147,6 +147,8 @@ function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio 
     saldo: 180,
     protectores: 1,
     maxProtectores: 2,
+    // Una falta de hace 4 días para probar «Usar protector» (inventada: no sale de ASISTENCIA).
+    faltasCubribles: [diaRelativo(-4)],
     buffs: [
       { tipo: 'suerte_epica_x2', hasta: null, sobresRestantes: 2 },
       { tipo: 'puntos_x2', hasta: new Date(Date.now() + 4 * 86_400_000).toISOString(), sobresRestantes: null },
@@ -246,6 +248,15 @@ function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio 
         } else estado.rotacion = estado.rotacion.map((i) => (i.id === articulo.id ? { ...i, loTenes: true } : i));
       }
       return { tipo: articulo.tipo, id: articulo.id ?? null, variante: 'normal', precio: dePrueba ? 0 : precio, sobre, saldo: estado.saldo, dePrueba };
+    },
+    usarProtector: async (fecha) => {
+      await espera();
+      if (!estado.faltasCubribles.includes(fecha)) throw new Error('NO_HAY_FALTA');
+      if (dePrueba) return { fecha, protectores: estado.protectores, puntos: 0, dePrueba };
+      if (estado.protectores === 0) throw new Error('SIN_PROTECTOR');
+      estado.protectores -= 1;
+      estado.faltasCubribles = estado.faltasCubribles.filter((f) => f !== fecha);
+      return { fecha, protectores: estado.protectores, puntos: 0, dePrueba };
     },
     abrirSobre: async (sobreId) => {
       const s = sinAbrir.find((x) => x.id === sobreId);

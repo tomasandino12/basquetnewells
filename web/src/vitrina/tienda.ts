@@ -14,6 +14,10 @@ export const TEXTO_DE_ERROR_DE_ECONOMIA: Readonly<Record<string, string>> = Obje
   NO_EXISTE: 'Eso no existe más. Recargá la Tienda.',
   SOBRE_AJENO: 'Ese sobre no es tuyo.',
   SOBRE_YA_ABIERTO: 'Ese sobre ya está abierto.',
+  SIN_PROTECTOR: 'No tenés protectores guardados.',
+  FECHA_INVALIDA: 'Ese día ya no se puede cubrir: sólo los de la última semana.',
+  NO_HAY_FALTA: 'Ese día no tenés una falta para cubrir.',
+  YA_CUBIERTO: 'Esa falta ya está cubierta.',
 });
 
 const REGLAS: [RegExp, string][] = (ERRORES_DE_ECONOMIA as readonly string[]).map((codigo) => [
@@ -46,6 +50,16 @@ export function textoDeCuentaRegresiva(cierraEn: string, ahora: number): string 
 
 // La fecha en hora de Argentina, como la cuenta la base: «lun 14/12».
 const DIA_Y_FECHA = new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+
+/**
+ * El día de una falta (AAAA-MM-DD, el día argentino que da la base): «lun 30/11». Se arma a mano y no con
+ * `Date`: la fecha sola se lee como UTC y en Argentina se correría al día anterior.
+ */
+export function textoDeDia(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const nombre = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][new Date(Date.UTC(anio!, mes! - 1, dia!)).getUTCDay()];
+  return `${nombre} ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+}
 
 /** El badge de un buff activo: «Suerte Épica x2 · quedan 2 sobres» o «Puntos x2 hasta el lun 14/12». */
 export function textoDeBuff(b: BuffActivo): string {

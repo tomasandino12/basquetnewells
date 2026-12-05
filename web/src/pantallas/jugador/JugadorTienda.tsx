@@ -5,7 +5,7 @@ import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
 import { Vacio } from '../../components/ui/estados';
 import { Hoja } from '../../components/ui/sheet';
-import { useAbrirSobre, useComprar, useEstadoDeTienda, useMisSobres } from '../../datos/consultasJugador';
+import { useAbrirSobre, useComprar, useEstadoDeTienda, useMisSobres, useUsarProtector } from '../../datos/consultasJugador';
 import type {
   AperturaDeSobre,
   ArticuloAComprar,
@@ -23,7 +23,7 @@ import { ImagenConFallback } from '../../vitrina/ImagenConFallback';
 import { ASPECTO_DEL_SOBRE, NOMBRE_DE_RAREZA_DE_ITEM, premioParaMostrar } from '../../vitrina/premiosDeSobre';
 import { NOMBRE_DE_RAREZA } from '../../vitrina/rareza';
 import { SobreConPremios, type ResultadoDeSobre } from '../../vitrina/SobreConPremios';
-import { textoDeBuff, textoDeCuentaRegresiva, textoDeErrorDeEconomia } from '../../vitrina/tienda';
+import { textoDeBuff, textoDeCuentaRegresiva, textoDeDia, textoDeErrorDeEconomia } from '../../vitrina/tienda';
 
 const SUBTITULO = 'mb-2 font-mono text-xs tracking-wide text-gris uppercase';
 const TARJETA = 'rounded-tarjeta border border-linea bg-sup';
@@ -86,6 +86,7 @@ export function JugadorTienda() {
 
 function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres | null }) {
   const comprar = useComprar();
+  const usarProtector = useUsarProtector();
   const abrirSobre = useAbrirSobre();
   const [abierto, setAbierto] = useState<SobreAbierto | null>(null);
   const [error, setError] = useState('');
@@ -126,8 +127,26 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
     }
   }
 
+  async function alCubrir(fecha: string) {
+    setError('');
+    setRecien(null);
+    setComprado('');
+    try {
+      const usado = await usarProtector.mutateAsync(fecha);
+      if (!usado) throw new Error('No se pudo usar el protector.');
+      const extra = usado.puntos > 0 ? ` Sumaste ${usado.puntos} puntos de racha.` : '';
+      setComprado(
+        usado.dePrueba
+          ? `Protector de prueba: la falta del ${textoDeDia(fecha)} no se cubrió de verdad.`
+          : `Listo: la falta del ${textoDeDia(fecha)} quedó cubierta y tu racha sigue.${extra}`,
+      );
+    } catch (e) {
+      setError(textoDeErrorDeEconomia(e, 'No se pudo usar el protector. Probá de nuevo.'));
+    }
+  }
+
   const puede = (precio: number) => tienda.dePrueba || tienda.saldo >= precio;
-  const ocupado = comprar.isPending;
+  const ocupado = comprar.isPending || usarProtector.isPending;
 
   return (
     <div className="flex flex-col gap-8">
@@ -169,7 +188,7 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
 
       <section aria-labelledby="tienda-utilidades">
         <h2 id="tienda-utilidades" className={SUBTITULO}>Utilidades</h2>
-        <Protector tienda={tienda} puede={puede} ocupado={ocupado} alComprar={alComprar} />
+        <Protector tienda={tienda} puede={puede} ocupado={ocupado} alComprar={alComprar} alCubrir={alCubrir} />
       </section>
 
       <section aria-labelledby="tienda-sobres">
@@ -449,15 +468,18 @@ function Protector({
   puede,
   ocupado,
   alComprar,
+  alCubrir,
 }: {
   tienda: EstadoDeTienda;
   puede: (precio: number) => boolean;
   ocupado: boolean;
   alComprar: (a: ArticuloAComprar, nombre: string) => void;
+  alCubrir: (fecha: string) => void;
 }) {
   const lleno = tienda.protectores >= tienda.protector.max;
   return (
-    <div className={cn(TARJETA, 'flex flex-wrap items-center gap-4 p-4')}>
+    <div className={cn(TARJETA, 'p-4')}>
+    <div className="flex flex-wrap items-center gap-4">
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-sup-2">
         <ShieldCheck className="size-6 text-club-texto" />
       </span>
@@ -483,6 +505,72 @@ function Protector({
           />
         )}
       </div>
+    </div>
+      {tienda.faltasCubribles.length > 0 && <FaltasCubribles tienda={tienda} ocupado={ocupado} alCubrir={alCubrir} />}
+    </div>
+  );
+}
+
+/**
+ * Las faltas de la última semana que puede cubrir. Usar un protector no se deshace, así que pide confirmar y dice
+ * qué pasa: la racha sigue, pero ese día no suma presente.
+ */
+function FaltasCubribles({ tienda, ocupado, alCubrir }: { tienda: EstadoDeTienda; ocupado: boolean; alCubrir: (fecha: string) => void }) {
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const sinProtector = tienda.protectores === 0 && !tienda.dePrueba;
+  const aviso = useId();
+  return (
+    <div className="mt-4 border-t border-linea pt-4">
+      <p className="text-sm font-semibold">Faltas de esta semana que podés cubrir</p>
+      {sinProtector && (
+        <p id={aviso} className="mt-1 text-xs text-gris">
+          Necesitás un protector guardado para cubrir una falta.
+        </p>
+      )}
+      <ul className="mt-2 flex flex-col gap-2">
+        {tienda.faltasCubribles.map((fecha) => (
+          <li key={fecha} className="flex flex-wrap items-center gap-3 rounded-btn bg-sup-2 px-3 py-2">
+            {confirmando === fecha ? (
+              <>
+                <p className="min-w-0 flex-1 basis-48 text-sm">
+                  ¿Cubrir la falta del <span className="font-semibold">{textoDeDia(fecha)}</span>? Gastás un protector: la racha
+                  sigue, pero ese día no suma presente.
+                </p>
+                <div className="flex gap-2">
+                  <Boton
+                    tamano="chico"
+                    disabled={ocupado}
+                    onClick={() => {
+                      setConfirmando(null);
+                      alCubrir(fecha);
+                    }}
+                  >
+                    Sí, cubrir
+                  </Boton>
+                  <Boton tamano="chico" variante="contorno" onClick={() => setConfirmando(null)}>
+                    Cancelar
+                  </Boton>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="min-w-0 flex-1 text-sm">
+                  Falta del <span className="font-semibold">{textoDeDia(fecha)}</span>
+                </p>
+                <Boton
+                  tamano="chico"
+                  aria-label={`Usar protector en la falta del ${textoDeDia(fecha)}`}
+                  aria-describedby={sinProtector ? aviso : undefined}
+                  disabled={sinProtector || ocupado}
+                  onClick={() => setConfirmando(fecha)}
+                >
+                  Usar protector
+                </Boton>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

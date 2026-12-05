@@ -95,12 +95,13 @@ export async function marcarPractica(recursoId, hecho) {
 /**
  * Su asistencia de los últimos 12 meses, un día por fecha: `vino` es true,
  * false o null. Null es «no se tomó» o «pausa por lesión»: no suma ni corta la
- * racha, y no se vuelve false. Sin motivo ni lesión (0068).
+ * racha, y no se vuelve false. Sin motivo ni lesión (0068). `cubierto`: una falta que cubrió un protector (0083):
+ * sigue siendo falta, pero no corta la racha.
  */
 export async function miAsistencia() {
   const { data, error } = await obtenerCliente().rpc('mi_asistencia');
   if (error) throw error;
-  return data ? data.map((d) => ({ fecha: d.fecha, vino: d.vino ?? null })) : null;
+  return data ? data.map((d) => ({ fecha: d.fecha, vino: d.vino ?? null, cubierto: d.cubierto === true })) : null;
 }
 
 /**

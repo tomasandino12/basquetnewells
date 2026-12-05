@@ -57,8 +57,9 @@ export const ERRORES_DE_CIERRE = Object.freeze(['SIN_PERMISO', 'FECHA_INVALIDA',
 /**
  * Los días en que una racha llegó a un múltiplo de RACHA_CADA: `[{ fecha, racha }]`, en orden. Misma regla
  * que la fase 1 (`asistenciaSeguida`): `vino` null (no se tomó, o pausa por lesión) no suma ni corta; un
- * ausente o una justificada (`false`) corta.
- * @param {{ fecha: string, vino: boolean | null }[]} dias
+ * ausente o una justificada (`false`) corta, salvo que un protector la haya cubierto (`cubierto`, 0083): esa
+ * no suma ni corta.
+ * @param {{ fecha: string, vino: boolean | null, cubierto?: boolean }[]} dias
  * @returns {{ fecha: string, racha: number }[]}
  */
 export function rachasCumplidas(dias) {
@@ -66,7 +67,7 @@ export function rachasCumplidas(dias) {
   const cumplidas = [];
   let racha = 0;
   for (const d of ordenados) {
-    if (d.vino == null) continue;
+    if (d.vino == null || d.cubierto === true) continue;
     if (!d.vino) {
       racha = 0;
       continue;

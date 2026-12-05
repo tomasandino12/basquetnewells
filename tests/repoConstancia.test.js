@@ -65,13 +65,13 @@ test('un error de la base se lanza, para que la pantalla lo cuente con sus helpe
 test('miAsistencia mapea fecha y vino, y un día sin tomar sigue siendo null (no false)', async () => {
   responder([
     { fecha: '2026-11-18', vino: true },
-    { fecha: '2026-11-19', vino: false },
+    { fecha: '2026-11-19', vino: false, cubierto: true },
     { fecha: '2026-11-20', vino: null },
   ]);
   assert.deepEqual(await miAsistencia(), [
-    { fecha: '2026-11-18', vino: true },
-    { fecha: '2026-11-19', vino: false },
-    { fecha: '2026-11-20', vino: null },
+    { fecha: '2026-11-18', vino: true, cubierto: false },
+    { fecha: '2026-11-19', vino: false, cubierto: true },
+    { fecha: '2026-11-20', vino: null, cubierto: false },
   ]);
   assert.equal(llamadas[0].nombre, 'mi_asistencia');
 });

@@ -214,10 +214,20 @@ function BarraYMejorRacha({ vino, tomadas, mejor }: { vino: number; tomadas: num
 /**
  * Asistencia en positivo: cada entrenamiento al que vino suma en lima (no sólo los de la racha) y una falta es un
  * hueco, no una marca gris. Con la racha cortada se le dice cuánto le falta para su mejor racha, no lo que perdió.
+ * `racha` y `mejor` llegan de afuera cuando hay faltas cubiertas por un protector (vistaDeAsistencia): esas siguen
+ * siendo un hueco en la tira, pero no cortan.
  */
-export function AsistenciaContinuada({ presencias }: { presencias: (boolean | null)[] }) {
-  const racha = asistenciaSeguida(presencias);
-  const mejor = mejorRacha(presencias);
+export function AsistenciaContinuada({
+  presencias,
+  racha: rachaDada,
+  mejor: mejorDada,
+}: {
+  presencias: (boolean | null)[];
+  racha?: number;
+  mejor?: number;
+}) {
+  const racha = rachaDada ?? asistenciaSeguida(presencias);
+  const mejor = mejorDada ?? mejorRacha(presencias);
   const vino = presencias.filter((p) => p === true).length;
   const tomadas = presencias.filter((p) => p != null).length;
   // Para pintar la tira: los últimos `racha` presentes (saltando los días sin tomar) son la racha.

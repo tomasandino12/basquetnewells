@@ -656,6 +656,8 @@ export interface EstadoDeTienda {
   saldo: number;
   protectores: number;
   maxProtectores: number;
+  /** Las faltas de los últimos 7 días que puede cubrir con un protector (AAAA-MM-DD, 0083). */
+  faltasCubribles: string[];
   buffs: BuffActivo[];
   sobresSinAbrir: number;
   rotacion: ItemDeRotacion[];
@@ -680,6 +682,14 @@ export interface Compra {
   precio: number;
   sobre: string | null;
   saldo: number;
+  dePrueba: boolean;
+}
+
+/** Una falta cubierta (`usar_protector`, 0083): los protectores que quedan y los puntos de racha que trajo. */
+export interface ProtectorUsado {
+  fecha: string;
+  protectores: number;
+  puntos: number;
   dePrueba: boolean;
 }
 
@@ -737,6 +747,8 @@ export interface FotoDeJugadorDelPlantel {
 export interface DiaDeAsistenciaPropia {
   fecha: string;
   vino: boolean | null;
+  /** Una falta que cubrió un protector (0083): sigue siendo falta, pero no corta la racha. */
+  cubierto?: boolean;
 }
 
 /** Cuántos chicos del plantel practicaron, sin nombres; los conteos vienen null con menos de 3 cuentas (no es 0). */
@@ -1044,6 +1056,8 @@ export interface Repositorio extends RepositorioCoord {
   estadoDeTienda(): Promise<EstadoDeTienda | null>;
   /** Compra con puntos. Errores (`ERRORES_DE_ECONOMIA`): SALDO_INSUFICIENTE, TOPE_DE_PROTECTORES, FUERA_DE_ROTACION, YA_LO_TENES, NO_EXISTE. */
   comprar(articulo: ArticuloAComprar): Promise<Compra | null>;
+  /** Cubre con un protector la falta de `fecha` (una de `faltasCubribles`). Errores: SIN_PROTECTOR, FECHA_INVALIDA, NO_HAY_FALTA, YA_CUBIERTO. */
+  usarProtector(fecha: string): Promise<ProtectorUsado | null>;
   /** La primera semana de su carta y cada cambio de escalón, de la más vieja a la más nueva. Null si no es un jugador con cuenta. */
   misHitosDeCarta(): Promise<HitoDeCarta[] | null>;
   /** Qué chicos del plantel tienen foto de carta. Null si quien llama no es entrenador del plantel (coordinación pura no ve nada individual). */

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   asistenciaSeguida,
   mejorRacha,
+  presenciaDeRacha,
   TIPOS_DE_PRACTICA,
   semanaDePracticas,
   vecesEnLaSemana,
@@ -175,4 +176,25 @@ test('vistaDeAsistencia: null no cuenta como tomada', () => {
 
 test('vistaDeAsistencia: una vista desconocida es un error, no un período vacío', () => {
   assert.throws(() => vistaDeAsistencia([], 'semana', '2026-11-20'), /vista/);
+});
+
+test('vistaDeAsistencia: un día cubierto no corta la racha ni suma, y sigue siendo falta', () => {
+  const lista = [
+    { fecha: '2026-11-02', vino: true },
+    { fecha: '2026-11-04', vino: true },
+    { fecha: '2026-11-06', vino: false, cubierto: true },
+    { fecha: '2026-11-09', vino: true },
+    { fecha: '2026-11-11', vino: false },
+    { fecha: '2026-11-13', vino: true },
+  ];
+  const v = vistaDeAsistencia(lista, 'mes', '2026-11-20');
+  assert.equal(v.racha, 1);
+  assert.equal(v.mejorRacha, 3);
+  assert.equal(v.vino, 4);
+  assert.equal(v.tomadas, 6);
+  // Sin la falta del 11, la racha pasa por encima de la cubierta: 4, no 5.
+  assert.equal(vistaDeAsistencia(lista.filter((d) => d.fecha !== '2026-11-11'), 'ultimos', '2026-11-20').racha, 4);
+  assert.equal(presenciaDeRacha({ vino: false, cubierto: true }), null);
+  assert.equal(presenciaDeRacha({ vino: false }), false);
+  assert.equal(presenciaDeRacha({ vino: null }), null);
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ERRORES_DE_ECONOMIA } from '@datos/economia.js';
-import { TEXTO_DE_ERROR_DE_ECONOMIA, textoDeBuff, textoDeCuentaRegresiva, textoDeErrorDeEconomia } from './tienda';
+import { TEXTO_DE_ERROR_DE_ECONOMIA, textoDeBuff, textoDeCuentaRegresiva, textoDeDia, textoDeErrorDeEconomia } from './tienda';
 
 describe('errores de la economía', () => {
   it('cada código de la base tiene su texto', () => {
@@ -35,5 +35,12 @@ describe('textoDeBuff', () => {
   it('Puntos x2 dice hasta qué día, en hora de Argentina', () => {
     // 02:00 UTC del 15 es todavía el 14 en Argentina.
     expect(textoDeBuff({ tipo: 'puntos_x2', hasta: '2026-12-15T02:00:00Z', sobresRestantes: null })).toBe('Puntos x2 hasta el lun 14/12');
+  });
+});
+
+describe('textoDeDia', () => {
+  it('dice el día de la semana y la fecha sin correrse por la zona horaria', () => {
+    expect(textoDeDia('2026-11-30')).toBe('lun 30/11');
+    expect(textoDeDia('2026-12-06')).toBe('dom 06/12');
   });
 });

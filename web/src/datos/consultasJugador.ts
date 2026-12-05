@@ -432,6 +432,20 @@ export function useComprar() {
   });
 }
 
+/** Cubre una falta con un protector. Refresca la economía y la asistencia: la racha cambia. */
+export function useUsarProtector() {
+  const cargar = useCargarRepositorio();
+  const refrescar = useRefrescarEconomia();
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: async (fecha: string) => (await cargar()).usarProtector(fecha),
+    onSettled: () => {
+      refrescar();
+      void consultas.invalidateQueries({ queryKey: ['jugador', 'asistencia'] });
+    },
+  });
+}
+
 /**
  * Abre un sobre: uno suyo por id o, sólo la cuenta de prueba, uno de cualquier calidad sin guardar. Se usa con
  * `mutateAsync` desde `SobreConPremios`, que espera los premios para darlos vuelta. Lo refresca al terminar.

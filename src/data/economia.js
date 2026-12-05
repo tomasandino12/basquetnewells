@@ -98,9 +98,20 @@ export const GAJOS_V2 = Object.freeze([
   Object.freeze({ tipo: 'rotacion', id: null }),
 ]);
 
-/** Los errores con código (P0001) de comprar, abrir_sobre y girar_ruleta v2, para que la pantalla los traduzca. */
+/**
+ * Los errores con código (P0001) de usar_protector (0083). FECHA_INVALIDA: sin fecha, futura o fuera de los últimos
+ * DIAS_PARA_CUBRIR días. YA_CUBIERTO: ese día ya lo cubrió otro. NO_HAY_FALTA: ese día no tuvo ausente ni
+ * justificada. SIN_PROTECTOR: no tiene ninguno guardado.
+ */
+export const ERRORES_DE_PROTECTOR = Object.freeze(['FECHA_INVALIDA', 'YA_CUBIERTO', 'NO_HAY_FALTA', 'SIN_PROTECTOR']);
+
+/** Un protector cubre una falta de los últimos 7 días, hoy incluido (hora de Argentina). */
+export const DIAS_PARA_CUBRIR = 7;
+
+/** Los errores con código (P0001) de comprar, abrir_sobre, girar_ruleta v2 y usar_protector, para que la pantalla los traduzca. */
 export const ERRORES_DE_ECONOMIA = Object.freeze([
   'SALDO_INSUFICIENTE', 'TOPE_DE_PROTECTORES', 'FUERA_DE_ROTACION', 'YA_LO_TENES', 'NO_EXISTE', 'SOBRE_AJENO', 'SOBRE_YA_ABIERTO',
+  ...ERRORES_DE_PROTECTOR,
 ]);
 
 /**

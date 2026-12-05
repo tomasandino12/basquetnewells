@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { desmarcarSesionCerrada } from '../../datos/errores';
 import { renderConDatos, repositorioInventado } from '../../datos/renderDePrueba';
-import type { AperturaDeSobre, Compra, EstadoDeTienda, FichaDeJugador, MisSobres, Repositorio } from '../../datos/repositorio';
+import type { AperturaDeSobre, Compra, EstadoDeTienda, FichaDeJugador, MisSobres, ProtectorUsado, Repositorio } from '../../datos/repositorio';
 import { rutas } from '../../rutas';
 
 // Sin animaciones ni confeti: el sobre abre con un fundido y las pruebas no esperan vuelos.
@@ -28,6 +28,7 @@ const tienda = (cambios: Partial<EstadoDeTienda> = {}): EstadoDeTienda => ({
   saldo: 100,
   protectores: 1,
   maxProtectores: 2,
+  faltasCubribles: [],
   buffs: [
     { tipo: 'suerte_epica_x2', hasta: null, sobresRestantes: 2 },
     { tipo: 'puntos_x2', hasta: '2026-12-15T02:00:00Z', sobresRestantes: null },
@@ -148,6 +149,54 @@ describe('Tienda del jugador', () => {
     await entrar({ estadoDeTienda: async () => tienda({ protectores: 2 }) });
     expect(screen.getByText('Tenés el máximo')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Comprar Protector de racha' })).toBeNull();
+  });
+
+  describe('protector en una falta', () => {
+    const usado = (cambios: Partial<ProtectorUsado> = {}): ProtectorUsado => ({ fecha: '2026-12-01', protectores: 0, puntos: 0, dePrueba: false, ...cambios });
+
+    it('usa un protector en una falta, con confirmación, y cuenta el resultado', async () => {
+      const usarProtector = vi.fn(async () => usado({ puntos: 15 }));
+      await entrar({ estadoDeTienda: async () => tienda({ faltasCubribles: ['2026-12-01'] }), usarProtector });
+      fireEvent.click(screen.getByRole('button', { name: 'Usar protector en la falta del mar 01/12' }));
+      expect(screen.getByText(/Gastás un protector/)).toBeTruthy();
+      expect(usarProtector).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Sí, cubrir' }));
+      await waitFor(() => expect(usarProtector).toHaveBeenCalledWith('2026-12-01'));
+      expect((await screen.findByRole('status')).textContent).toBe(
+        'Listo: la falta del mar 01/12 quedó cubierta y tu racha sigue. Sumaste 15 puntos de racha.',
+      );
+    });
+
+    it('cancelar no gasta nada', async () => {
+      const usarProtector = vi.fn(async () => usado());
+      await entrar({ estadoDeTienda: async () => tienda({ faltasCubribles: ['2026-12-01'] }), usarProtector });
+      fireEvent.click(screen.getByRole('button', { name: 'Usar protector en la falta del mar 01/12' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.getByRole('button', { name: 'Usar protector en la falta del mar 01/12' })).toBeTruthy();
+      expect(usarProtector).not.toHaveBeenCalled();
+    });
+
+    it('sin protector guardado el botón queda apagado y dice por qué', async () => {
+      await entrar({ estadoDeTienda: async () => tienda({ protectores: 0, faltasCubribles: ['2026-12-01'] }) });
+      const boton = screen.getByRole('button', { name: 'Usar protector en la falta del mar 01/12' }) as HTMLButtonElement;
+      expect(boton.disabled).toBe(true);
+      expect(screen.getByText(/Necesitás un protector guardado/, { selector: `[id="${boton.getAttribute('aria-describedby')}"]` })).toBeTruthy();
+    });
+
+    it('un error de la base se cuenta en palabras', async () => {
+      await entrar({
+        estadoDeTienda: async () => tienda({ faltasCubribles: ['2026-12-01'] }),
+        usarProtector: async () => Promise.reject(new Error('YA_CUBIERTO')),
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Usar protector en la falta del mar 01/12' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sí, cubrir' }));
+      expect((await screen.findByRole('alert')).textContent).toBe('Esa falta ya está cubierta.');
+    });
+
+    it('sin faltas para cubrir no aparece la lista', async () => {
+      await entrar();
+      expect(screen.queryByText('Faltas de esta semana que podés cubrir')).toBeNull();
+    });
   });
 
   describe('cuenta de prueba', () => {

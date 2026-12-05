@@ -101,3 +101,14 @@ test('textoDeMovimiento: lo que no llegó no se inventa', () => {
   assert.equal(textoDeMovimiento({ fecha: '2026-11-20', motivo: 'marca_personal', puntos: 15, prueba: 'yoyo' }), '+15 · Marca personal en Yo-Yo · 20/11');
   assert.equal(textoDeMovimiento({ fecha: '2026-11-27', motivo: 'racha', puntos: 15, racha: null }), '+15 · Racha · 27/11');
 });
+
+test('puntos: un día cubierto no corta la racha ni suma (protector, 0083)', () => {
+  const lista = dias(1, [true, true, true, false, true, true, true]);
+  // Sin cubrir, la falta del 4 corta: 3 y 3, ninguna llega a 5.
+  assert.deepEqual(rachasCumplidas(lista), []);
+  // Cubierta, no corta, pero tampoco suma: el 7 es el sexto presente, el 6 llega a 5.
+  lista[3].cubierto = true;
+  assert.deepEqual(rachasCumplidas(lista), [{ fecha: '2026-11-06', racha: 5 }]);
+  // Un presente marcado como cubierto (no debería llegar así) sigue sin sumar ni cortar.
+  assert.deepEqual(rachasCumplidas(dias(1, [true, true, true, true]).map((d, i) => ({ ...d, cubierto: i === 0 }))), []);
+});

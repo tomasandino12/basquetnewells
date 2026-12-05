@@ -637,7 +637,7 @@ Spec: `docs/gamificacion-visual/ECONOMIA-SPEC.md`. Todo de un jugador, cerrado: 
 - `sobre_jugador`: sobres de Tienda, ruleta o hitos de la carta; se abren una vez y guardan sus 3 premios.
 - `compra`: cada compra con su precio; la fila `compra` (negativa) de `movimiento_puntos` lo copia.
 - `buff_jugador`: Suerte Épica x2 (por sobres) y Puntos x2 (7 días, por trigger `bonus_x2`).
-- `protector_racha`: hasta 2 guardados.
+- `protector_racha`: hasta 2 guardados; `usado_en` es la falta que cubrió (0083).
 - `escenario_jugador` suma `titulo_id` y `fondo_carta_id`; los stickers pegados aceptan `variante`.
 - RPC: `mi_coleccion`, `guardar_mi_vitrina`, `mis_sobres`, `abrir_sobre`, `abrir_sobre_de_prueba`. Verificación: `tests/verificarEconomia.sql`.
 
@@ -650,6 +650,17 @@ Sin tablas nuevas: escribe en las de 0080.
 - Rotación (`tienda_rotacion(jugador, lunes)`, interna): 1 escenario o fondo de carta, 1 título, 1 sticker y 1 sticker holo de origen `sobre`, por `hashtext(lunes || id)`, sin lo que el jugador tenía al arrancar la semana (estable aunque compre). Precios: `economia_precio(tipo, id, variante)`; el holo, al de legendario.
 - RPC: `tienda_estado()` (saldo, protectores, buffs, sobres sin abrir, rotación con `loTenes`, precios, `cierraEn`, `dePrueba`), `comprar(tipo, id, variante)` (compra + movimiento `compra` negativo + lo comprado; errores `NO_EXISTE`, `YA_LO_TENES`, `FUERA_DE_ROTACION`, `TOPE_DE_PROTECTORES`, `SALDO_INSUFICIENTE`) y `girar_ruleta_de_prueba(gajo)`. La cuenta de prueba compra a 0 y gira sin escribir nada.
 - Verificación: `tests/verificarTienda.sql` (10 casos); `verificarColeccion.sql` y `verificarCuentaDePrueba.sql` validan los giros con `ruleta_premio_valido`.
+
+### Protector de racha aplicado (0083)
+
+Sin tablas nuevas. Un protector cubre una falta (ausente o justificada) de los últimos 7 días: ese día no corta la racha, pero sigue siendo falta (no suma presente, ni puntos de presente, ni CON de la carta).
+
+- Índice único `protector_racha_dia_cubierto` (jugador_id, usado_en): un día se cubre una vez, aunque se haya tomado en varios planteles.
+- `racha_dias(jugador, desde, hasta)` (interna): `carta_asistencia_dias` con los días cubiertos en null. La leen sólo las cuentas de racha: `puntos_rachas` (puntos cada 5) y «En llamas» de `carta_edicion`. `carta_asistencia_dias` no cambia. Espejo JS: `presenciaDeRacha` (constancia.js) y `rachasCumplidas` (puntos.js); `tests/contratoProtector.test.js` compara.
+- `protector_faltas_cubribles(jugador, hoy)` (interna): las faltas sin cubrir de hoy-6 a hoy.
+- `mi_asistencia()` suma `cubierto` a cada día (`vino` sigue false). `tienda_estado()` suma `faltasCubribles` (fechas).
+- RPC `usar_protector(fecha)`: gasta el protector guardado más viejo y acredita al momento los puntos de racha que la cobertura destrabe (mismo motivo y referencia que `puntos_acreditar`: no se duplican). Devuelve `{ fecha, protectores, puntos, dePrueba }`. Errores: `FECHA_INVALIDA`, `YA_CUBIERTO`, `NO_HAY_FALTA`, `SIN_PROTECTOR`. La cuenta de prueba valida y no escribe.
+- Verificación: `tests/verificarProtector.sql` (8 casos).
 
 ## Orden de persistencia de una importación
 

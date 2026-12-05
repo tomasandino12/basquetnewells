@@ -112,10 +112,11 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     abrirSobre: async () => null,
     abrirSobreDePrueba: async () => null,
     estadoDeTienda: async () => ({
-      saldo: 0, protectores: 0, maxProtectores: 2, buffs: [], sobresSinAbrir: 0, rotacion: [], sobres: [],
+      saldo: 0, protectores: 0, maxProtectores: 2, faltasCubribles: [], buffs: [], sobresSinAbrir: 0, rotacion: [], sobres: [],
       protector: { precio: 60, max: 2 }, lunes: '2026-11-30', cierraEn: '2026-12-07T03:00:00Z', dePrueba: false,
     }),
     comprar: async () => null,
+    usarProtector: async () => null,
     misHitosDeCarta: async () => [],
     // Sin foto todavía, ni de él ni de nadie del plantel.
     miFotoDeCarta: async () => ({ tieneFoto: false, subidaEn: null, proximoCambio: null }),
