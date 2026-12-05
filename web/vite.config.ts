@@ -61,6 +61,20 @@ function servirArteDeLaVitrina(): Plugin {
   };
 }
 
+// Código de la Vitrina y su economía (web/src/vitrina, src/data/economia.js), las URLs de sus stickers y las animaciones
+// de `motion` que usan.
+// Un trozo compartido hecho sólo de esto se llama siempre `vitrina-…`: si no, Rollup lo nombra por uno de sus módulos
+// (`useMovimientoReducido-`, `fondos-`…) y el nombre cambia cada vez que otra pantalla lazy empieza a compartirlo
+// (pasó con la Tienda, E8). tests/pesoMudanzaReact.test.js mide por nombre y vigila que la entrada nunca importe un
+// `vitrina-`: si un día lo hace, esa prueba falla en vez de esconder peso.
+const CODIGO_DE_LA_VITRINA =
+  /[\\/]web[\\/]src[\\/]vitrina[\\/]|[\\/]src[\\/]data[\\/]economia\.js$|[\\/]public[\\/]stickers[\\/][^\\/]+\.webp\?url$|[\\/]node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/;
+
+function nombreDeTrozo(trozo: { name: string; moduleIds: readonly string[]; isDynamicEntry: boolean }): string {
+  const deLaVitrina = !trozo.isDynamicEntry && trozo.moduleIds.length > 0 && trozo.moduleIds.every((id) => CODIGO_DE_LA_VITRINA.test(id));
+  return deLaVitrina ? 'assets/vitrina-[hash].js' : 'assets/[name]-[hash].js';
+}
+
 // La app vieja se sirve sin armado desde /public y /src. Esto se arma en el deploy
 // de Vercel y se publica aparte, en /nueva, para que Tomás vaya viendo la mudanza
 // (vercel.json). Mudar una pantalla de la app vieja a React sigue siendo un paso aparte.
@@ -85,7 +99,12 @@ export default defineConfig({
   server: { fs: { allow: ['..'] } },
   // assetsInlineLimit 0: por defecto Vite mete como `data:` las imágenes de menos de 4 KB, y la CSP de vercel.json
   // no deja cargar `data:` en img-src. Así se rompía el sticker «El más grande del interior» (2,6 KB) en producción.
-  build: { outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    rollupOptions: { output: { chunkFileNames: nombreDeTrozo } },
+  },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

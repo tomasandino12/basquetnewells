@@ -54,6 +54,12 @@ import { gzipSync } from 'node:zlib';
  * 04/12 (créditos): la pantalla de créditos y licencias (/jugador/creditos, ~2 kB) es un trozo aparte (import dinámico
  * en rutas.tsx) que se baja sólo al abrirla desde el pie de Recursos: no cuenta. El enlace del pie sí (~0,4 kB).
  *
+ * 05/12 (Tienda, E8): la Tienda semanal (/jugador/tienda, ~9 kB) es un trozo aparte (import dinámico en rutas.tsx)
+ * que se baja sólo al abrirla: no cuenta. Compartir el sobre animado con la Vitrina hizo que Rollup renombrara los
+ * trozos compartidos (`vitrina-` pasó a `useMovimientoReducido-`, y salieron `fondos-` y `economia-`) y la cuenta saltó
+ * de 488 a 510 kB sin que la entrada creciera (+0,5 kB). Desde entonces vite.config.ts llama `vitrina-` a todo trozo
+ * hecho sólo de código de la Vitrina, y la prueba de abajo vigila que la entrada nunca lo importe.
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -72,9 +78,11 @@ const CONFETI = /^(confetti\.module|confeti)-/;
 const RULETA = /^RuletaDeLaSemana-/;
 // Créditos y licencias: se baja recién al abrirla desde el pie de Recursos.
 const CREDITOS = /^JugadorCreditos-/;
+// La Tienda semanal del jugador: se baja recién al abrirla desde su pestaña.
+const TIENDA = /^JugadorTienda-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
-  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !RULETA.test(a) && !CREDITOS.test(a))
+  const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !RULETA.test(a) && !CREDITOS.test(a) && !TIENDA.test(a))
     .reduce((suma, a) => suma + gzipSync(readFileSync(join(DIST, a)), { level: 9 }).length, 0);
   assert.ok(peso <= PRESUPUESTO_KB * 1024, `/nueva pesa ${(peso / 1024).toFixed(0)} kB comprimida (tope ${PRESUPUESTO_KB})`);
 });
@@ -135,8 +143,26 @@ test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar
   const entrada = leer(/^index-.*\.js$/);
   assert.ok(!/confetti\.module-/.test(entrada), 'la entrada no nombra el trozo del confetti');
   assert.ok(!/transferControlToOffscreen/.test(entrada), 'la entrada no trae el código de canvas-confetti');
-  // La Vitrina y la ruleta comparten vitrina/confeti.ts: el armado lo deja en su propio trozo, y el import dinámico vive ahí.
-  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|confeti)-.*\.js$/);
+  // La Vitrina, la ruleta y la Tienda comparten vitrina/confeti.ts: el armado lo deja en un trozo `vitrina-` (vite.config.ts),
+  // y el import dinámico vive ahí.
+  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|JugadorTienda|vitrina)-.*\.js$/);
   assert.ok(!/from\s*["']\.\/confetti\.module-/.test(quienesLoUsan), 'ni la Vitrina ni la ruleta importan el confetti de entrada');
   assert.ok(/import\(["'`]\.\/confetti\.module-/.test(quienesLoUsan), 'el confetti se abre con un import dinámico');
+});
+
+test('la Tienda y los trozos de la Vitrina no se bajan al abrir la app: ni index.html ni la entrada los importan', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
+  const archivos = readdirSync(DIST);
+  assert.equal(archivos.filter((a) => TIENDA.test(a) && a.endsWith('.js')).length, 1, 'la Tienda es un trozo aparte');
+  assert.ok(!/(JugadorTienda|vitrina)-[^"']*\.js/.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga la Tienda ni un trozo de la Vitrina');
+  // Lo que la entrada importa de entrada, y lo que eso importa: nada de eso puede ser un `vitrina-` (se descontaría del peso).
+  const vistos = new Set();
+  const pendientes = archivos.filter((a) => /^index-.*\.js$/.test(a));
+  while (pendientes.length) {
+    const a = pendientes.pop();
+    if (vistos.has(a)) continue;
+    vistos.add(a);
+    for (const [, hijo] of readFileSync(join(DIST, a), 'utf8').matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) pendientes.push(hijo);
+  }
+  const malos = [...vistos].filter((a) => VITRINA.test(a) || TIENDA.test(a));
+  assert.deepEqual(malos, [], 'la entrada no importa de entrada la Tienda ni un trozo de la Vitrina');
 });
