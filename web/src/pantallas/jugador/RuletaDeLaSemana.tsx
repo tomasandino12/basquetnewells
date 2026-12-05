@@ -14,12 +14,9 @@ export function RuletaDeLaSemana() {
   const girar = useGirarRuleta();
   return (
     <section aria-labelledby="inicio-ruleta" className="flex flex-col gap-4 rounded-tarjeta border border-linea bg-sup p-4 shadow-sm">
-      <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <h2 id="inicio-ruleta" className="font-titulo text-2xl leading-none font-bold tracking-wide uppercase">
-          Ruleta de la semana
-        </h2>
-        <p className="min-w-0 truncate font-mono text-xs tracking-wide text-gris uppercase">lunes a domingo</p>
-      </div>
+      <h2 id="inicio-ruleta" className="font-titulo text-2xl leading-none font-bold tracking-wide uppercase">
+        Ruleta de la semana
+      </h2>
       <Consulta consulta={estado} errorGenerico="No se pudo cargar la ruleta" filas={2}>
         {(datos: EstadoDeRuleta | null) =>
           datos === null ? null : (
