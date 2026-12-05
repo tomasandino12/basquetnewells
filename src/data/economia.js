@@ -1,0 +1,128 @@
+// La economía de la Vitrina: sobres con premios, Tienda semanal, ruleta v2 y buffs. Lógica pura, sin red y sin DOM.
+// Spec: docs/gamificacion-visual/ECONOMIA-SPEC.md.
+//
+// La base sortea, cobra y guarda (migraciones 0080 y 0081); esto es el espejo de sus tablas fijas, para que la
+// pantalla muestre probabilidades y precios sin inventarlos. tests/contratoEconomia.test.js compara las dos.
+
+/** @typedef {'bronce' | 'plata' | 'oro' | 'club' | 'leyenda'} CalidadDeSobre */
+/** @typedef {'comun' | 'raro' | 'epico' | 'legendario'} RarezaDeItem */
+/** @typedef {Record<RarezaDeItem, number>} Probabilidades */
+
+/** Los slugs son los de las calidades de la carta (`club` se muestra «Rojinegro»), de la más baja a la más alta. */
+export const CALIDADES_DE_SOBRE = Object.freeze(/** @type {const} */ (['bronce', 'plata', 'oro', 'club', 'leyenda']));
+
+export const RAREZAS_DE_ITEM = Object.freeze(/** @type {const} */ (['comun', 'raro', 'epico', 'legendario']));
+
+/** Cuántos premios trae cada sobre. */
+export const PREMIOS_POR_SOBRE = 3;
+
+/**
+ * En porcentajes enteros (cada fila suma 100), así SQL y JS cortan igual sin errores de coma flotante.
+ * @type {Readonly<Record<CalidadDeSobre, Readonly<Probabilidades>>>}
+ */
+export const PROBABILIDADES = Object.freeze({
+  bronce: Object.freeze({ comun: 75, raro: 20, epico: 4, legendario: 1 }),
+  plata: Object.freeze({ comun: 60, raro: 28, epico: 10, legendario: 2 }),
+  oro: Object.freeze({ comun: 45, raro: 35, epico: 16, legendario: 4 }),
+  club: Object.freeze({ comun: 30, raro: 38, epico: 24, legendario: 8 }),
+  leyenda: Object.freeze({ comun: 10, raro: 35, epico: 35, legendario: 20 }),
+});
+
+/**
+ * Con el buff «Suerte Épica x2»: épico y legendario se duplican y lo que suman de más sale de común (si no alcanza,
+ * de raro). Si ni así alcanza (Leyenda), se duplica primero legendario y épico se queda con lo que sobra: la fila
+ * sigue sumando 100 y nada queda negativo.
+ * @param {Probabilidades} p
+ * @returns {Probabilidades}
+ */
+export function probabilidadesConSuerte(p) {
+  let libre = p.comun + p.raro;
+  const masLegendario = Math.min(p.legendario, libre);
+  libre -= masLegendario;
+  const masEpico = Math.min(p.epico, libre);
+  const extra = masLegendario + masEpico;
+  const deComun = Math.min(extra, p.comun);
+  return {
+    comun: p.comun - deComun,
+    raro: p.raro - (extra - deComun),
+    epico: p.epico + masEpico,
+    legendario: p.legendario + masLegendario,
+  };
+}
+
+/**
+ * La rareza que toca, con `rng` en [0, 1) inyectado para poder probar cada corte. Recorre de común a legendario.
+ * @param {Probabilidades} p
+ * @param {() => number} rng
+ * @returns {RarezaDeItem}
+ */
+export function sortearRareza(p, rng) {
+  const n = rng() * 100;
+  let acumulado = 0;
+  for (const rareza of RAREZAS_DE_ITEM) {
+    acumulado += p[rareza];
+    if (n < acumulado) return rareza;
+  }
+  return 'legendario';
+}
+
+/** Puntos que devuelve un premio repetido cuando ya no queda nada nuevo de esa rareza (motivo `duplicado`). */
+export const COMPENSACION_POR_RAREZA = Object.freeze({ comun: 5, raro: 10, epico: 20, legendario: 40 });
+
+/** Precios de la Tienda, en puntos (economia_precio de 0081). Leyenda es de ahorro largo, a propósito. */
+export const PRECIO_DE_SOBRE = Object.freeze({ bronce: 40, plata: 80, oro: 150, club: 260, leyenda: 450 });
+export const PRECIO_DE_ITEM = Object.freeze({ comun: 30, raro: 50, epico: 80, legendario: 120 });
+export const PRECIO_DE_PROTECTOR = 60;
+
+/** Cuántos protectores de racha se pueden tener guardados. */
+export const MAX_PROTECTORES = 2;
+
+/** Cuántos sobres dura la Suerte Épica x2 y cuántos días los Puntos x2. */
+export const SOBRES_CON_SUERTE = 2;
+export const DIAS_DE_PUNTOS_X2 = 7;
+
+/**
+ * Los 8 gajos de la ruleta v2 (ruleta_gajos de 0081), en orden: el índice es el `gajo` que devuelve la base.
+ * Alternados para que los de puntos no queden pegados.
+ */
+export const GAJOS_V2 = Object.freeze([
+  Object.freeze({ tipo: 'buff', id: 'suerte_epica_x2' }),
+  Object.freeze({ tipo: 'puntos', id: '10' }),
+  Object.freeze({ tipo: 'sobre', id: 'bronce' }),
+  Object.freeze({ tipo: 'protector', id: null }),
+  Object.freeze({ tipo: 'buff', id: 'puntos_x2' }),
+  Object.freeze({ tipo: 'puntos', id: '15' }),
+  Object.freeze({ tipo: 'sobre', id: 'plata' }),
+  Object.freeze({ tipo: 'rotacion', id: null }),
+]);
+
+/** Los errores con código (P0001) de comprar, abrir_sobre y girar_ruleta v2, para que la pantalla los traduzca. */
+export const ERRORES_DE_ECONOMIA = Object.freeze([
+  'SALDO_INSUFICIENTE', 'TOPE_DE_PROTECTORES', 'FUERA_DE_ROTACION', 'YA_LO_TENES', 'NO_EXISTE', 'SOBRE_AJENO', 'SOBRE_YA_ABIERTO',
+]);
+
+/**
+ * El próximo lunes (fecha AAAA-MM-DD) desde `hoy` en hora de Argentina: ahí cierra la rotación de la Tienda y se
+ * habilita la ruleta nueva. Si hoy es lunes, es el de la semana que viene.
+ * @param {string} hoy AAAA-MM-DD
+ */
+export function cierreDeSemana(hoy) {
+  const d = new Date(`${hoy}T00:00:00Z`);
+  const isoDow = ((d.getUTCDay() + 6) % 7) + 1;
+  d.setUTCDate(d.getUTCDate() + (8 - isoDow));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * La calidad del sobre que se gana en un hito de la carta: cambiar de calidad da la calidad nueva; cambiar sólo de
+ * división, uno de Bronce. Null si no cambió de escalón (o es la primera carta, que no es un hito).
+ * @param {{ calidad: CalidadDeSobre, division: number | null } | null} antes
+ * @param {{ calidad: CalidadDeSobre, division: number | null }} ahora
+ * @returns {CalidadDeSobre | null}
+ */
+export function sobreDeHito(antes, ahora) {
+  if (!antes) return null;
+  if (antes.calidad !== ahora.calidad) return ahora.calidad;
+  if (antes.division !== ahora.division) return 'bronce';
+  return null;
+}
