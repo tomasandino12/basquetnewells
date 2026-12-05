@@ -36,7 +36,8 @@ test('mapea a camelCase y conserva null', async () => {
   assert.deepEqual(await miColeccion(), {
     stickers: ['bandera', 'tapon'],
     fondos: ['parquet'],
-    escenario: { fondo: null, carta: 'tapon', stickers: [{ ...PEGADO, xPct: 12.5 }] },
+    fondosCarta: [], titulos: [], holo: [],
+    escenario: { fondo: null, carta: 'tapon', stickers: [{ ...PEGADO, xPct: 12.5 }], titulo: null, fondoCarta: null },
   });
   assert.equal(llamadas[0].nombre, 'mi_coleccion');
   assert.equal(llamadas[0].args, undefined);
@@ -59,6 +60,8 @@ test('mapea a camelCase y conserva null', async () => {
 
   responderRpc({ gajo: 4, premio: { tipo: 'puntos', id: null }, yaGirada: true });
   assert.deepEqual(await girarRuleta(), { gajo: 4, premio: { tipo: 'puntos', id: null }, yaGirada: true });
+  responderRpc({ gajo: 5, premio: { tipo: 'puntos', id: '15' }, yaGirada: false, dePrueba: true });
+  assert.deepEqual(await girarRuleta(), { gajo: 5, premio: { tipo: 'puntos', id: '15' }, yaGirada: false, dePrueba: true });
   assert.equal(llamadas.at(-1).nombre, 'girar_ruleta');
   assert.equal(llamadas.at(-1).args, undefined);
 
@@ -74,9 +77,9 @@ test('mapea a camelCase y conserva null', async () => {
 
 test('un escenario sin guardar llega con stickers [] (nunca undefined) y uno roto se deja afuera', async () => {
   responderRpc({ stickers: ['bandera'], fondos: [], escenario: { fondo: null, carta: null, stickers: null } });
-  assert.deepEqual((await miColeccion()).escenario, { fondo: null, carta: null, stickers: [] });
+  assert.deepEqual((await miColeccion()).escenario, { fondo: null, carta: null, stickers: [], titulo: null, fondoCarta: null });
   responderRpc({ stickers: [], fondos: [] });
-  assert.deepEqual(await miColeccion(), { stickers: [], fondos: [], escenario: { fondo: null, carta: null, stickers: [] } });
+  assert.deepEqual(await miColeccion(), { stickers: [], fondos: [], fondosCarta: [], titulos: [], holo: [], escenario: { fondo: null, carta: null, stickers: [], titulo: null, fondoCarta: null } });
   responderRpc({ stickers: [], fondos: [], escenario: { fondo: null, carta: null, stickers: [PEGADO, { ...PEGADO, instanceId: 'p-2', xPct: 'x' }, null] } });
   assert.deepEqual((await miColeccion()).escenario.stickers, [PEGADO]);
 });
@@ -88,7 +91,7 @@ test('guardarMiEscenario manda fondo, carta y los stickers pegados (sólo sus 7 
     nombre: 'guardar_mi_escenario',
     args: { p_fondo: 'parquet', p_carta: null, p_stickers: [PEGADO] },
   });
-  assert.deepEqual(r.escenario, { fondo: 'parquet', carta: null, stickers: [PEGADO] });
+  assert.deepEqual(r.escenario, { fondo: 'parquet', carta: null, stickers: [PEGADO], titulo: null, fondoCarta: null });
 });
 
 test('null si no es jugador', async () => {

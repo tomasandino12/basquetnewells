@@ -10,7 +10,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E1 | Lógica pura `src/data/economia.js` | [x] 88837d7 |
 | E2 | Migración 0080 (catálogo, colección, sobres, compras, buffs, puntos) | [x] f96a952, en prod 05/12 |
 | E3 | Migración 0081 (ruleta v2, tienda) | [x] ecec981, en prod 05/12 (verificarTienda 10/10) |
-| E4 | Repo `src/data/repos/economia.js` + fachada | [ ] |
+| E4 | Repo `src/data/repos/economia.js` + fachada | [x] ver git log |
 | E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [ ] |
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [ ] |

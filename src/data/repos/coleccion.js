@@ -20,17 +20,25 @@ const pegadoDesdeFila = (p) => ({
   zIndex: Number(p?.zIndex),
 });
 
-// { fondo, carta, stickers }: sin escenario, null, null y []. Un sticker roto se deja afuera: mejor uno menos que
-// una Vitrina que no carga.
+// { fondo, carta, stickers, titulo, fondoCarta }: sin escenario, null, null, [], null y null. Un sticker roto se deja
+// afuera: mejor uno menos que una Vitrina que no carga.
 const escenarioDesdeFila = (e) => ({
   fondo: textoONull(e?.fondo),
   carta: textoONull(e?.carta),
   stickers: (Array.isArray(e?.stickers) ? e.stickers : []).map(pegadoDesdeFila).filter((p) => stickersDeEscenarioValidos([p])),
+  titulo: textoONull(e?.titulo),
+  fondoCarta: textoONull(e?.fondoCarta),
 });
 
+const ids = (v) => (Array.isArray(v) ? v.map(String) : []);
+
+// fondosCarta, titulos y holo llegan desde 0080; una base anterior no los manda y quedan [].
 const coleccionDesdeFila = (c) => ({
-  stickers: (c.stickers ?? []).map(String),
-  fondos: (c.fondos ?? []).map(String),
+  stickers: ids(c.stickers),
+  fondos: ids(c.fondos),
+  fondosCarta: ids(c.fondosCarta),
+  titulos: ids(c.titulos),
+  holo: ids(c.holo),
   escenario: escenarioDesdeFila(c.escenario),
 });
 
@@ -38,6 +46,13 @@ const coleccionDesdeFila = (c) => ({
 const resultadoDesdeFila = (r) => ({
   gajo: Number(r.gajo),
   premio: { tipo: r.premio.tipo, id: textoONull(r.premio.id) },
+});
+
+// Lo que devuelve un giro: el resultado, si ya estaba girada y, sólo en la cuenta de prueba (0079/0081), dePrueba.
+const giroDesdeFila = (r) => ({
+  ...resultadoDesdeFila(r),
+  yaGirada: r.yaGirada === true,
+  ...(r.dePrueba === true ? { dePrueba: true } : {}),
 });
 
 const estadoDeRuletaDesdeFila = (e) => ({
@@ -80,6 +95,23 @@ export async function guardarMiEscenario({ fondo, carta, stickers }) {
   return data ? coleccionDesdeFila(data) : null;
 }
 
+/**
+ * Guarda toda su Vitrina (0080): el escenario más el título y el fondo de carta, y devuelve la colección. Los errores
+ * traen su código en `message`: STICKERS_INVALIDOS, NO_EXISTE o NO_LO_TENES.
+ * @param {{ fondo: string | null, carta: string | null, stickers: object[], titulo: string | null, fondoCarta: string | null }} vitrina
+ */
+export async function guardarMiVitrina({ fondo, carta, stickers, titulo, fondoCarta }) {
+  const { data, error } = await obtenerCliente().rpc('guardar_mi_vitrina', {
+    p_fondo: fondo ?? null,
+    p_carta: carta ?? null,
+    p_stickers: stickers.map(pegadoDesdeFila),
+    p_titulo: titulo ?? null,
+    p_fondo_carta: fondoCarta ?? null,
+  });
+  if (error) throw error;
+  return data ? coleccionDesdeFila(data) : null;
+}
+
 /** Cuántos entrenamientos lleva esta semana, si ya puede girar y, si ya giró, qué le salió. */
 export async function estadoDeRuleta() {
   const { data, error } = await obtenerCliente().rpc('ruleta_estado');
@@ -94,7 +126,18 @@ export async function estadoDeRuleta() {
 export async function girarRuleta() {
   const { data, error } = await obtenerCliente().rpc('girar_ruleta');
   if (error) throw error;
-  return data ? { ...resultadoDesdeFila(data), yaGirada: data.yaGirada === true } : null;
+  return data ? giroDesdeFila(data) : null;
+}
+
+/**
+ * Sólo la cuenta de prueba (0081): gira con el gajo `forzar` (0 a 7; null, al azar) sin guardar nada. Null a
+ * cualquier otro; NO_EXISTE fuera de rango.
+ * @param {number | null} [forzar]
+ */
+export async function girarRuletaDePrueba(forzar = null) {
+  const { data, error } = await obtenerCliente().rpc('girar_ruleta_de_prueba', { p_forzar: forzar ?? null });
+  if (error) throw error;
+  return data ? giroDesdeFila(data) : null;
 }
 
 /** La primera semana de su carta y cada una en que cambió de escalón, de la más vieja a la más nueva (hasta 20). */

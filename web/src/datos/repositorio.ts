@@ -573,11 +573,112 @@ export interface EscenarioDelJugador {
   stickers: StickerEnEscenario[];
 }
 
-/** Los ids que tiene (lo inicial más lo que le dio la ruleta; lo calcula la base) y su escenario. */
+/** Su Vitrina entera (0080): el escenario más el título y el fondo de carta elegidos (null, ninguno). */
+export interface VitrinaDelJugador extends EscenarioDelJugador {
+  titulo?: string | null;
+  fondoCarta?: string | null;
+}
+
+/**
+ * Los ids que tiene (lo inicial más lo que le dio la ruleta, los sobres y la Tienda; lo calcula la base) y su
+ * escenario. `holo` son los stickers que tiene en variante holo. Desde 0080 el repo siempre manda fondosCarta,
+ * titulos, holo y el título y fondo de carta del escenario; son opcionales acá sólo para que las colecciones
+ * inventadas de antes de 0080 (pruebas y sandbox) sigan valiendo hasta que una pantalla los use.
+ */
 export interface MiColeccion {
   stickers: string[];
   fondos: string[];
-  escenario: EscenarioDelJugador;
+  fondosCarta?: string[];
+  titulos?: string[];
+  holo?: string[];
+  escenario: VitrinaDelJugador;
+}
+
+export type CalidadDeSobre = CalidadDeCarta;
+export type RarezaDeItem = 'comun' | 'raro' | 'epico' | 'legendario';
+export type TipoDeColeccionable = 'sticker' | 'fondo' | 'fondo_carta' | 'titulo';
+export type VarianteDeItem = 'normal' | 'holo';
+
+/** Un sobre cerrado que espera abrirse. `origen`: de un hito de la carta, de la ruleta o comprado. */
+export interface SobreSinAbrir {
+  id: string;
+  calidad: CalidadDeSobre;
+  origen: string;
+  creadoEn: string;
+}
+
+/** Los sobres por abrir y cuántos sobres de Suerte Épica x2 le quedan. */
+export interface MisSobres {
+  sinAbrir: SobreSinAbrir[];
+  suerte: number;
+}
+
+/** Un premio del sobre. `repetido`: ya lo tenía y se le compensó con `puntos` (si no, 0). */
+export interface PremioDeSobre {
+  tipo: TipoDeColeccionable;
+  id: string;
+  variante: VarianteDeItem;
+  rareza: RarezaDeItem;
+  repetido: boolean;
+  puntos: number;
+}
+
+/** Lo que salió al abrir un sobre (lo sortea la base). `id` es null en el de prueba. */
+export interface AperturaDeSobre {
+  id: string | null;
+  calidad: CalidadDeSobre;
+  premios: PremioDeSobre[];
+  conSuerte: boolean;
+  yaAbierto: boolean;
+  dePrueba?: boolean;
+}
+
+/** Un buff activo: Puntos x2 hasta una fecha, o Suerte Épica x2 por una cantidad de sobres. */
+export interface BuffActivo {
+  tipo: 'puntos_x2' | 'suerte_epica_x2';
+  hasta: string | null;
+  sobresRestantes: number | null;
+}
+
+export interface ItemDeRotacion {
+  tipo: TipoDeColeccionable;
+  id: string;
+  variante: VarianteDeItem;
+  rareza: RarezaDeItem;
+  precio: number;
+  loTenes: boolean;
+}
+
+/** La Tienda de esta semana (`tienda_estado`, 0081). `cierraEn` es el próximo lunes 00:00 de Argentina. */
+export interface EstadoDeTienda {
+  saldo: number;
+  protectores: number;
+  maxProtectores: number;
+  buffs: BuffActivo[];
+  sobresSinAbrir: number;
+  rotacion: ItemDeRotacion[];
+  sobres: { calidad: CalidadDeSobre; precio: number }[];
+  protector: { precio: number; max: number };
+  lunes: string;
+  cierraEn: string;
+  dePrueba: boolean;
+}
+
+/** Qué se compra: un sobre (`id` = calidad), un protector (sin `id`) o un ítem de la rotación. */
+export type ArticuloAComprar =
+  | { tipo: 'sobre'; id: CalidadDeSobre }
+  | { tipo: 'protector'; id?: null }
+  | { tipo: TipoDeColeccionable; id: string; variante?: VarianteDeItem };
+
+/** Lo comprado. `sobre` es el id del sobre cerrado si se compró uno; `saldo`, el que queda. */
+export interface Compra {
+  tipo: 'sobre' | 'protector' | TipoDeColeccionable;
+  id: string | null;
+  variante: VarianteDeItem;
+  precio: number;
+  sobre: string | null;
+  saldo: number;
+  dePrueba: boolean;
 }
 
 /** Un premio de la ruleta: `id` es null en un gajo de puntos. */
@@ -917,7 +1018,21 @@ export interface Repositorio extends RepositorioCoord {
   /** La ruleta de esta semana. Null si no es un jugador con cuenta. */
   estadoDeRuleta(): Promise<EstadoDeRuleta | null>;
   /** Gira (lo sortea la base; otra vez la misma semana da lo mismo). Con menos de 3 entrenamientos, error FALTAN_ENTRENAMIENTOS. Null si no es un jugador con cuenta. */
-  girarRuleta(): Promise<(ResultadoDeRuleta & { yaGirada: boolean }) | null>;
+  girarRuleta(): Promise<(ResultadoDeRuleta & { yaGirada: boolean; dePrueba?: boolean }) | null>;
+  /** Sólo la cuenta de prueba: gira con el gajo `forzar` (0 a 7; null, al azar) sin guardar nada. Null a cualquier otro. */
+  girarRuletaDePrueba(forzar?: number | null): Promise<(ResultadoDeRuleta & { yaGirada: boolean; dePrueba?: boolean }) | null>;
+  /** Guarda toda la Vitrina (escenario, título y fondo de carta) y devuelve la colección. Errores: STICKERS_INVALIDOS, NO_EXISTE, NO_LO_TENES. */
+  guardarMiVitrina(vitrina: VitrinaDelJugador): Promise<MiColeccion | null>;
+  /** Los sobres por abrir y la Suerte que le queda. Null si no es un jugador con cuenta. */
+  misSobres(): Promise<MisSobres | null>;
+  /** Abre un sobre suyo (lo sortea la base; otra vez da lo mismo con yaAbierto). NO_EXISTE si no es suyo. */
+  abrirSobre(sobreId: string): Promise<AperturaDeSobre | null>;
+  /** Sólo la cuenta de prueba: sortea un sobre sin guardar nada. Null a cualquier otro. */
+  abrirSobreDePrueba(calidad: CalidadDeSobre, conSuerte?: boolean): Promise<AperturaDeSobre | null>;
+  /** La Tienda de esta semana. Null si no es un jugador con cuenta. */
+  estadoDeTienda(): Promise<EstadoDeTienda | null>;
+  /** Compra con puntos. Errores (`ERRORES_DE_ECONOMIA`): SALDO_INSUFICIENTE, TOPE_DE_PROTECTORES, FUERA_DE_ROTACION, YA_LO_TENES, NO_EXISTE. */
+  comprar(articulo: ArticuloAComprar): Promise<Compra | null>;
   /** La primera semana de su carta y cada cambio de escalón, de la más vieja a la más nueva. Null si no es un jugador con cuenta. */
   misHitosDeCarta(): Promise<HitoDeCarta[] | null>;
   /** Qué chicos del plantel tienen foto de carta. Null si quien llama no es entrenador del plantel (coordinación pura no ve nada individual). */

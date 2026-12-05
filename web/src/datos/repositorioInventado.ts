@@ -105,6 +105,17 @@ export function repositorioInventado(piso: Partial<Repositorio> = {}): Repositor
     guardarMiEscenario: async (escenario) => ({ ...coleccionInventada(), escenario }),
     estadoDeRuleta: async () => ({ disponible: false, entrenamientos: 0, meta: ENTRENAMIENTOS_PARA_GIRAR, lunes: '2026-11-30', resultado: null }),
     girarRuleta: async () => ({ gajo: 0, premio: { tipo: 'puntos', id: null }, yaGirada: false }),
+    // La economía (0080/0081): no es la cuenta de prueba, no tiene sobres ni puntos y la Tienda está vacía.
+    girarRuletaDePrueba: async () => null,
+    guardarMiVitrina: async (vitrina) => ({ ...coleccionInventada(), escenario: vitrina }),
+    misSobres: async () => ({ sinAbrir: [], suerte: 0 }),
+    abrirSobre: async () => null,
+    abrirSobreDePrueba: async () => null,
+    estadoDeTienda: async () => ({
+      saldo: 0, protectores: 0, maxProtectores: 2, buffs: [], sobresSinAbrir: 0, rotacion: [], sobres: [],
+      protector: { precio: 60, max: 2 }, lunes: '2026-11-30', cierraEn: '2026-12-07T03:00:00Z', dePrueba: false,
+    }),
+    comprar: async () => null,
     misHitosDeCarta: async () => [],
     // Sin foto todavía, ni de él ni de nadie del plantel.
     miFotoDeCarta: async () => ({ tieneFoto: false, subidaEn: null, proximoCambio: null }),
