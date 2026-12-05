@@ -18,7 +18,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E9 | Ruleta v2 en Inicio | [x] 1b1a781 |
 | E10 | Stickers NBA + variante holo | [x] adcc573, 0082 en prod 05/12 (4 verificaciones OK). Recortes flojos a retocar: warriors-festejo, jugador-pelota, spurs-1 |
 | E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [x] 73c4569 |
-| E12 | Protector de racha aplicado a la racha | [ ] |
+| E12 | Protector de racha aplicado a la racha | [x] f530e88, 0083 sólo en local (falta producción) |
 
 Notas de E2: no hubo base local (Docker apagado), así que la 0080 no se ejecutó nunca: el primer chequeo real es
 `verificarEconomia.sql` después del push. `verificarCuentaDePrueba.sql` ya espera 8 escenarios. Los sobres por hito
