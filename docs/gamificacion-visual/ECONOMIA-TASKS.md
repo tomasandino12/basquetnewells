@@ -16,7 +16,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [x] 767b313 |
 | E8 | Pantalla Tienda + nav | [x] 0782d44 (+ e68fcee, sale TiendaDelVestuario) |
 | E9 | Ruleta v2 en Inicio | [x] 1b1a781 |
-| E10 | Stickers NBA + variante holo | [ ] |
+| E10 | Stickers NBA + variante holo | [x] adcc573 (0082 sólo en local) |
 | E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
 | E12 | Protector de racha aplicado a la racha | [ ] |
 
