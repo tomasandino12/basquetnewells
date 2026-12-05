@@ -17,7 +17,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E8 | Pantalla Tienda + nav | [x] 0782d44 (+ e68fcee, sale TiendaDelVestuario) |
 | E9 | Ruleta v2 en Inicio | [x] 1b1a781 |
 | E10 | Stickers NBA + variante holo | [x] adcc573, 0082 en prod 05/12 (4 verificaciones OK). Recortes flojos a retocar: warriors-festejo, jugador-pelota, spurs-1 |
-| E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
+| E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [x] 73c4569 |
 | E12 | Protector de racha aplicado a la racha | [ ] |
 
 Notas de E2: no hubo base local (Docker apagado), así que la 0080 no se ejecutó nunca: el primer chequeo real es
