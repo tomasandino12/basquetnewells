@@ -7,11 +7,11 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 
 | # | Task | Estado |
 |---|---|---|
-| E1 | Lógica pura `src/data/economia.js` | [ ] |
-| E2 | Migración 0080 (catálogo, colección, sobres, compras, buffs, puntos) | [ ] |
+| E1 | Lógica pura `src/data/economia.js` | [x] 88837d7 |
+| E2 | Migración 0080 (catálogo, colección, sobres, compras, buffs, puntos) | [x] f96a952, **sin aplicar** |
 | E3 | Migración 0081 (ruleta v2, tienda) | [ ] |
 | E4 | Repo `src/data/repos/economia.js` + fachada | [ ] |
-| E5 | Calidad «Rojinegro» (texto visible) | [ ] |
+| E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [ ] |
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [ ] |
 | E8 | Pantalla Tienda + nav | [ ] |
@@ -19,6 +19,10 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E10 | Stickers NBA + variante holo | [ ] |
 | E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
 | E12 | Protector de racha aplicado a la racha | [ ] |
+
+Notas de E2: no hubo base local (Docker apagado), así que la 0080 no se ejecutó nunca: el primer chequeo real es
+`verificarEconomia.sql` después del push. `verificarCuentaDePrueba.sql` ya espera 8 escenarios. Los sobres por hito
+no tienen caso SQL (necesitan semanas de carta): probarlos a mano.
 
 ## E1 — Lógica pura
 - Archivos: `src/data/economia.js`, `tests/economia.test.js`.
