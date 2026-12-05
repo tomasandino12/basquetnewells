@@ -46,6 +46,8 @@ const estadoDeRuletaDesdeFila = (e) => ({
   meta: Number(e.meta),
   lunes: e.lunes,
   resultado: e.resultado ? resultadoDesdeFila(e.resultado) : null,
+  // Sólo la cuenta de prueba (0079) lo trae; a los demás no se les agrega la clave.
+  ...(e.dePrueba === true ? { dePrueba: true } : {}),
 });
 
 const hitoDesdeFila = (h) => ({

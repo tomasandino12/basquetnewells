@@ -49,6 +49,26 @@ describe('RuletaSemanal', () => {
     expect(alGirar).not.toHaveBeenCalled();
   });
 
+  it('cuenta de prueba: gira sin entrenamientos, avisa que no se guarda y deja girar otra vez', async () => {
+    const alGirar = vi.fn(async () => ({ gajo: 6, premio: { tipo: 'sticker' as const, id: 'corona' }, yaGirada: false }));
+    render(
+      <MotionConfig reducedMotion="always">
+        <RuletaSemanal estado={estado({ entrenamientos: 0, dePrueba: true })} alGirar={alGirar} />
+      </MotionConfig>,
+    );
+    expect(screen.getByText('Cuenta de prueba · giros libres')).toBeTruthy();
+    expect(screen.queryByText(/de 3 entrenamientos/)).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Girar la ruleta' }));
+    });
+    expect(screen.getByRole('status').textContent).toContain('Cuenta de prueba: no se guardó nada.');
+    fireEvent.click(screen.getByRole('button', { name: 'Girar otra vez' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Girar la ruleta' }));
+    });
+    expect(alGirar).toHaveBeenCalledTimes(2);
+  });
+
   it('apagada con menos de 3', () => {
     const alGirar = vi.fn();
     render(<RuletaSemanal estado={estado({ disponible: false, entrenamientos: 2 })} alGirar={alGirar} />);

@@ -596,6 +596,8 @@ export interface EstadoDeRuleta {
   meta: number;
   lunes: string;
   resultado: ResultadoDeRuleta | null;
+  /** Cuenta de prueba (0079): tiene todo, gira cuando quiere y no se guarda nada. Lo decide la base. */
+  dePrueba?: boolean;
 }
 
 /** Una semana en que la carta cambió de escalón (o la primera guardada). */

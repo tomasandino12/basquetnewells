@@ -193,13 +193,23 @@ export function RuletaSemanal({
     });
   };
 
+  // Cuenta de prueba (0079): vuelve a la rueda lista, desde donde quedó, para girar de nuevo.
+  const otraVez = () => {
+    setResultado(null);
+    setFase('lista');
+  };
+
   const faltan = Math.max(0, estado.meta - estado.entrenamientos);
   const llego = faltan === 0;
   const mostrado = fase === 'resultado' ? resultado : null;
 
   return (
     <div className="relative flex flex-col items-center gap-4">
-      <Avance entrenamientos={estado.entrenamientos} meta={estado.meta} />
+      {estado.dePrueba ? (
+        <p className="rounded-full border border-linea px-3 py-1 font-mono text-xs tracking-wide text-gris uppercase">Cuenta de prueba · giros libres</p>
+      ) : (
+        <Avance entrenamientos={estado.entrenamientos} meta={estado.meta} />
+      )}
 
       <div className="relative aspect-square w-full max-w-[17rem]">
         <Aguja />
@@ -214,10 +224,18 @@ export function RuletaSemanal({
         {mostrado && (
           <>
             <p className="font-titulo text-2xl leading-none font-semibold">Te salió: {nombreDePremio(mostrado.premio)}</p>
-            <p className="mt-1 text-sm text-gris">{dondeQueda(mostrado.premio)} La próxima ruleta, desde el lunes.</p>
+            <p className="mt-1 text-sm text-gris">
+              {estado.dePrueba ? 'Cuenta de prueba: no se guardó nada.' : `${dondeQueda(mostrado.premio)} La próxima ruleta, desde el lunes.`}
+            </p>
           </>
         )}
       </div>
+
+      {mostrado && estado.dePrueba && (
+        <Boton variante="club" onClick={otraVez}>
+          Girar otra vez
+        </Boton>
+      )}
 
       {!mostrado && (
         <Boton variante="club" onClick={() => void girar()} disabled={!estado.disponible || fase !== 'lista'}>

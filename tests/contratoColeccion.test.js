@@ -22,6 +22,7 @@ const sinComentarios = (ruta) => leer(ruta).replace(/--[^\n]*/g, '');
 const sql = [
   sinComentarios('supabase/migrations/0077_coleccion_y_ruleta.sql'),
   sinComentarios('supabase/migrations/0078_escenario_libre.sql'),
+  sinComentarios('supabase/migrations/0079_cuenta_de_prueba.sql'),
 ].join('\n');
 const verificacion = leer('tests/verificarColeccion.sql');
 
@@ -29,7 +30,7 @@ const verificacion = leer('tests/verificarColeccion.sql');
 function cuerpoDe(nombre) {
   const todas = [...sql.matchAll(new RegExp(`create (or replace )?function ${nombre}\\(`, 'g'))];
   const m = todas.at(-1);
-  assert.ok(m, `no encontré "create function ${nombre}(" en 0077 ni 0078: ¿cambió la migración?`);
+  assert.ok(m, `no encontré "create function ${nombre}(" en 0077, 0078 ni 0079: ¿cambió la migración?`);
   const hasta = sql.indexOf('\n$fn$;', m.index);
   assert.ok(hasta > m.index, `no encontré el cierre de ${nombre}`);
   return sql.slice(m.index, hasta);
@@ -148,9 +149,9 @@ test('motivo ruleta en puntos.js y en la migración', () => {
 });
 
 test('las tablas no tienen grants ni policies', () => {
-  assert.doesNotMatch(sql, /grant [^;]*\bon (giro_semanal|escenario_jugador)\b/);
+  assert.doesNotMatch(sql, /grant [^;]*\bon (giro_semanal|escenario_jugador|cuenta_de_prueba)\b/);
   assert.doesNotMatch(sql, /create policy/);
-  for (const t of ['giro_semanal', 'escenario_jugador']) {
+  for (const t of ['giro_semanal', 'escenario_jugador', 'cuenta_de_prueba']) {
     assert.match(sql, new RegExp(`alter table ${t} enable row level security;`));
     assert.match(sql, new RegExp(`revoke all on ${t} from public, anon, authenticated;`));
     assert.match(sql, new RegExp(`create trigger ${t}_sellar\\s+before insert or update on ${t}`));
@@ -176,10 +177,26 @@ test('las RPC arrancan por mi_jugador() y devuelven null a quien no es jugador; 
   for (const f of ['sellar_giro_semanal()', 'sellar_escenario_jugador()', 'coleccion_inicial()', 'ruleta_gajos()',
     'coleccion_de(uuid)', 'coleccion_tiene(uuid, text, text)', 'ruleta_entrenamientos(uuid, date, date)',
     'ruleta_resultado(giro_semanal)', 'ruleta_estado_de(uuid, date)', 'ruleta_girar(uuid, date)',
-    'stickers_de_escenario_validos(jsonb)']) {
+    'stickers_de_escenario_validos(jsonb)', 'sellar_cuenta_de_prueba()', 'es_cuenta_de_prueba(uuid)', 'coleccion_completa()']) {
     const nombre = f.replace(/[()[\]]/g, (c) => `\\${c}`);
     assert.match(sql, new RegExp(`revoke execute on function ${nombre}\\s+from public, anon, authenticated;`), f);
   }
+});
+
+test('cuenta de prueba (0079): todo el catálogo, ruleta sin meta y sin escribir; el resto no cambia', () => {
+  // La colección entera sale de los dos dominios, no de una lista copiada.
+  assert.match(cuerpoDe('coleccion_completa'), /'public\.id_de_sticker'::regtype::oid, 'public\.id_de_fondo'::regtype::oid/);
+  assert.match(cuerpoDe('coleccion_de'), /from public\.coleccion_completa\(\) c\s+where public\.es_cuenta_de_prueba\(p_jugador\)/);
+  // El giro de prueba sale antes de ruleta_girar y no escribe nada.
+  const girar = cuerpoDe('girar_ruleta');
+  const prueba = girar.slice(girar.indexOf('es_cuenta_de_prueba'), girar.indexOf('public.ruleta_girar('));
+  assert.ok(prueba.length > 0, 'el desvío de prueba tiene que ir antes de ruleta_girar');
+  assert.doesNotMatch(prueba, /insert|update|delete/i);
+  assert.match(prueba, /from public\.ruleta_gajos\(\) g\s+order by random\(\)/);
+  // ruleta_estado sólo le agrega dePrueba al de prueba: a los demás no les cambia las claves.
+  assert.match(cuerpoDe('ruleta_estado'), /if public\.es_cuenta_de_prueba\(v_jugador\) then\s+return v_estado \|\| jsonb_build_object\('disponible', true, 'resultado', null, 'dePrueba', true\);\s+end if;\s+return v_estado;/);
+  // Quién es de prueba no está en el repo (es público): ningún insert en la migración.
+  assert.doesNotMatch(sinComentarios('supabase/migrations/0079_cuenta_de_prueba.sql'), /insert into (public\.)?cuenta_de_prueba/);
 });
 
 test('todas las funciones de 0077 y 0078 tienen search_path vacío', () => {

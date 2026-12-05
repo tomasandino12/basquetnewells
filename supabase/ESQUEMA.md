@@ -403,6 +403,12 @@ Los stickers y fondos de escenario que tiene cada jugador, lo que eligió para s
 - Internas (sin permiso para nadie): `coleccion_inicial`, `ruleta_gajos`, `coleccion_de`, `coleccion_tiene`, `ruleta_entrenamientos`, `ruleta_resultado`, `ruleta_estado_de` y `ruleta_girar` (reciben la fecha, para probarlas), y los sellos. **Grants de 0077:** `execute` a `authenticated` sólo en las cinco del jugador; ninguno sobre tablas.
 - Contratos: `tests/contratoColeccion.test.js` (ids, inicial, gajos, meta, errores y motivo JS = SQL; tablas cerradas; RPC por `mi_jugador()`), `tests/contratoAccesoJugador.test.js`, `tests/contratoPuntos.test.js`; repo en `tests/repoColeccion.test.js`. Verificación contra la base: `tests/verificarColeccion.sql` (11 casos).
 
+### Cuenta de prueba: `cuenta_de_prueba` (0079)
+
+- `jugador_id` (PK), `club_id` (FK compuesta a `jugador`, `on delete cascade`), `creado_en`. **Sin grants ni policies**: se marca a mano como service role (nunca desde la app ni en una migración: el repo es público). El sello `sellar_cuenta_de_prueba` la deja inmutable (`CUENTA_DE_PRUEBA_INMUTABLE`); para desmarcar, se borra la fila.
+- Efecto: `coleccion_de` le suma `coleccion_completa()` (los valores de los dominios `id_de_sticker` e `id_de_fondo`), así que tiene todo y puede ponerlo en el escenario. `ruleta_estado` le dice `disponible` siempre, sin resultado y con `dePrueba: true` (a los demás no les cambia ninguna clave). `girar_ruleta` le sortea un gajo sin escribir `giro_semanal` ni la libreta.
+- Verificación: `tests/verificarCuentaDePrueba.sql`. Rollback: `tests/rollback0079.sql`.
+
 ## Políticas RLS
 
 Hasta 0015 la autorización era sólo por club: quien tenía una fila en `miembro_club` veía **todos los planteles**. Desde 0016 pasa por la asignación, y **lectura y escritura son ejes separados**. Desde 0018 el coordinador no lee datos individuales, con una excepción deliberada: las fichas de emergencia (`emergencia_jugador`, policy `emergencia_ver` de 0059), que ve en sólo lectura.

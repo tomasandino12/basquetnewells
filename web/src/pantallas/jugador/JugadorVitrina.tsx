@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Award, Flame, HelpCircle, Palette, RefreshCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
+import { CORTES_DE_CALIDAD, NOMBRE_DE_CALIDAD } from '@datos/calidad.js';
 import { ESCALA_MAX, costoDePunto } from '@datos/carta.js';
 import { vistaDeAsistencia } from '@datos/constancia.js';
 import { fechaLocal } from '@datos/escalones.js';
@@ -10,7 +11,7 @@ import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Consulta } from '../../components/ui/consulta';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
-import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
+import { claveDeMiFoto, useGuardarMiEscenario, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useEstadoDeRuleta, useMisHitos, useMisPuntos, useMisReconocimientos } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio } from '../../datos/repositorio';
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { fondoPorId, stickerPorId } from '../../vitrina/catalogo';
@@ -111,6 +112,10 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const [sobreCerrado, setSobreCerrado] = useState(false);
   const ovrDesde = cambios?.nuevoEscalon ? calcularOvr(cambios.desde) : null;
   const ovrHasta = actual ? calcularOvr(actual.stats) : null;
+  // Cuenta de prueba (0079): lo dice la base en el estado de la ruleta (la misma consulta que usa Inicio). Abre un sobre
+  // de la calidad que elija, sin que la carta haya subido. Es sólo la animación: no da ni guarda nada.
+  const dePrueba = useEstadoDeRuleta().data?.dePrueba === true;
+  const [sobreDePrueba, setSobreDePrueba] = useState<number | null>(null);
   const escenario = coleccion?.escenario;
   const porId = (id: string | null | undefined) => (id ? (stickerPorId(id) ?? null) : null);
   // La misma carta va en el escenario y en el editor: así personalizar no cambia cómo se ve.
@@ -160,6 +165,16 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
           hasta={ovrHasta}
           carta={<CartaDeJugador jugador={{ ...jugadorDeCarta, atributos: actual.stats }} foto={fotoUrl} edicion={actual.edicion} />}
           alCerrar={() => setSobreCerrado(true)}
+        />
+      )}
+      {sobreDePrueba !== null && actual && (
+        <SobreDeSubida
+          key={sobreDePrueba}
+          abierto
+          desde={sobreDePrueba - 1}
+          hasta={sobreDePrueba}
+          carta={<CartaDeJugador jugador={{ ...jugadorDeCarta, atributos: actual.stats }} foto={fotoUrl} edicion={actual.edicion} />}
+          alCerrar={() => setSobreDePrueba(null)}
         />
       )}
 
@@ -219,6 +234,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                         </div>
                       )}
                       <AvanceDeCalidad ovr={calcularOvr(mostradas)} />
+                      {dePrueba && <SobresDePrueba alAbrir={setSobreDePrueba} />}
                     </>
                   )
                 }
@@ -293,6 +309,27 @@ function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
       <span className="font-semibold">{actual}</span>
       <span className="text-gris">{proximo ? ` · Faltan ${proximo.faltan} OVR para ${proximo.nombre}` : ' · Llegaste al escalón más alto'}</span>
     </p>
+  );
+}
+
+/** El primer OVR de cada calidad: el sobre de prueba «llega» justo ahí, como si recién hubiera cruzado el corte. */
+const PRIMER_OVR_DE_CALIDAD = (CORTES_DE_CALIDAD as readonly { calidad: keyof typeof NOMBRE_DE_CALIDAD; desde: number }[]).filter(
+  (c, i, todos) => todos.findIndex((o) => o.calidad === c.calidad) === i,
+);
+
+/** Sólo en la cuenta de prueba: un botón por calidad para ver el sobre de cada una sin tener que subir la carta. */
+function SobresDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) {
+  return (
+    <section aria-label="Sobres de prueba" className="mx-auto flex w-full max-w-md flex-col gap-2 rounded-tarjeta border border-dashed border-borde-control/60 p-3">
+      <p className="font-mono text-xs tracking-wide text-gris uppercase">Cuenta de prueba · abrir un sobre</p>
+      <div className="flex flex-wrap gap-2">
+        {PRIMER_OVR_DE_CALIDAD.map((c) => (
+          <button key={c.calidad} type="button" onClick={() => alAbrir(c.desde)} className={BOTON_DE_CARTA}>
+            {NOMBRE_DE_CALIDAD[c.calidad]}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

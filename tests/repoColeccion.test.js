@@ -52,6 +52,10 @@ test('mapea a camelCase y conserva null', async () => {
 
   responderRpc({ disponible: true, entrenamientos: 3, meta: 3, lunes: '2026-11-30', resultado: null });
   assert.equal((await estadoDeRuleta()).resultado, null);
+  assert.equal('dePrueba' in (await estadoDeRuleta()), false, 'a una cuenta normal no se le agrega dePrueba');
+
+  responderRpc({ disponible: true, entrenamientos: 0, meta: 3, lunes: '2026-11-30', resultado: null, dePrueba: true });
+  assert.equal((await estadoDeRuleta()).dePrueba, true);
 
   responderRpc({ gajo: 4, premio: { tipo: 'puntos', id: null }, yaGirada: true });
   assert.deepEqual(await girarRuleta(), { gajo: 4, premio: { tipo: 'puntos', id: null }, yaGirada: true });

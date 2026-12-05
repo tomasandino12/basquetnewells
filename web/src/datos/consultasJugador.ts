@@ -369,7 +369,10 @@ export function useGirarRuleta() {
     onSuccess: (salio) => {
       if (!salio) return;
       const resultado = { gajo: salio.gajo, premio: salio.premio };
-      consultas.setQueryData<EstadoDeRuleta | null>(['jugador', 'ruleta'], (previo) => (previo ? { ...previo, disponible: false, resultado } : previo));
+      // La cuenta de prueba puede volver a girar: su estado no guarda el resultado.
+      consultas.setQueryData<EstadoDeRuleta | null>(['jugador', 'ruleta'], (previo) =>
+        previo && !previo.dePrueba ? { ...previo, disponible: false, resultado } : previo,
+      );
     },
     onSettled: () => {
       void consultas.invalidateQueries({ queryKey: ['jugador', 'ruleta'] });

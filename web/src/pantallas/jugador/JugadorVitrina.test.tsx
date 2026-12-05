@@ -96,6 +96,25 @@ describe('Vitrina real del jugador', () => {
     });
   });
 
+  describe('cuenta de prueba', () => {
+    it('sólo la cuenta de prueba ve los sobres de las cinco calidades, y abrir uno muestra el sobre', async () => {
+      renderConDatos(rutas, {
+        repo: repo({ estadoDeRuleta: async () => ({ disponible: true, entrenamientos: 0, meta: 3, lunes: '2026-11-30', resultado: null, dePrueba: true }) }),
+        ruta: '/jugador/carrera',
+      });
+      const panel = await screen.findByRole('region', { name: 'Sobres de prueba' });
+      expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce', 'Plata', 'Oro', 'Edición Club', 'Leyenda']);
+      fireEvent.click(within(panel).getByRole('button', { name: 'Leyenda' }));
+      expect(await screen.findByRole('dialog')).toBeTruthy();
+    });
+
+    it('una cuenta normal no ve los sobres de prueba', async () => {
+      renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
+      await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+      expect(screen.queryByRole('region', { name: 'Sobres de prueba' })).toBeNull();
+    });
+  });
+
   describe('«Del profe»', () => {
     it('sin reconocimientos, un texto amable y nada de listas', async () => {
       renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
