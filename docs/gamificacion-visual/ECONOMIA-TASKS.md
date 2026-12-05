@@ -14,7 +14,7 @@ Migraciones con Opus; el resto, Sonnet. Ninguna migración se aplica sin `npm ru
 | E5 | Calidad «Rojinegro» (texto visible) | [x] 69bc298 |
 | E6 | `assetUrl` + `ImagenConFallback` + scrollbars | [x] 02381e8 |
 | E7 | Componente `SobreConPremios` (apertura sobre imagen real) | [x] 767b313 |
-| E8 | Pantalla Tienda + nav | [ ] |
+| E8 | Pantalla Tienda + nav | [x] 0782d44 (+ e68fcee, sale TiendaDelVestuario) |
 | E9 | Ruleta v2 en Inicio | [ ] |
 | E10 | Stickers NBA + variante holo | [ ] |
 | E11 | Tu Carrera: workspace de personalización + títulos + celebración de subida | [ ] |
