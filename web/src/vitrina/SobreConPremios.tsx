@@ -141,7 +141,8 @@ export function SobreConPremios({
   const todasDadas = vueltas.length > 0 && vueltas.every(Boolean);
 
   return (
-    <div data-movimiento={reducido ? 'reducido' : 'completo'} className="relative flex w-full flex-col items-center gap-4">
+    // `overflow-clip` (no `hidden`): recorta el vuelo de la tira y el destello sin volverse un contenedor con scroll.
+    <div data-movimiento={reducido ? 'reducido' : 'completo'} className="relative flex w-full flex-col items-center gap-4 overflow-clip">
       <canvas ref={lienzo} aria-hidden className="pointer-events-none absolute inset-0 z-20 size-full" />
 
       {fase !== 'abierto' ? (

@@ -12,7 +12,6 @@ import { textoDeMovimiento } from '@datos/puntos.js';
 import { nombreDeReconocimiento } from '@datos/reconocimientos.js';
 import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
-import { Hoja } from '../../components/ui/sheet';
 import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../../components/ui/pestanas';
 import { claveDeMiFoto, useAbrirSobre, useGuardarMiVitrina, useImagenDeFoto, useMiAsistencia, useMiCarta, useMiColeccion, useMiFicha, useMiFotoDeCarta, useMiProgreso, useEstadoDeRuleta, useMisHitos, useMisPuntos, useMisReconocimientos, useMisSobres } from '../../datos/consultasJugador';
 import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, ReconocimientoPropio, SobreSinAbrir, VitrinaDelJugador } from '../../datos/repositorio';
@@ -28,6 +27,7 @@ import { ATRIBUTOS, NOMBRE_DE_ATRIBUTO, calcularOvr, type Atributo, type Atribut
 import { NOMBRE_DE_RAREZA, calidadDeOvr, nombreDeEscalon, proximoEscalon } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { SobreConPremios } from '../../vitrina/SobreConPremios';
+import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
@@ -370,21 +370,19 @@ function AvisoDeSobreDeHito() {
           </Boton>
         </div>
       )}
-      <Hoja abierta={abierto !== null} alCambiar={(a) => !a && setAbierto(null)} titulo="Abrir sobre" descripcion="Un sobre con 3 premios." etiquetaCerrar="Cerrar el sobre">
+      <PantallaDeSobre abierta={abierto !== null} alCerrar={() => setAbierto(null)}>
         {abierto && (
-          <div className="px-4 pt-12 pb-6">
-            <SobreConPremios
-              calidad={abierto.calidad}
-              abrir={async () => {
-                const a = await abrirSobre.mutateAsync({ sobreId: abierto.id });
-                if (!a) throw new Error('No se pudo abrir el sobre.');
-                return { premios: a.premios, conSuerte: a.conSuerte };
-              }}
-              alCerrar={() => setAbierto(null)}
-            />
-          </div>
+          <SobreConPremios
+            calidad={abierto.calidad}
+            abrir={async () => {
+              const a = await abrirSobre.mutateAsync({ sobreId: abierto.id });
+              if (!a) throw new Error('No se pudo abrir el sobre.');
+              return { premios: a.premios, conSuerte: a.conSuerte };
+            }}
+            alCerrar={() => setAbierto(null)}
+          />
         )}
-      </Hoja>
+      </PantallaDeSobre>
     </>
   );
 }

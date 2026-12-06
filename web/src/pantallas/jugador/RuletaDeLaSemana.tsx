@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Disc3 } from 'lucide-react';
 import { Boton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
-import { Hoja } from '../../components/ui/sheet';
 import { useAbrirSobre, useEstadoDeRuleta, useGirarRuleta, useGirarRuletaDePrueba, useMisSobres } from '../../datos/consultasJugador';
 import type { AperturaDeSobre, CalidadDeSobre, EstadoDeRuleta } from '../../datos/repositorio';
 import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
 import { SobreConPremios, type ResultadoDeSobre } from '../../vitrina/SobreConPremios';
+import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 
 type SobreAbierto = { calidad: CalidadDeSobre; abrir: () => Promise<ResultadoDeSobre> };
 
@@ -62,19 +62,11 @@ export function RuletaDeLaSemana() {
         }
       </Consulta>
 
-      <Hoja
-        abierta={abierto !== null}
-        alCambiar={(a) => !a && setAbierto(null)}
-        titulo="Abrir sobre"
-        descripcion="Un sobre con 3 premios."
-        etiquetaCerrar="Cerrar el sobre"
-      >
+      <PantallaDeSobre abierta={abierto !== null} alCerrar={() => setAbierto(null)}>
         {abierto && (
-          <div className="px-4 pt-12 pb-6">
-            <SobreConPremios calidad={abierto.calidad} abrir={abierto.abrir} alCerrar={() => setAbierto(null)} />
-          </div>
+          <SobreConPremios calidad={abierto.calidad} abrir={abierto.abrir} alCerrar={() => setAbierto(null)} />
         )}
-      </Hoja>
+      </PantallaDeSobre>
     </section>
   );
 }

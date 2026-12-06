@@ -339,3 +339,17 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .portada .anillo, .portada .ben, .portada .demo *, .portada .demo *::before { animation: none !important; }
 }
+
+/* Barras de scroll: en Windows la nativa es gris, gruesa y clara, y en el tema oscuro corta los inventarios y los
+   carruseles. En toda la app pasa a ser fina y del color de la tinta (la de .scroll-fino de la Vitrina, global). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tinta) 24%, transparent) transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tinta) 24%, transparent); border-radius: 999px; }
+
+/* Scroll sin barra visible (la pantalla de abrir un sobre): se puede scrollear si no entra, pero no se dibuja nada. */
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }

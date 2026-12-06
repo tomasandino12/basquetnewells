@@ -23,6 +23,7 @@ import { ImagenConFallback } from '../../vitrina/ImagenConFallback';
 import { ASPECTO_DEL_SOBRE, NOMBRE_DE_RAREZA_DE_ITEM, premioParaMostrar } from '../../vitrina/premiosDeSobre';
 import { NOMBRE_DE_RAREZA } from '../../vitrina/rareza';
 import { SobreConPremios, type ResultadoDeSobre } from '../../vitrina/SobreConPremios';
+import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 import { textoDeBuff, textoDeCuentaRegresiva, textoDeDia, textoDeErrorDeEconomia } from '../../vitrina/tienda';
 
 const SUBTITULO = 'mb-2 font-mono text-xs tracking-wide text-gris uppercase';
@@ -239,19 +240,11 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
         {probabilidades && <TablaDeProbabilidades calidad={probabilidades} conSuerte={suerte} />}
       </Hoja>
 
-      <Hoja
-        abierta={abierto !== null}
-        alCambiar={(a) => !a && setAbierto(null)}
-        titulo="Abrir sobre"
-        descripcion="Un sobre con 3 premios."
-        etiquetaCerrar="Cerrar el sobre"
-      >
+      <PantallaDeSobre abierta={abierto !== null} alCerrar={() => setAbierto(null)}>
         {abierto && (
-          <div className="px-4 pt-12 pb-6">
-            <SobreConPremios calidad={abierto.calidad} abrir={abierto.abrir} alCerrar={() => setAbierto(null)} />
-          </div>
+          <SobreConPremios calidad={abierto.calidad} abrir={abierto.abrir} alCerrar={() => setAbierto(null)} />
         )}
-      </Hoja>
+      </PantallaDeSobre>
     </div>
   );
 }

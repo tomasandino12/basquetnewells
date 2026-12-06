@@ -11,7 +11,7 @@ import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
 import { GAJOS, etiquetaDeGajo, premioDelGajo as premioDeEjemplo } from '../../vitrina/ruleta';
 import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
 import { SobreConPremios } from '../../vitrina/SobreConPremios';
-import { Hoja } from '../../components/ui/sheet';
+import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
 import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
@@ -218,20 +218,18 @@ export function SandboxDeVitrina() {
           <CelebracionDeSubida abierta={conSobre} desde={anterior.ovr} hasta={ovr} alCerrar={() => setConSobre(false)} />
         )}
 
-        <Hoja abierta={sobreDePremios !== null} alCambiar={(a) => !a && setSobreDePremios(null)} titulo="Abrir sobre" descripcion="Un sobre con 3 premios." etiquetaCerrar="Cerrar el sobre">
+        <PantallaDeSobre abierta={sobreDePremios !== null} alCerrar={() => setSobreDePremios(null)}>
           {sobreDePremios && (
-            <div className="px-4 pt-12 pb-6">
-              <SobreConPremios
-                calidad={sobreDePremios}
-                // Una espera corta, como la de la red.
-                abrir={() =>
-                  new Promise((listo) => setTimeout(() => listo({ premios: premiosEspeciales ? PREMIOS_DE_PRUEBA : PREMIOS_COMUNES, conSuerte }), 300))
-                }
-                alCerrar={() => setSobreDePremios(null)}
-              />
-            </div>
+            <SobreConPremios
+              calidad={sobreDePremios}
+              // Una espera corta, como la de la red.
+              abrir={() =>
+                new Promise((listo) => setTimeout(() => listo({ premios: premiosEspeciales ? PREMIOS_DE_PRUEBA : PREMIOS_COMUNES, conSuerte }), 300))
+              }
+              alCerrar={() => setSobreDePremios(null)}
+            />
           )}
-        </Hoja>
+        </PantallaDeSobre>
 
         <details
           open
