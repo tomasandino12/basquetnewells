@@ -26,6 +26,11 @@ const sql = [
 ].join('\n');
 const verificacion = leer('tests/verificarColeccion.sql');
 
+/** Los stickers que 0085 sacó del catálogo: ya no están en coleccion.js, pero el dominio de 0078 los lista. */
+const DESCARTADOS_EN_0085 = [...sinComentarios('supabase/migrations/0085_stickers_descartados.sql')
+  .match(/delete from public\.coleccionable[\s\S]*?;/)[0].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1])
+  .filter((id) => id !== 'sticker');
+
 /** El cuerpo de la última `create [or replace] function nombre(`, hasta el `$fn$;` que lo cierra. */
 function cuerpoDe(nombre) {
   const todas = [...sql.matchAll(new RegExp(`create (or replace )?function ${nombre}\\(`, 'g'))];
@@ -51,7 +56,8 @@ const constante = (cuerpo, nombre) => {
 };
 
 test('ids de SQL = coleccion.js: los dominios de stickers y fondos, en orden', () => {
-  assert.deepEqual(idsDelDominio('id_de_sticker'), [...IDS_DEL_DOMINIO_DE_STICKER]);
+  // 0085 sacó 6 del catálogo (el dominio ya no lleva lista desde 0080, así que el de 0078 los sigue nombrando).
+  assert.deepEqual(idsDelDominio('id_de_sticker').filter((id) => !DESCARTADOS_EN_0085.includes(id)), [...IDS_DEL_DOMINIO_DE_STICKER]);
   // Después de 0078 el catálogo crece por inserts (0082): el dominio de 0078 es el principio de STICKERS.
   assert.deepEqual(STICKERS.slice(0, IDS_DEL_DOMINIO_DE_STICKER.length).map((s) => s.id), [...IDS_DEL_DOMINIO_DE_STICKER]);
   assert.deepEqual(idsDelDominio('id_de_fondo'), FONDOS_DE_ESCENARIO.map((f) => f.id));

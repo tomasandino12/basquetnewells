@@ -13,7 +13,7 @@ Antes de commitear corré:
 | 1 | hecha | ver `git log` (fix(vitrina): jugador sólido) |
 | 2 | hecha | Sin repeating-*, grillas ni capa de mérito; flash radial suave |
 | 3 | hecha | scripts/stickers/hojas_de_referencia.py; PNG en el escritorio |
-| 4 | pendiente | |
+| 4 | hecha | 0085 escrita y probada en local; sin db push (falta backup + el sí de Tomás) |
 
 ## Task 1 · Jugador sólido y orden de capas
 - **Archivos:** `web/src/vitrina/CartaDeJugador.tsx` y `web/src/vitrina/vitrina.css`.

@@ -41,7 +41,7 @@ declare
   f text;
 
   nombres text[] := array[
-    '1. Catálogo: 142 ítems, legible por authenticated, 16 de mérito',
+    '1. Catálogo: 136 ítems, legible por authenticated, 15 de mérito',
     '2. mi_coleccion: N sólo lo inicial y sin holo; P todo y con holo',
     '3. abrir_sobre: 3 premios sin mérito, guarda lo nuevo, la segunda vez yaAbierto',
     '4. Suerte Épica x2: abre con suerte y gasta un sobre del buff',
@@ -94,13 +94,13 @@ begin
     txt := '';
     -- 71 de 0080 más los 29 stickers de NBA de 0082.
     select count(*) into n from coleccionable;
-    if n <> 142 then txt := txt || n || ' ítems (esperaba 142); '; end if;
+    if n <> 136 then txt := txt || n || ' ítems (esperaba 136); '; end if;
     select count(*) into n from coleccionable where origen = 'merito';
-    if n <> 16 then txt := txt || n || ' de mérito (esperaba 16); '; end if;
+    if n <> 15 then txt := txt || n || ' de mérito (esperaba 15); '; end if;
     if not has_any_column_privilege('authenticated', 'public.coleccionable', 'select') then txt := txt || 'authenticated no lee el catálogo; '; end if;
     if has_table_privilege('authenticated', 'public.coleccionable', 'insert') then txt := txt || 'authenticated escribe el catálogo; '; end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[1] := case when txt = '' then '142 ítems (0084: +42), 16 de mérito, sólo lectura.' else txt end;
+    detalles[1] := case when txt = '' then '136 ítems (0084: +42, 0085: −6), 15 de mérito, sólo lectura.' else txt end;
 
 
     /* ---------- 2: mi_coleccion ---------- */
@@ -117,9 +117,9 @@ begin
       txt := txt || 'N: ' || v_res::text || '; ';
     end if;
     if v_res->'escenario' ? 'titulo' is not true then txt := txt || 'el escenario no trae titulo; '; end if;
-    -- 38 stickers de 0080 + 29 de 0082 (P, la cuenta de prueba, los tiene todos, también en holo).
-    if jsonb_array_length(v_res2->'stickers') <> 102 or jsonb_array_length(v_res2->'titulos') <> 16
-       or jsonb_array_length(v_res2->'holo') <> 102 then
+    -- 96 stickers (0080 + 0082 + 0084 − 6 de 0085; P, la cuenta de prueba, los tiene todos, también en holo).
+    if jsonb_array_length(v_res2->'stickers') <> 96 or jsonb_array_length(v_res2->'titulos') <> 16
+       or jsonb_array_length(v_res2->'holo') <> 96 then
       txt := txt || 'P: ' || v_res2::text || '; ';
     end if;
     estados[2] := case when txt = '' then 'OK' else 'FALLA' end;

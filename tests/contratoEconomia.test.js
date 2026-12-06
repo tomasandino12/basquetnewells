@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { STICKERS } from '../src/data/coleccion.js';
 import {
   CALIDADES_DE_SOBRE, CATALOGO, COMPENSACION_POR_RAREZA, DIAS_DE_PUNTOS_X2, ERRORES_DE_ECONOMIA, GAJOS_V2, MAX_PROTECTORES,
@@ -31,6 +31,13 @@ const sql84 = readFileSync('supabase/migrations/0084_arte_definitivo.sql', 'utf8
   .replace(/\r\n/g, '\n')
   .replace(/--[^\n]*/g, '');
 
+// 0085 saca 6 stickers del catálogo: lo que queda es 0080 + 0082 + 0084 menos esos ids.
+const sql85 = readFileSync('supabase/migrations/0085_stickers_descartados.sql', 'utf8')
+  .replace(/\r\n/g, '\n')
+  .replace(/--[^\n]*/g, '');
+const DESCARTADOS = [...sql85.match(/delete from public\.coleccionable[\s\S]*?;/)[0].matchAll(/'([a-z0-9-]+)'/g)]
+  .map((x) => x[1]).filter((id) => id !== 'sticker');
+
 const bloque = (desde, hasta) => {
   const i = sql.indexOf(desde);
   assert.ok(i >= 0, `no encontré «${desde}»`);
@@ -50,8 +57,26 @@ const filasDelCatalogo = (texto) => {
     .map(([, tipo, id, rareza, origen]) => ({ tipo, id, rareza, origen }));
 };
 
-test('contrato economía: el catálogo de 0080 + 0082 + 0084 es CATALOGO, en el mismo orden', () => {
-  assert.deepEqual([...filasDelCatalogo(sql), ...filasDelCatalogo(sql82), ...filasDelCatalogo(sql84)], CATALOGO.map((c) => ({ ...c })));
+test('contrato economía: el catálogo de 0080 + 0082 + 0084 menos lo que saca 0085 es CATALOGO, en el mismo orden', () => {
+  const deLaBase = [...filasDelCatalogo(sql), ...filasDelCatalogo(sql82), ...filasDelCatalogo(sql84)]
+    .filter((f) => !(f.tipo === 'sticker' && DESCARTADOS.includes(f.id)));
+  assert.deepEqual(deLaBase, CATALOGO.map((c) => ({ ...c })));
+});
+
+test('el catálogo no tiene los stickers descartados', () => {
+  assert.deepEqual(DESCARTADOS, ['estadio-cubierto', 'tablero-roto', 'cero-uno', 'mano-pelota', 'aro-y-red', 'basketball']);
+  const ids = [
+    ...CATALOGO.map((c) => c.id),
+    ...STICKERS.map((s) => s.id),
+    ...[...readFileSync('web/src/vitrina/catalogo.ts', 'utf8').matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]),
+  ];
+  for (const id of DESCARTADOS) {
+    assert.ok(!ids.includes(id), `${id} sigue en el catálogo`);
+    assert.ok(!existsSync(`public/stickers/${id}.webp`), `${id}.webp sigue en public/stickers`);
+  }
+  // 0085 sólo borra (nada de grants ni de tablas nuevas) y deja prendido el trigger de sellado.
+  assert.doesNotMatch(sql85, /(grant|create (table|function|policy))/);
+  assert.match(sql85, /enable trigger coleccionable_sellar/);
 });
 
 test('contrato economía: 0084 sólo suma stickers de sobre y fondos de carta, sin grants ni funciones', () => {

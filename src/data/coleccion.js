@@ -47,15 +47,12 @@ const STICKERS_DE_0078 = Object.freeze([
   { id: 'red-limpia', rareza: 'comun' },
   { id: 'adentro', rareza: 'comun' },
   { id: 'pizarra', rareza: 'comun' },
-  { id: 'estadio-cubierto', rareza: 'raro' },
   { id: 'fundado-1903', rareza: 'raro' },
   { id: 'estrella-74', rareza: 'raro' },
   { id: 'si-muero-lepra', rareza: 'raro' },
   { id: 'mas-grande-del-interior', rareza: 'raro' },
   { id: 'coloso', rareza: 'raro' },
   { id: 'escudo-monograma', rareza: 'epico' },
-  { id: 'tablero-roto', rareza: 'epico' },
-  { id: 'cero-uno', rareza: 'epico' },
 ]);
 
 /**
@@ -64,7 +61,7 @@ const STICKERS_DE_0078 = Object.freeze([
  * @type {readonly Coleccionable[]}
  */
 export const STICKERS_NBA = Object.freeze([
-  ...['pelota-corona', 'nuggets', 'mano-pelota', 'aro-y-red', 'knicks', 'raptors', 'basketball', 'gorra-nba', 'heat',
+  ...['pelota-corona', 'nuggets', 'knicks', 'raptors', 'gorra-nba', 'heat',
     'warriors-festejo', 'orlando-magic', 'pelota-nba', 'spurs-espuela', 'bulls-letras', 'jugador-pelota', 'entradas-nba',
     'spurs', 'mano-lakers'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('comun') })),
   ...['magic-1', 'zapatilla-retro', 'logo-nba', 'lakers-24', 'warriors-30', 'lakers-23', 'spurs-1']
@@ -113,7 +110,7 @@ export const FONDOS_INICIALES = Object.freeze(['parquet', 'cancha-nocturna']);
  * Vitrina los muestra con candado, para que den ganas de coleccionarlos.
  */
 export const STICKERS_RESERVADOS = Object.freeze([
-  'aro-en-llamas', 'copa', 'estadio-cubierto', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'coloso', 'escudo-monograma', 'tablero-roto', 'cero-uno',
+  'aro-en-llamas', 'copa', 'fundado-1903', 'estrella-74', 'si-muero-lepra', 'coloso', 'escudo-monograma',
 ]);
 
 /**

@@ -158,16 +158,16 @@ begin
     txt := '';
     perform set_config('role', 'authenticated', true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_kp, 'role', 'authenticated')::text, true);
-    v_res := guardar_mi_escenario('vestuario', 'cero-uno',
+    v_res := guardar_mi_escenario('vestuario', 'corona',
       '[{"instanceId": "p-1", "stickerId": "coloso", "xPct": 10, "yPct": 10, "rotation": 0, "scale": 1, "zIndex": 1}]'::jsonb);
     perform set_config('role', v_rol_previo, true);
-    if v_res->'escenario'->>'fondo' is distinct from 'vestuario' or v_res->'escenario'->>'carta' is distinct from 'cero-uno' then
+    if v_res->'escenario'->>'fondo' is distinct from 'vestuario' or v_res->'escenario'->>'carta' is distinct from 'corona' then
       txt := txt || 'P no guardó: ' || coalesce(v_res::text, 'null') || '; ';
     end if;
     begin
       perform set_config('role', 'authenticated', true);
       perform set_config('request.jwt.claims', json_build_object('sub', v_kn, 'role', 'authenticated')::text, true);
-      v_res := guardar_mi_escenario(null, 'cero-uno', '[]'::jsonb);
+      v_res := guardar_mi_escenario(null, 'corona', '[]'::jsonb);
       perform set_config('role', v_rol_previo, true);
       txt := txt || 'N puso un reservado; ';
     exception when others then
@@ -175,7 +175,7 @@ begin
       if sqlerrm <> 'NO_LO_TENES' then txt := txt || 'N dio ' || sqlerrm || '; '; end if;
     end;
     estados[5] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[5] := case when txt = '' then 'P guardó vestuario + cero-uno + coloso; N, NO_LO_TENES.' else txt end;
+    detalles[5] := case when txt = '' then 'P guardó vestuario + corona + coloso; N, NO_LO_TENES.' else txt end;
 
 
     /* ---------- 6: cerrado ---------- */

@@ -33,17 +33,6 @@
     ]
   },
   {
-    "archivo": "aro-y-red.webp",
-    "id": "aro-y-red",
-    "ancho": 140,
-    "alto": 137,
-    "kb": 5.8,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
-  },
-  {
     "archivo": "bandera.webp",
     "id": "bandera",
     "ancho": 248,
@@ -64,17 +53,6 @@
     ]
   },
   {
-    "archivo": "basketball.webp",
-    "id": "basketball",
-    "ancho": 138,
-    "alto": 114,
-    "kb": 5.4,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
-  },
-  {
     "archivo": "bulls-letras.webp",
     "id": "bulls-letras",
     "ancho": 106,
@@ -84,15 +62,6 @@
     "motivos": [
       "baja-resolucion"
     ]
-  },
-  {
-    "archivo": "cero-uno.webp",
-    "id": "cero-uno",
-    "ancho": 265,
-    "alto": 242,
-    "kb": 15.1,
-    "sospechoso": false,
-    "motivos": []
   },
   {
     "archivo": "coloso.webp",
@@ -203,17 +172,6 @@
     ]
   },
   {
-    "archivo": "estadio-cubierto.webp",
-    "id": "estadio-cubierto",
-    "ancho": 233,
-    "alto": 189,
-    "kb": 15.0,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
-  },
-  {
     "archivo": "estrella-74.webp",
     "id": "estrella-74",
     "ancho": 214,
@@ -317,17 +275,6 @@
     "ancho": 110,
     "alto": 189,
     "kb": 4.9,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
-  },
-  {
-    "archivo": "mano-pelota.webp",
-    "id": "mano-pelota",
-    "ancho": 101,
-    "alto": 201,
-    "kb": 5.6,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -988,15 +935,6 @@
     "motivos": [
       "baja-resolucion"
     ]
-  },
-  {
-    "archivo": "tablero-roto.webp",
-    "id": "tablero-roto",
-    "ancho": 244,
-    "alto": 243,
-    "kb": 13.1,
-    "sospechoso": false,
-    "motivos": []
   },
   {
     "archivo": "tablero.webp",
