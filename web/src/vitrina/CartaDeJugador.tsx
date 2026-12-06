@@ -259,7 +259,13 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
               <span aria-hidden className="vt-acento font-titulo text-[3.8cqw] leading-none font-bold tracking-[.22em] uppercase">OVR</span>
             </div>
             <i aria-hidden className="vt-hilo my-[1.2cqw] h-[.5cqw] w-[10cqw]" />
-            <span className="vt-texto w-full truncate font-titulo text-[4cqw] leading-none font-bold tracking-[.08em] uppercase">{jugador.posicion}</span>
+            <span
+              data-posicion
+              className="vt-texto w-full font-titulo leading-none font-bold tracking-[.08em] whitespace-nowrap uppercase"
+              style={{ fontSize: jugador.posicion.length > 9 ? '3.2cqw' : jugador.posicion.length > 7 ? '3.6cqw' : '4cqw' }}
+            >
+              {jugador.posicion}
+            </span>
             <i aria-hidden className="my-[1.2cqw] h-px w-[7cqw] bg-white/30" />
             <span className="vt-acento w-full truncate font-titulo text-[3.4cqw] leading-none font-semibold tracking-[.1em] uppercase">
               {escalon ? nombreDeEscalon(escalon) : 'Sin medir'}

@@ -19,6 +19,7 @@ import type { CartaDelJugador, DiaDeAsistenciaPropia, MiCarta, MisPuntos, Recono
 import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
+import { categoriaCompacta } from '../../vitrina/categoriaCompacta';
 import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
@@ -196,7 +197,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   const jugadorDeCarta = {
     nombre: ficha?.nombre ?? 'Jugador',
     // La base no guarda posición ni arquetipo: no se inventan. Va la categoría y el club.
-    posicion: ficha?.planteles[0]?.categoria ?? 'Jugador',
+    posicion: categoriaCompacta(ficha?.planteles[0]?.categoria ?? 'Jugador'),
     arquetipo: ficha?.clubNombre ?? '',
     atributos: mostradas ?? ({ CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null } as Atributos),
   };
