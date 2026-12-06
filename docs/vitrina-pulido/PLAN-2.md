@@ -12,7 +12,7 @@ Antes de commitear corré:
 |---|---|---|
 | 1 | hecha | ver `git log` (fix(vitrina): jugador sólido) |
 | 2 | hecha | Sin repeating-*, grillas ni capa de mérito; flash radial suave |
-| 3 | pendiente | |
+| 3 | hecha | scripts/stickers/hojas_de_referencia.py; PNG en el escritorio |
 | 4 | pendiente | |
 
 ## Task 1 · Jugador sólido y orden de capas
