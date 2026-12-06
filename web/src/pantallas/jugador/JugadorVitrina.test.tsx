@@ -8,6 +8,8 @@ import { cartaInventada, renderConDatos, repositorioInventado } from '../../dato
 import type { DiaDeAsistenciaPropia, FichaDeJugador, ReconocimientoPropio, Repositorio } from '../../datos/repositorio';
 import { rutas } from '../../rutas';
 import { instalarCanvasFalso } from '../../vitrina/canvasDePrueba';
+import { atributosDeOvr } from '../../vitrina/atributosDeOvr';
+import { calcularOvr } from '../../vitrina/ovr';
 import { olvidarSoporteDeWebp } from '../../vitrina/prepararFoto';
 import { MS_POR_SUBIDA } from '../../vitrina/SubidaDeStat';
 import { claveDeUltimaCarta } from '../../vitrina/ultimaCartaVista';
@@ -130,9 +132,27 @@ describe('Vitrina real del jugador', () => {
         ruta: '/jugador/carrera',
       });
       const panel = await screen.findByRole('region', { name: 'Celebraciones de prueba' });
-      expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce', 'Plata', 'Oro', 'Rojinegro', 'Leyenda']);
-      fireEvent.click(within(panel).getByRole('button', { name: 'Leyenda' }));
+      expect(within(panel).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bronce III 54 → Plata I 55', 'Plata III 66 → Oro I 67', 'Oro III 79 → Rojinegro 80', 'Rojinegro 89 → Leyenda 90']);
+      fireEvent.click(within(panel).getByRole('button', { name: 'Rojinegro 89 → Leyenda 90' }));
       expect(within(await screen.findByRole('dialog', { name: 'Tu carta subió de escalón' })).getByText('Leyenda', { selector: '[data-escalon]' })).toBeTruthy();
+    });
+
+    it('no hay botón de Bronce y el de Rojinegro abre la evolución de 79 a 80', async () => {
+      ajustes.reducido = true;
+      renderConDatos(rutas, {
+        repo: repo({ estadoDeRuleta: async () => ({ disponible: true, entrenamientos: 0, meta: 3, lunes: '2026-11-30', resultado: null, dePrueba: true }) }),
+        ruta: '/jugador/carrera',
+      });
+      const panel = await screen.findByRole('region', { name: 'Celebraciones de prueba' });
+      expect(within(panel).queryByRole('button', { name: /→ Bronce/ })).toBeNull();
+      fireEvent.click(within(panel).getByRole('button', { name: 'Oro III 79 → Rojinegro 80' }));
+      const celebracion = await screen.findByRole('dialog', { name: 'Tu carta subió de escalón' });
+      expect(celebracion.querySelector('[data-escalon]')?.textContent).toBe('Rojinegro');
+      expect(within(celebracion).getByRole('status').textContent).toContain('OVR 80');
+    });
+
+    it('los atributos de prueba dan exacto el OVR pedido en cada corte', () => {
+      for (const n of [54, 55, 66, 67, 79, 80, 89, 90]) expect(calcularOvr(atributosDeOvr(n))).toBe(n);
     });
 
     it('una cuenta normal no ve las celebraciones de prueba', async () => {

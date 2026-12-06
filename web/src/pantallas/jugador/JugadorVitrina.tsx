@@ -382,10 +382,15 @@ function AvanceDeCalidad({ ovr }: { ovr: number | null }) {
   );
 }
 
-/** El primer OVR de cada calidad: la celebración de prueba «llega» justo ahí, como si recién hubiera cruzado el corte. */
+/** El primer OVR de cada calidad menos Bronce (nadie «sube» a Bronce): la prueba arranca un OVR antes y cruza justo el corte. */
 const PRIMER_OVR_DE_CALIDAD = (CORTES_DE_CALIDAD as readonly { calidad: keyof typeof NOMBRE_DE_CALIDAD; desde: number }[]).filter(
-  (c, i, todos) => todos.findIndex((o) => o.calidad === c.calidad) === i,
+  (c, i, todos) => c.calidad !== 'bronce' && todos.findIndex((o) => o.calidad === c.calidad) === i,
 );
+
+/** «Oro III 79 → Rojinegro 80»: el escalón y el OVR de origen y de destino de la prueba. */
+function rotuloDeSubida(corte: number): string {
+  return `${nombreDeEscalon(calidadDeOvr(corte - 1))} ${corte - 1} → ${nombreDeEscalon(calidadDeOvr(corte))} ${corte}`;
+}
 
 /** Sólo en la cuenta de prueba: un botón por calidad para ver la celebración de cada una sin tener que subir la carta. */
 function CelebracionesDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) {
@@ -395,7 +400,7 @@ function CelebracionesDePrueba({ alAbrir }: { alAbrir: (ovr: number) => void }) 
       <div className="flex flex-wrap gap-2">
         {PRIMER_OVR_DE_CALIDAD.map((c) => (
           <button key={c.calidad} type="button" onClick={() => alAbrir(c.desde)} className={BOTON_DE_CARTA}>
-            {NOMBRE_DE_CALIDAD[c.calidad]}
+            {rotuloDeSubida(c.desde)}
           </button>
         ))}
       </div>
