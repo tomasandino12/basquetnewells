@@ -174,11 +174,11 @@ function economiaDelLaboratorio(dePrueba: boolean, ruleta: RuletaDelLaboratorio 
   // Su Vitrina: algo de cada cosa para que Personalizar muestre lo que tiene y lo bloqueado. Guardar la cambia en memoria.
   let coleccion: MiColeccion = {
     ...coleccionInventada(),
-    stickers: [...coleccionInventada().stickers, 'volcada', 'corona', 'lakers', 'jumpman'],
+    stickers: [...coleccionInventada().stickers, 'volcada', 'corona', 'lakers', 'jumpman', 'nba-celtics', 'nba-suns', 'nba-bulls-23'],
     fondos: ['parquet', 'cancha-nocturna', 'estadio', 'tunel'],
-    fondosCarta: ['tactica', 'marmol', 'fuego'],
+    fondosCarta: ['tactica', 'marmol', 'fuego', 'alas-rojinegras', 'neon-shatter'],
     titulos: ['clutch', 'motor', 'capitan'],
-    holo: ['volcada'],
+    holo: ['volcada', 'nba-suns'],
     escenario: { fondo: 'estadio', carta: null, stickers: [], titulo: 'clutch', fondoCarta: null },
   };
   let proximo = 2;

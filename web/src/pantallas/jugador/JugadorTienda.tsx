@@ -216,7 +216,8 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
             <p className="m-0 font-titulo text-xl leading-tight font-semibold uppercase">¡{equipable.nombre} es tuyo!</p>
             <p className="m-0 text-sm text-gris">Lo vas a encontrar en Tu Carrera, marcado como nuevo.</p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <Link to={`/jugador/carrera?personalizar=${PESTANA_DE_TIPO[equipable.tipo]}`} className={claseBoton({ tamano: 'chico' })}>
+              {/* Relativo: Tu Carrera es la pantalla hermana, en la app (/jugador) y en el laboratorio. */}
+              <Link to={`../carrera?personalizar=${PESTANA_DE_TIPO[equipable.tipo]}`} relative="path" className={claseBoton({ tamano: 'chico' })}>
                 Equipar ahora
               </Link>
               <Boton tamano="chico" variante="contorno" onClick={() => setEquipable(null)}>
@@ -559,9 +560,12 @@ function ItemDeLaRotacion({
         <ImagenConFallback src={imagen} nombre={nombreCompleto} className="absolute inset-0 -z-10 size-full object-cover" />
         <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
         {marcaHolo}
-        {datos}
-        <Precio precio={item.precio} />
-        {compra}
+        {/* Todo al pie, sobre la parte más oscura del degradado: la imagen se ve entera arriba. */}
+        <div className="mt-auto flex flex-col gap-2">
+          {datos}
+          <Precio precio={item.precio} />
+          {compra}
+        </div>
       </li>
     );
   }
