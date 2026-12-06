@@ -10,7 +10,7 @@ Spec: `docs/vitrina-pulido/SPEC.md`. Rama `pruebas`, una task = un commit (mensa
 | 3 | hecha | git log |
 | 4 | hecha | git log |
 | 5 | hecha | git log |
-| 6 | pendiente | |
+| 6 | hecha | git log |
 | 7 | pendiente | |
 
 ## Task 1 · Foto nítida sobre fondos llamativos

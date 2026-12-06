@@ -1,0 +1,1076 @@
+[
+  {
+    "archivo": "adentro.webp",
+    "id": "adentro",
+    "ancho": 320,
+    "alto": 275,
+    "kb": 30.5,
+    "sospechoso": true,
+    "motivos": [
+      "borde-ruidoso"
+    ]
+  },
+  {
+    "archivo": "amar-estos-colores.webp",
+    "id": "amar-estos-colores",
+    "ancho": 183,
+    "alto": 86,
+    "kb": 5.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "aro-en-llamas.webp",
+    "id": "aro-en-llamas",
+    "ancho": 273,
+    "alto": 277,
+    "kb": 16.7,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "aro-y-red.webp",
+    "id": "aro-y-red",
+    "ancho": 140,
+    "alto": 137,
+    "kb": 5.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "bandera.webp",
+    "id": "bandera",
+    "ancho": 248,
+    "alto": 267,
+    "kb": 8.4,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "banner-rojinegro.webp",
+    "id": "banner-rojinegro",
+    "ancho": 202,
+    "alto": 86,
+    "kb": 3.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "basketball.webp",
+    "id": "basketball",
+    "ancho": 138,
+    "alto": 114,
+    "kb": 5.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "bulls-letras.webp",
+    "id": "bulls-letras",
+    "ancho": 106,
+    "alto": 197,
+    "kb": 5.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "cero-uno.webp",
+    "id": "cero-uno",
+    "ancho": 265,
+    "alto": 242,
+    "kb": 15.1,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "coloso.webp",
+    "id": "coloso",
+    "ancho": 320,
+    "alto": 200,
+    "kb": 19.4,
+    "sospechoso": true,
+    "motivos": [
+      "borde-ruidoso"
+    ]
+  },
+  {
+    "archivo": "copa.webp",
+    "id": "copa",
+    "ancho": 207,
+    "alto": 252,
+    "kb": 12.3,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "corona.webp",
+    "id": "corona",
+    "ancho": 237,
+    "alto": 198,
+    "kb": 14.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "dejarlo-todo.webp",
+    "id": "dejarlo-todo",
+    "ancho": 133,
+    "alto": 183,
+    "kb": 7.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "dos-colores-una-pasion.webp",
+    "id": "dos-colores-una-pasion",
+    "ancho": 130,
+    "alto": 148,
+    "kb": 6.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "entradas-nba.webp",
+    "id": "entradas-nba",
+    "ancho": 102,
+    "alto": 130,
+    "kb": 3.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "escudo-clasico.webp",
+    "id": "escudo-clasico",
+    "ancho": 143,
+    "alto": 164,
+    "kb": 5.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "escudo-estrellas.webp",
+    "id": "escudo-estrellas",
+    "ancho": 158,
+    "alto": 175,
+    "kb": 7.1,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "escudo-historico.webp",
+    "id": "escudo-historico",
+    "ancho": 160,
+    "alto": 174,
+    "kb": 7.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "escudo-monograma.webp",
+    "id": "escudo-monograma",
+    "ancho": 163,
+    "alto": 198,
+    "kb": 9.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "estadio-cubierto.webp",
+    "id": "estadio-cubierto",
+    "ancho": 233,
+    "alto": 189,
+    "kb": 15.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "estrella-74.webp",
+    "id": "estrella-74",
+    "ancho": 214,
+    "alto": 211,
+    "kb": 9.3,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "fundado-1903.webp",
+    "id": "fundado-1903",
+    "ancho": 241,
+    "alto": 188,
+    "kb": 10.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "glorioso.webp",
+    "id": "glorioso",
+    "ancho": 290,
+    "alto": 182,
+    "kb": 14.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "gorra-nba.webp",
+    "id": "gorra-nba",
+    "ancho": 147,
+    "alto": 107,
+    "kb": 3.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "ice-in-my-veins.webp",
+    "id": "ice-in-my-veins",
+    "ancho": 208,
+    "alto": 251,
+    "kb": 14.9,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "jumpman.webp",
+    "id": "jumpman",
+    "ancho": 182,
+    "alto": 171,
+    "kb": 5.3,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion",
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "lakers-23.webp",
+    "id": "lakers-23",
+    "ancho": 175,
+    "alto": 190,
+    "kb": 7.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "latido-leproso.webp",
+    "id": "latido-leproso",
+    "ancho": 302,
+    "alto": 153,
+    "kb": 11.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "magic-1.webp",
+    "id": "magic-1",
+    "ancho": 142,
+    "alto": 172,
+    "kb": 6.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "mano-lakers.webp",
+    "id": "mano-lakers",
+    "ancho": 110,
+    "alto": 189,
+    "kb": 4.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "mano-pelota.webp",
+    "id": "mano-pelota",
+    "ancho": 101,
+    "alto": 201,
+    "kb": 5.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "mas-grande-del-interior.webp",
+    "id": "mas-grande-del-interior",
+    "ancho": 110,
+    "alto": 70,
+    "kb": 2.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "megafono.webp",
+    "id": "megafono",
+    "ancho": 269,
+    "alto": 189,
+    "kb": 11.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion",
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "nba-76ers.webp",
+    "id": "nba-76ers",
+    "ancho": 213,
+    "alto": 212,
+    "kb": 15.1,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-blazers-0.webp",
+    "id": "nba-blazers-0",
+    "ancho": 200,
+    "alto": 271,
+    "kb": 11.8,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-blazers.webp",
+    "id": "nba-blazers",
+    "ancho": 208,
+    "alto": 225,
+    "kb": 12.7,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-bucks.webp",
+    "id": "nba-bucks",
+    "ancho": 182,
+    "alto": 236,
+    "kb": 11.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-bulls-23.webp",
+    "id": "nba-bulls-23",
+    "ancho": 127,
+    "alto": 308,
+    "kb": 11.1,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-bulls.webp",
+    "id": "nba-bulls",
+    "ancho": 219,
+    "alto": 201,
+    "kb": 9.4,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-cavaliers.webp",
+    "id": "nba-cavaliers",
+    "ancho": 162,
+    "alto": 229,
+    "kb": 11.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-celtics.webp",
+    "id": "nba-celtics",
+    "ancho": 196,
+    "alto": 214,
+    "kb": 14.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-clippers.webp",
+    "id": "nba-clippers",
+    "ancho": 209,
+    "alto": 171,
+    "kb": 10.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-grizzlies-12.webp",
+    "id": "nba-grizzlies-12",
+    "ancho": 168,
+    "alto": 320,
+    "kb": 16.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-grizzlies.webp",
+    "id": "nba-grizzlies",
+    "ancho": 217,
+    "alto": 200,
+    "kb": 9.0,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-hawks-11.webp",
+    "id": "nba-hawks-11",
+    "ancho": 150,
+    "alto": 280,
+    "kb": 12.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-hawks.webp",
+    "id": "nba-hawks",
+    "ancho": 218,
+    "alto": 218,
+    "kb": 8.3,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-heat.webp",
+    "id": "nba-heat",
+    "ancho": 189,
+    "alto": 200,
+    "kb": 9.3,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-hornets.webp",
+    "id": "nba-hornets",
+    "ancho": 242,
+    "alto": 226,
+    "kb": 13.4,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-jazz.webp",
+    "id": "nba-jazz",
+    "ancho": 250,
+    "alto": 178,
+    "kb": 6.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-kings.webp",
+    "id": "nba-kings",
+    "ancho": 192,
+    "alto": 221,
+    "kb": 8.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-knicks.webp",
+    "id": "nba-knicks",
+    "ancho": 227,
+    "alto": 190,
+    "kb": 12.1,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-lakers-24.webp",
+    "id": "nba-lakers-24",
+    "ancho": 209,
+    "alto": 260,
+    "kb": 15.6,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-lakers-6.webp",
+    "id": "nba-lakers-6",
+    "ancho": 226,
+    "alto": 278,
+    "kb": 12.2,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-lakers.webp",
+    "id": "nba-lakers",
+    "ancho": 234,
+    "alto": 153,
+    "kb": 10.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-logo.webp",
+    "id": "nba-logo",
+    "ancho": 110,
+    "alto": 227,
+    "kb": 4.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-magic.webp",
+    "id": "nba-magic",
+    "ancho": 210,
+    "alto": 166,
+    "kb": 11.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-mavericks-77.webp",
+    "id": "nba-mavericks-77",
+    "ancho": 139,
+    "alto": 308,
+    "kb": 10.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-mavericks.webp",
+    "id": "nba-mavericks",
+    "ancho": 194,
+    "alto": 195,
+    "kb": 10.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-nets.webp",
+    "id": "nba-nets",
+    "ancho": 199,
+    "alto": 201,
+    "kb": 9.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-nuggets-15.webp",
+    "id": "nba-nuggets-15",
+    "ancho": 214,
+    "alto": 265,
+    "kb": 10.9,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-nuggets.webp",
+    "id": "nba-nuggets",
+    "ancho": 221,
+    "alto": 219,
+    "kb": 14.3,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-pacers.webp",
+    "id": "nba-pacers",
+    "ancho": 203,
+    "alto": 188,
+    "kb": 7.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-pelicans.webp",
+    "id": "nba-pelicans",
+    "ancho": 277,
+    "alto": 214,
+    "kb": 18.4,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-pelota-planeta.webp",
+    "id": "nba-pelota-planeta",
+    "ancho": 227,
+    "alto": 189,
+    "kb": 12.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-pistons.webp",
+    "id": "nba-pistons",
+    "ancho": 220,
+    "alto": 221,
+    "kb": 13.0,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-raptors.webp",
+    "id": "nba-raptors",
+    "ancho": 218,
+    "alto": 222,
+    "kb": 9.4,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-rockets.webp",
+    "id": "nba-rockets",
+    "ancho": 179,
+    "alto": 224,
+    "kb": 7.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-spurs-1.webp",
+    "id": "nba-spurs-1",
+    "ancho": 292,
+    "alto": 273,
+    "kb": 11.5,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-spurs-20.webp",
+    "id": "nba-spurs-20",
+    "ancho": 186,
+    "alto": 281,
+    "kb": 12.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-spurs.webp",
+    "id": "nba-spurs",
+    "ancho": 239,
+    "alto": 140,
+    "kb": 11.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-suns.webp",
+    "id": "nba-suns",
+    "ancho": 238,
+    "alto": 204,
+    "kb": 9.5,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-thunder.webp",
+    "id": "nba-thunder",
+    "ancho": 217,
+    "alto": 195,
+    "kb": 15.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-timberwolves-5.webp",
+    "id": "nba-timberwolves-5",
+    "ancho": 174,
+    "alto": 294,
+    "kb": 13.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-timberwolves.webp",
+    "id": "nba-timberwolves",
+    "ancho": 216,
+    "alto": 216,
+    "kb": 12.6,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "nba-tres-leyendas.webp",
+    "id": "nba-tres-leyendas",
+    "ancho": 195,
+    "alto": 262,
+    "kb": 17.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-volcada.webp",
+    "id": "nba-volcada",
+    "ancho": 175,
+    "alto": 284,
+    "kb": 10.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-warriors-30.webp",
+    "id": "nba-warriors-30",
+    "ancho": 178,
+    "alto": 263,
+    "kb": 12.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-warriors-chef.webp",
+    "id": "nba-warriors-chef",
+    "ancho": 189,
+    "alto": 269,
+    "kb": 13.3,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-warriors.webp",
+    "id": "nba-warriors",
+    "ancho": 181,
+    "alto": 216,
+    "kb": 14.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nba-wizards.webp",
+    "id": "nba-wizards",
+    "ancho": 228,
+    "alto": 228,
+    "kb": 14.7,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "newells-letras.webp",
+    "id": "newells-letras",
+    "ancho": 154,
+    "alto": 94,
+    "kb": 6.6,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nob-1903.webp",
+    "id": "nob-1903",
+    "ancho": 130,
+    "alto": 90,
+    "kb": 4.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nob-letras.webp",
+    "id": "nob-letras",
+    "ancho": 152,
+    "alto": 170,
+    "kb": 5.1,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "nob-ovalo.webp",
+    "id": "nob-ovalo",
+    "ancho": 180,
+    "alto": 125,
+    "kb": 6.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "orlando-magic.webp",
+    "id": "orlando-magic",
+    "ancho": 182,
+    "alto": 156,
+    "kb": 8.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "pelota-corona.webp",
+    "id": "pelota-corona",
+    "ancho": 123,
+    "alto": 163,
+    "kb": 6.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "pelota-nba.webp",
+    "id": "pelota-nba",
+    "ancho": 91,
+    "alto": 91,
+    "kb": 2.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "pizarra.webp",
+    "id": "pizarra",
+    "ancho": 181,
+    "alto": 244,
+    "kb": 7.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "prohibido-el-silencio.webp",
+    "id": "prohibido-el-silencio",
+    "ancho": 128,
+    "alto": 129,
+    "kb": 5.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "raptors.webp",
+    "id": "raptors",
+    "ancho": 131,
+    "alto": 117,
+    "kb": 5.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "red-limpia.webp",
+    "id": "red-limpia",
+    "ancho": 229,
+    "alto": 219,
+    "kb": 15.9,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "si-muero-lepra.webp",
+    "id": "si-muero-lepra",
+    "ancho": 150,
+    "alto": 117,
+    "kb": 7.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "silencio-no-es-mi-idioma.webp",
+    "id": "silencio-no-es-mi-idioma",
+    "ancho": 144,
+    "alto": 196,
+    "kb": 9.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "spurs-espuela.webp",
+    "id": "spurs-espuela",
+    "ancho": 116,
+    "alto": 202,
+    "kb": 6.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "tablero-roto.webp",
+    "id": "tablero-roto",
+    "ancho": 244,
+    "alto": 243,
+    "kb": 13.1,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "tablero.webp",
+    "id": "tablero",
+    "ancho": 270,
+    "alto": 273,
+    "kb": 14.5,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "tapon.webp",
+    "id": "tapon",
+    "ancho": 201,
+    "alto": 293,
+    "kb": 12.6,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "triple.webp",
+    "id": "triple",
+    "ancho": 165,
+    "alto": 261,
+    "kb": 10.4,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "trofeo-nba.webp",
+    "id": "trofeo-nba",
+    "ancho": 123,
+    "alto": 216,
+    "kb": 6.0,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "volcada.webp",
+    "id": "volcada",
+    "ancho": 233,
+    "alto": 318,
+    "kb": 10.3,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "zapatilla-retro.webp",
+    "id": "zapatilla-retro",
+    "ancho": 112,
+    "alto": 149,
+    "kb": 4.8,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "zapatillas.webp",
+    "id": "zapatillas",
+    "ancho": 264,
+    "alto": 247,
+    "kb": 14.7,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  }
+]
