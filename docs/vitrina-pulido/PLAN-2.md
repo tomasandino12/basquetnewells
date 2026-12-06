@@ -15,6 +15,7 @@ Antes de commitear corré:
 | 3 | hecha | scripts/stickers/hojas_de_referencia.py; PNG en el escritorio |
 | 4 | hecha | 0085 escrita y probada en local; sin db push (falta backup + el sí de Tomás) |
 | 5 | hecha | 27 stickers rehechos en HD desde `mejora-tanda1/2.jpg` (`feat(stickers)`) |
+| 6 | hecha | 13 stickers nuevos de Newell's desde `newells.jpg` dentro de la 0085 (renombrada `0085_stickers_ronda_2.sql`, probada en local con rollback; sin db push) |
 
 ## Task 1 · Jugador sólido y orden de capas
 - **Archivos:** `web/src/vitrina/CartaDeJugador.tsx` y `web/src/vitrina/vitrina.css`.
@@ -64,7 +65,7 @@ Antes de commitear corré:
   - `src/data/coleccion.js` y `src/data/economia.js`;
   - `scripts/stickers/stickers.json`;
   - `web/src/pantallas/dev/auditoriaDeStickers.json` (volver a correr `auditar.py`);
-  - la nueva `supabase/migrations/0085_stickers_descartados.sql`;
+  - la nueva `supabase/migrations/0085_stickers_descartados.sql` (después renombrada `0085_stickers_ronda_2.sql`, Task 6);
   - los tests de contrato que comparan las listas JS con 0078, 0080 o 0082. Que lean la 0085: no se editan las migraciones viejas.
 - **Hacer:**
   1. Buscar con grep todos los usos de los 6 ids (fuera de `backups/`, `dist/` y `graphify-out/`).
@@ -80,3 +81,10 @@ Antes de commitear corré:
 - **Archivos:** `scripts/stickers/recortar.py` (filtro por ids al exportar y por planchas al listar), `scripts/stickers/stickers.json`, los 27 `public/stickers/*.webp` y `auditoriaDeStickers.json`.
 - **Hecho:** las planchas nuevas (`mejora-tanda1.jpg`, `mejora-tanda2.jpg`, modo «borde») viven en `docs/privado/stickers-fuente/`. Los 27 ids cambian de plancha y punto; `nba-warriors` y `nba-bulls-23` no estaban en `stickers.json` y se agregan. No se agregan ni sacan ids; la 0085 no cambia.
 - **Aceptación:** el texto del id no entra en ningún recorte, el canto es limpio y ninguno quedó peor que antes (`auditar.py`). Hoja de revisión en el escritorio (`stickers-rehechos`).
+
+## Task 6 · Stickers nuevos de Newell's (en la 0085)
+- **Por qué acá:** la 0085 todavía no está aplicada; Tomás quiere que la base cambie una sola vez. Se renombra a `0085_stickers_ronda_2.sql` y suma el insert en `coleccionable`. Sin `db push`.
+- **Arreglo previo (Task 5):** `nba-bulls-23` volvió a su webp de `46cd20c~1` (127×308) y a no tener entrada en `stickers.json`.
+- **Fuente:** `newells.jpg` (grilla 4×4, copiada a `docs/privado/stickers-fuente/`). Entran 13 (celdas 3 y 4 repetidas, no entran): `estrella-74` (reemplaza imagen, mismo id), `rosario`, `idolo-gambeta`, `idolo-capitan`, `idolo-pibe`, `idolo-dt`, `idolo-saludo`, `idolo-melena`, `idolo-dedo-arriba`, `idolo-orejas`, `idolo-sonrisa` (raros); `messi-10`, `maxi-11`, `idolo-beso-escudo` (épicos). Categoría `newells`, origen `sobre`.
+- **Archivos:** `scripts/stickers/stickers.json`, `public/stickers/*.webp`, `catalogo.ts`, `coleccion.js`, `economia.js`, la 0085, tests de contrato, `tests/verificarEconomia.sql`, `auditoriaDeStickers.json`.
+- **Aceptación:** `auditar.py` sin sospechosos nuevos, hoja de revisión de los 14 en el escritorio, 0085 probada en local con rollback, tests verdes (salvo `pesoMudanzaReact`).

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { STICKERS } from '../src/data/coleccion.js';
+import { STICKERS, STICKERS_NEWELLS_0085 } from '../src/data/coleccion.js';
 import {
   CALIDADES_DE_SOBRE, CATALOGO, COMPENSACION_POR_RAREZA, DIAS_DE_PUNTOS_X2, ERRORES_DE_ECONOMIA, GAJOS_V2, MAX_PROTECTORES,
   NOMBRE_DE_TITULO, PRECIO_DE_ITEM, PRECIO_DE_PROTECTOR, PRECIO_DE_SOBRE, PROBABILIDADES, RAREZAS_DE_ITEM, SOBRES_CON_SUERTE,
@@ -32,7 +32,7 @@ const sql84 = readFileSync('supabase/migrations/0084_arte_definitivo.sql', 'utf8
   .replace(/--[^\n]*/g, '');
 
 // 0085 saca 6 stickers del catálogo: lo que queda es 0080 + 0082 + 0084 menos esos ids.
-const sql85 = readFileSync('supabase/migrations/0085_stickers_descartados.sql', 'utf8')
+const sql85 = readFileSync('supabase/migrations/0085_stickers_ronda_2.sql', 'utf8')
   .replace(/\r\n/g, '\n')
   .replace(/--[^\n]*/g, '');
 const DESCARTADOS = [...sql85.match(/delete from public\.coleccionable[\s\S]*?;/)[0].matchAll(/'([a-z0-9-]+)'/g)]
@@ -51,15 +51,16 @@ const funcion = (nombre) => {
 };
 
 const filasDelCatalogo = (texto) => {
-  const i = texto.indexOf('insert into coleccionable');
+  const i = texto.search(/insert into (public\.)?coleccionable/);
   assert.ok(i >= 0, 'no encontré el insert en coleccionable');
   return [...texto.slice(i, texto.indexOf(';', i)).matchAll(/\('(\w+)', '([a-z0-9-]+)', '(\w+)', '(\w+)'\)/g)]
     .map(([, tipo, id, rareza, origen]) => ({ tipo, id, rareza, origen }));
 };
 
-test('contrato economía: el catálogo de 0080 + 0082 + 0084 menos lo que saca 0085 es CATALOGO, en el mismo orden', () => {
+test('contrato economía: el catálogo de 0080 + 0082 + 0084, menos lo que saca 0085 y más lo que suma, es CATALOGO, en el mismo orden', () => {
   const deLaBase = [...filasDelCatalogo(sql), ...filasDelCatalogo(sql82), ...filasDelCatalogo(sql84)]
     .filter((f) => !(f.tipo === 'sticker' && DESCARTADOS.includes(f.id)));
+  deLaBase.push(...filasDelCatalogo(sql85));
   assert.deepEqual(deLaBase, CATALOGO.map((c) => ({ ...c })));
 });
 
@@ -77,6 +78,22 @@ test('el catálogo no tiene los stickers descartados', () => {
   // 0085 sólo borra (nada de grants ni de tablas nuevas) y deja prendido el trigger de sellado.
   assert.doesNotMatch(sql85, /(grant|create (table|function|policy))/);
   assert.match(sql85, /enable trigger coleccionable_sellar/);
+});
+
+test('contrato economía: 0085 suma 13 stickers ídolos de Newells (raros y épicos, de sobre) con su webp y su arte', () => {
+  const nuevos = filasDelCatalogo(sql85);
+  assert.equal(nuevos.length, 13);
+  for (const f of nuevos) {
+    assert.deepEqual([f.tipo, f.origen], ['sticker', 'sobre'], f.id);
+    assert.ok(['raro', 'epico'].includes(f.rareza), f.id);
+    assert.ok(existsSync(`public/stickers/${f.id}.webp`), `falta public/stickers/${f.id}.webp`);
+  }
+  assert.deepEqual(nuevos.map((f) => f.id), STICKERS_NEWELLS_0085.map((s) => s.id));
+  // Los 13 y el id que ya existía (estrella-74, sólo cambia de dibujo): no se repite ninguno del catálogo anterior.
+  const anteriores = new Set([...filasDelCatalogo(sql), ...filasDelCatalogo(sql82), ...filasDelCatalogo(sql84)].map((f) => f.id));
+  for (const f of nuevos) assert.ok(!anteriores.has(f.id), `${f.id} ya estaba en el catálogo`);
+  assert.ok(existsSync('public/stickers/estrella-74.webp'));
+  assert.doesNotMatch(sql85.replace(/delete from[\s\S]*?;/g, ''), /(grant|create (table|function|policy))/);
 });
 
 test('contrato economía: 0084 sólo suma stickers de sobre y fondos de carta, sin grants ni funciones', () => {

@@ -1,4 +1,4 @@
-import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_NBA_0084, STICKERS_RESERVADOS } from '@datos/coleccion.js';
+import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_NBA_0084, STICKERS_NEWELLS_0085, STICKERS_RESERVADOS } from '@datos/coleccion.js';
 
 /** La rareza de un sticker o un escenario del catálogo de la Vitrina (la de coleccion.js). */
 export type RarezaDePremio = 'comun' | 'raro' | 'epico';
@@ -147,6 +147,20 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   'nba-nuggets-15': { nombre: 'Nuggets #15', categoria: 'nba' },
   'nba-bulls-23': { nombre: 'Bulls #23', categoria: 'nba' },
   'nba-tres-leyendas': { nombre: 'Tres leyendas', categoria: 'nba' },
+  // 0085: los ídolos de Newell's (plancha newells.jpg), sin nombres propios salvo «Messi 10» y «Maxi 11».
+  rosario: { nombre: 'Rosario', categoria: 'newells' },
+  'idolo-gambeta': { nombre: 'El 10 con la pelota', categoria: 'newells' },
+  'idolo-capitan': { nombre: 'El capitán', categoria: 'newells' },
+  'idolo-pibe': { nombre: 'El pibe del potrero', categoria: 'newells' },
+  'messi-10': { nombre: 'Messi 10', categoria: 'newells' },
+  'idolo-dt': { nombre: 'El DT', categoria: 'newells' },
+  'idolo-saludo': { nombre: 'El saludo', categoria: 'newells' },
+  'idolo-melena': { nombre: 'La melena', categoria: 'newells' },
+  'idolo-dedo-arriba': { nombre: 'Dedo al cielo', categoria: 'newells' },
+  'idolo-orejas': { nombre: 'Festejo de orejas', categoria: 'newells' },
+  'maxi-11': { nombre: 'Maxi 11', categoria: 'newells' },
+  'idolo-beso-escudo': { nombre: 'Beso al escudo', categoria: 'newells' },
+  'idolo-sonrisa': { nombre: 'La sonrisa', categoria: 'newells' },
 };
 
 // Los nombres van con el dibujo (diciembre): el archivo de cada uno está en ARCHIVO_DE_ESCENARIO de assets.ts.
@@ -164,7 +178,7 @@ function arte<T>(tabla: Record<string, T>, id: string): T {
 }
 
 const EN_LA_RULETA = new Set(GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id));
-const DE_SOBRE = new Set([...STICKERS_NBA, ...STICKERS_NBA_0084].map((s) => s.id));
+const DE_SOBRE = new Set([...STICKERS_NBA, ...STICKERS_NBA_0084, ...STICKERS_NEWELLS_0085].map((s) => s.id));
 const origenDe = (id: string): OrigenDeSticker =>
   DE_SOBRE.has(id) ? 'sobre' : EN_LA_RULETA.has(id) ? 'ruleta' : (STICKERS_RESERVADOS as readonly string[]).includes(id) ? 'logro' : 'inicial';
 

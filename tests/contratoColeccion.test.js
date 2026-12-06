@@ -27,7 +27,7 @@ const sql = [
 const verificacion = leer('tests/verificarColeccion.sql');
 
 /** Los stickers que 0085 sacó del catálogo: ya no están en coleccion.js, pero el dominio de 0078 los lista. */
-const DESCARTADOS_EN_0085 = [...sinComentarios('supabase/migrations/0085_stickers_descartados.sql')
+const DESCARTADOS_EN_0085 = [...sinComentarios('supabase/migrations/0085_stickers_ronda_2.sql')
   .match(/delete from public\.coleccionable[\s\S]*?;/)[0].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1])
   .filter((id) => id !== 'sticker');
 

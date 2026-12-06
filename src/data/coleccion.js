@@ -83,8 +83,19 @@ export const STICKERS_NBA_0084 = Object.freeze([
   ...['bulls-23', 'tres-leyendas'].map((id) => Object.freeze({ id: `nba-${id}`, rareza: /** @type {const} */ ('epico') })),
 ]);
 
-/** Todos los stickers: los de 0078 (el dominio viejo), después los de 0082 y los de 0084. */
-export const STICKERS = Object.freeze([...STICKERS_DE_0078, ...STICKERS_NBA, ...STICKERS_NBA_0084]);
+/**
+ * Los ídolos y momentos de Newell's de 0085 (plancha newells.jpg): salen de sobres. `estrella-74` ya existía (0078) y
+ * sólo cambia el dibujo, así que no está acá.
+ * @type {readonly Coleccionable[]}
+ */
+export const STICKERS_NEWELLS_0085 = Object.freeze([
+  ...['rosario', 'idolo-gambeta', 'idolo-capitan', 'idolo-pibe', 'idolo-dt', 'idolo-saludo', 'idolo-melena',
+    'idolo-dedo-arriba', 'idolo-orejas', 'idolo-sonrisa'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('raro') })),
+  ...['messi-10', 'maxi-11', 'idolo-beso-escudo'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('epico') })),
+]);
+
+/** Todos los stickers: los de 0078 (el dominio viejo), después los de 0082, 0084 y 0085. */
+export const STICKERS = Object.freeze([...STICKERS_DE_0078, ...STICKERS_NBA, ...STICKERS_NBA_0084, ...STICKERS_NEWELLS_0085]);
 
 /** Los del dominio `id_de_sticker` de 0078, para el contrato con esa migración. */
 export const IDS_DEL_DOMINIO_DE_STICKER = Object.freeze(STICKERS_DE_0078.map((s) => s.id));

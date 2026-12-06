@@ -168,9 +168,9 @@
   {
     "archivo": "estrella-74.webp",
     "id": "estrella-74",
-    "ancho": 214,
-    "alto": 211,
-    "kb": 9.3,
+    "ancho": 227,
+    "alto": 201,
+    "kb": 8.3,
     "sospechoso": true,
     "motivos": [
       "halo-claro"
@@ -215,6 +215,109 @@
     "ancho": 208,
     "alto": 251,
     "kb": 14.9,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "idolo-beso-escudo.webp",
+    "id": "idolo-beso-escudo",
+    "ancho": 172,
+    "alto": 228,
+    "kb": 9.7,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "idolo-capitan.webp",
+    "id": "idolo-capitan",
+    "ancho": 179,
+    "alto": 253,
+    "kb": 12.5,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion",
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "idolo-dedo-arriba.webp",
+    "id": "idolo-dedo-arriba",
+    "ancho": 205,
+    "alto": 251,
+    "kb": 9.8,
+    "sospechoso": true,
+    "motivos": [
+      "halo-claro"
+    ]
+  },
+  {
+    "archivo": "idolo-dt.webp",
+    "id": "idolo-dt",
+    "ancho": 249,
+    "alto": 214,
+    "kb": 10.1,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "idolo-gambeta.webp",
+    "id": "idolo-gambeta",
+    "ancho": 169,
+    "alto": 271,
+    "kb": 13.3,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "idolo-melena.webp",
+    "id": "idolo-melena",
+    "ancho": 195,
+    "alto": 223,
+    "kb": 9.2,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "idolo-orejas.webp",
+    "id": "idolo-orejas",
+    "ancho": 256,
+    "alto": 208,
+    "kb": 9.6,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "idolo-pibe.webp",
+    "id": "idolo-pibe",
+    "ancho": 188,
+    "alto": 270,
+    "kb": 13.1,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
+  },
+  {
+    "archivo": "idolo-saludo.webp",
+    "id": "idolo-saludo",
+    "ancho": 214,
+    "alto": 228,
+    "kb": 10.1,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
+    "archivo": "idolo-sonrisa.webp",
+    "id": "idolo-sonrisa",
+    "ancho": 225,
+    "alto": 228,
+    "kb": 10.2,
     "sospechoso": false,
     "motivos": []
   },
@@ -286,6 +389,15 @@
     ]
   },
   {
+    "archivo": "maxi-11.webp",
+    "id": "maxi-11",
+    "ancho": 235,
+    "alto": 239,
+    "kb": 10.8,
+    "sospechoso": false,
+    "motivos": []
+  },
+  {
     "archivo": "megafono.webp",
     "id": "megafono",
     "ancho": 269,
@@ -296,6 +408,15 @@
       "baja-resolucion",
       "halo-claro"
     ]
+  },
+  {
+    "archivo": "messi-10.webp",
+    "id": "messi-10",
+    "ancho": 234,
+    "alto": 261,
+    "kb": 12.2,
+    "sospechoso": false,
+    "motivos": []
   },
   {
     "archivo": "nba-76ers.webp",
@@ -338,9 +459,9 @@
   {
     "archivo": "nba-bulls-23.webp",
     "id": "nba-bulls-23",
-    "ancho": 89,
-    "alto": 215,
-    "kb": 6.7,
+    "ancho": 127,
+    "alto": 308,
+    "kb": 11.1,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -898,6 +1019,17 @@
     "kb": 15.9,
     "sospechoso": false,
     "motivos": []
+  },
+  {
+    "archivo": "rosario.webp",
+    "id": "rosario",
+    "ancho": 277,
+    "alto": 97,
+    "kb": 8.9,
+    "sospechoso": true,
+    "motivos": [
+      "baja-resolucion"
+    ]
   },
   {
     "archivo": "si-muero-lepra.webp",

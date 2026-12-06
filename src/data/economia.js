@@ -4,7 +4,7 @@
 // La base sortea, cobra y guarda (migraciones 0080 y 0081); esto es el espejo de sus tablas fijas, para que la
 // pantalla muestre probabilidades y precios sin inventarlos. tests/contratoEconomia.test.js compara las dos.
 
-import { STICKERS_NBA, STICKERS_NBA_0084 } from './coleccion.js';
+import { STICKERS_NBA, STICKERS_NBA_0084, STICKERS_NEWELLS_0085 } from './coleccion.js';
 
 /** @typedef {'bronce' | 'plata' | 'oro' | 'club' | 'leyenda'} CalidadDeSobre */
 /** @typedef {'comun' | 'raro' | 'epico' | 'legendario'} RarezaDeItem */
@@ -198,6 +198,8 @@ export const CATALOGO = Object.freeze([
   item('fondo_carta', 'merito')('quinteto-del-anio', 'epico'),
   item('fondo_carta', 'merito')('gran-salto', 'epico'),
   item('fondo_carta', 'merito')('sangre-fria', 'epico'),
+  // 0085: los ídolos de Newell's (STICKERS_NEWELLS_0085), de sobre. Van al final, en el orden de su insert.
+  ...STICKERS_NEWELLS_0085.map(({ id, rareza }) => stickerDeSobre(id, rareza)),
 ]);
 
 /** Lo que dice cada título debajo del nombre en la carta y en Tu Carrera. */
