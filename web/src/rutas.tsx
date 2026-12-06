@@ -255,7 +255,11 @@ export const rutas: RouteObject[] = [
   // El sandbox de la carta, sólo con `npm run dev`: en el armado de producción DEV es `false`, la rama se cae y el
   // import dinámico no llega ni a generar su trozo (lo vigila un grep sobre web/dist).
   ...(import.meta.env.DEV
-    ? [{ path: '/dev/vitrina', lazy: async () => ({ Component: (await import('./pantallas/dev/SandboxDeVitrina')).SandboxDeVitrina }) }]
+    ? [
+        { path: '/dev/vitrina', lazy: async () => ({ Component: (await import('./pantallas/dev/SandboxDeVitrina')).SandboxDeVitrina }) },
+        // La auditoría de stickers (sólo lee el diagnóstico y el catálogo): misma regla, no llega a producción.
+        { path: '/dev/audit-stickers', lazy: async () => ({ Component: (await import('./pantallas/dev/PantallaDeAuditoria')).AuditoriaDeStickers }) },
+      ]
     : []),
 ];
 

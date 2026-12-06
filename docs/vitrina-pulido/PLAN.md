@@ -11,7 +11,7 @@ Spec: `docs/vitrina-pulido/SPEC.md`. Rama `pruebas`, una task = un commit (mensa
 | 4 | hecha | git log |
 | 5 | hecha | git log |
 | 6 | hecha | git log |
-| 7 | pendiente | |
+| 7 | hecha | git log |
 
 ## Task 1 · Foto nítida sobre fondos llamativos
 - Archivos: `web/src/vitrina/vitrina.css`, `web/src/vitrina/CartaDeJugador.tsx` (sólo capas/z-index si hace falta).
