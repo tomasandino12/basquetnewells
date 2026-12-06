@@ -72,7 +72,18 @@ const CODIGO_DE_LA_VITRINA =
 
 function nombreDeTrozo(trozo: { name: string; moduleIds: readonly string[]; isDynamicEntry: boolean }): string {
   const deLaVitrina = !trozo.isDynamicEntry && trozo.moduleIds.length > 0 && trozo.moduleIds.every((id) => CODIGO_DE_LA_VITRINA.test(id));
-  return deLaVitrina ? 'assets/vitrina-[hash].js' : 'assets/[name]-[hash].js';
+  if (deLaVitrina) return 'assets/vitrina-[hash].js';
+  return `assets/${sinDist(trozo.name)}-[hash].js`;
+}
+
+// Rollup nombra un trozo por su archivo y, si se llama index, por la carpeta: con paquetes que publican
+// dist/index.mjs sale «dist-….js». El deploy de Vercel no sirvió ese archivo (404 el 06/12) y sin él no arrancaba
+// /nueva, así que nada armado se llama dist.
+const sinDist = (nombre: string) => (/^dist$/i.test(nombre) ? 'compartido' : nombre);
+
+function nombreDeArchivo(archivo: { names: readonly string[] }): string {
+  const nombre = (archivo.names[0] ?? 'archivo').replace(/\.[^.]+$/, '');
+  return `assets/${sinDist(nombre)}-[hash][extname]`;
 }
 
 // La app vieja se sirve sin armado desde /public y /src. Esto se arma en el deploy
@@ -103,7 +114,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     assetsInlineLimit: 0,
-    rollupOptions: { output: { chunkFileNames: nombreDeTrozo } },
+    rollupOptions: { output: { chunkFileNames: nombreDeTrozo, assetFileNames: nombreDeArchivo } },
   },
   test: {
     environment: 'jsdom',
