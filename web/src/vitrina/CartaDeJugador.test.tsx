@@ -245,17 +245,17 @@ describe('CartaDeJugador', () => {
     expect(carta.hasAttribute('data-reducido')).toBe(true);
   });
 
-  it('el acabado queda debajo del HUD', () => {
+  it('el acabado y el mérito quedan debajo de la foto, y ésta debajo del HUD', () => {
     render(<CartaDeJugador jugador={conOvr(60)} vivo />);
     const carta = screen.getByLabelText(/^Carta de /);
     const acabado = carta.querySelector('[data-acabado]') as HTMLElement;
     expect(acabado).not.toBeNull();
-    // Adentro del escudo (recortado con él), después de la foto y antes de cada pieza del HUD: en el DOM, lo que
-    // viene después se pinta encima.
+    // Adentro del escudo (recortado con él), antes de la foto y ésta antes de cada pieza del HUD: en el DOM, lo que
+    // viene después se pinta encima (y vitrina.css lo fija además con z-index).
     expect(acabado.parentElement?.classList.contains('vt-escudo')).toBe(true);
     const sigue = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(sigue(carta.querySelector('[data-zona="foto"]')!, acabado)).toBe(true);
-    for (const zona of ['ovr', 'stats']) expect(sigue(acabado, carta.querySelector(`[data-zona="${zona}"]`)!)).toBe(true);
+    expect(sigue(acabado, carta.querySelector('[data-zona="foto"]')!)).toBe(true);
+    for (const zona of ['ovr', 'stats']) expect(sigue(carta.querySelector('[data-zona="foto"]')!, carta.querySelector(`[data-zona="${zona}"]`)!)).toBe(true);
     expect(acabado.getAttribute('aria-hidden')).toBe('true');
   });
 

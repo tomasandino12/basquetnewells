@@ -10,7 +10,7 @@ Antes de commitear corré:
 ## Estado
 | Task | Estado | Commit |
 |---|---|---|
-| 1 | pendiente | |
+| 1 | hecha | ver `git log` (fix(vitrina): jugador sólido) |
 | 2 | pendiente | |
 | 3 | pendiente | |
 | 4 | pendiente | |

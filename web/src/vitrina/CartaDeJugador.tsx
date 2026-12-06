@@ -135,7 +135,7 @@ type Props = {
 /**
  * La carta del jugador, estilo FIFA/2K: un escudo con doble bisel metálico por calidad. Se dibuja en medidas
  * relativas a su ancho (cqw), así vale igual chica dentro del lienzo que sola. Las capas, de atrás para adelante:
- * fondo → foto (o iniciales) → acabado → HUD → bisel → brillo. Fondo, foto, acabado y HUD se recortan con la forma del escudo; el
+ * fondo → acabado y mérito → foto (o iniciales) → HUD → bisel → brillo. Fondo, foto, acabado y HUD se recortan con la forma del escudo; el
  * bisel se dibuja encima, y la división (I, II, III) se ve como rombos sobre la punta.
  *
  * El OVR no viene dado: sale de los atributos y, con menos de 4 conocidos, queda «sin medir». La calidad y su
@@ -214,7 +214,20 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
             <div className="vt-arte-fundido" />
           </div>
 
-          {/* 2 · Foto del jugador o, sin foto, el monograma con sus iniciales. */}
+          {/* 2 · El acabado de la calidad: textura, reflejo que sigue al puntero y una capa propia de cada calidad
+              (el barrido de Plata, los destellos opuestos del Oro…). Va debajo de la foto (z-index 2 contra 3): nada de
+              esto se ve a través del jugador. Las recetas están en vitrina.css. */}
+          <div aria-hidden data-acabado className="vt-acabado">
+            <div className="vt-acabado-textura" />
+            <div className="vt-acabado-reflejo" />
+            <div className="vt-acabado-extra" />
+          </div>
+
+          {/* 2b · El mérito: una trama cruzada, también debajo de la foto. No cambia
+              el material: un Bronce con mérito sigue siendo Bronce. */}
+          {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
+
+          {/* 3 · Foto del jugador o, sin foto, el monograma con sus iniciales. */}
           <div data-zona="foto" className="absolute flex items-center justify-center" style={ubicar(FOTO_EN_CARTA)}>
             {foto ? (
               <img src={foto} alt="" data-foto draggable={false} decoding="async" referrerPolicy="no-referrer" className="vt-foto" />
@@ -229,20 +242,9 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
             )}
           </div>
 
-          {/* 2½ · El acabado de la calidad: textura, reflejo que sigue al puntero y una capa propia de cada calidad
-              (el barrido de Plata, los destellos opuestos del Oro…). Va debajo del HUD, así nombre, OVR y stats no se
-              mezclan con él. Las recetas están en vitrina.css. */}
-          <div aria-hidden data-acabado className="vt-acabado">
-            <div className="vt-acabado-textura" />
-            <div className="vt-acabado-reflejo" />
-            <div className="vt-acabado-extra" />
-          </div>
-
-          {/* 2¾ · El mérito: una trama cruzada que se ve sobre cualquier material, también debajo del HUD. No cambia
-              el material: un Bronce con mérito sigue siendo Bronce. */}
-          {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
-
-          {/* 3 · HUD: etiqueta de edición, OVR, escudo del club, nombre, y la placa de stats. */}
+          {/* 4 · HUD, encima de todo lo de adentro (z-index 4): ni el acabado ni la foto lo tocan. */}
+          <div className="vt-hud">
+          {/* Etiqueta de edición, OVR, escudo del club, nombre, y la placa de stats. */}
           {edicion && (
             <p data-etiqueta-de-edicion className="vt-etiqueta absolute left-1/2 -translate-x-1/2 rounded-[1.2cqw] px-[3cqw] py-[.8cqw] font-titulo text-[3.8cqw] leading-none font-bold tracking-[.14em] whitespace-nowrap uppercase" style={{ top: '4.2%' }}>
               {NOMBRE_DE_EDICION[edicion]}
@@ -316,9 +318,10 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
               );
             })}
           </dl>
+          </div>
         </div>
 
-        {/* 4 · Bisel: el doble borde metálico de la calidad, sus adornos y las marcas de la división. */}
+        {/* 5 · Bisel: el doble borde metálico de la calidad, sus adornos y las marcas de la división. */}
         <svg data-bisel viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} fill="none" aria-hidden className="vt-bisel">
           <defs>
             <linearGradient id={`${id}-ext`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -347,7 +350,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
           ))}
         </svg>
 
-        {/* 5 · Brillo: el reflejo fijo y, al cambiar de división, el destello. Con la forma del escudo. */}
+        {/* 6 · Brillo: el reflejo fijo y, al cambiar de división, el destello. Con la forma del escudo. */}
         <div aria-hidden className="vt-capa-de-brillo" style={{ clipPath: recorte }}>
           <div className="vt-brillo" />
           {destellos > 0 && <div key={destellos} data-destello className="vt-destello" />}

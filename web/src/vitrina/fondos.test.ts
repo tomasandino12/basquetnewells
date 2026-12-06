@@ -124,10 +124,32 @@ describe('acabados de la carta (vitrina.css)', () => {
 });
 
 describe('foto de la carta (vitrina.css)', () => {
-  it('la máscara de la foto es opaca hasta 84 %', () => {
-    const regla = css.slice(css.indexOf('.vt-foto {'));
-    const cuerpo = regla.slice(0, regla.indexOf('}'));
-    expect(cuerpo).toMatch(/mask-image: linear-gradient\(to bottom, #000 0%, #000 84%, transparent 98%\)/);
-    expect(cuerpo).toMatch(/drop-shadow\(0 6px 14px rgba\(0, 0, 0, \.85\)\)/);
+  it('la foto no tiene opacidad, mezcla ni máscara', () => {
+    const cuerpo = regla('.vt-foto');
+    expect(propiedad(cuerpo, 'opacity')).toBe('1');
+    expect(propiedad(cuerpo, 'mix-blend-mode')).toBe('normal');
+    expect(cuerpo).not.toMatch(/mask/);
+    expect(cuerpo).toMatch(/drop-shadow\(0 8px 16px rgba\(0, 0, 0, \.9\)\)/);
+  });
+
+  it('el acabado y el mérito van debajo de la foto, y el HUD arriba', () => {
+    const z = (cuerpo: string) => Number(propiedad(cuerpo, 'z-index'));
+    expect(z(regla('.vt-arte'))).toBe(1);
+    expect(z(regla('.vt-acabado'))).toBe(2);
+    expect(z(regla('.vt-merito'))).toBe(2);
+    expect(z(regla("[data-zona='foto']"))).toBe(3);
+    expect(z(regla('.vt-hud'))).toBe(4);
+  });
+
+  it('el acabado no tiene máscara sobre el rostro', () => {
+    expect(regla('.vt-acabado')).not.toMatch(/mask/);
+  });
+
+  it('el reflejo no pasa de 0,12 en ninguna calidad', () => {
+    const bloque = css.slice(css.indexOf('.vt-brillo {'), css.indexOf('/* El cambio de división'));
+    const alfas = [...bloque.matchAll(/rgba\([^)]*,\s*(\.?\d*\.?\d+)\)/g)].map((m) => Number(m[1]));
+    expect(alfas.length).toBeGreaterThan(0);
+    for (const a of alfas) expect(a).toBeLessThanOrEqual(0.12);
+    expect(bloque).not.toMatch(/mix-blend-mode/);
   });
 });
