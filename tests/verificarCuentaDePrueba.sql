@@ -81,13 +81,13 @@ begin
     txt := '';
     -- 0082 sumó 29 stickers de NBA a los 38.
     select count(*) into n from coleccion_completa() c where c.tipo = 'sticker';
-    if n <> 67 then txt := txt || n || ' stickers (esperaba 67); '; end if;
+    if n <> 102 then txt := txt || n || ' stickers (esperaba 102); '; end if;
     select count(*) into n from coleccion_completa() c where c.tipo = 'fondo';
     -- 0080 sumó 4 escenarios al catálogo (antes 4).
     if n <> 8 then txt := txt || n || ' fondos (esperaba 8); '; end if;
     if not exists (select 1 from coleccion_completa() c where c.tipo = 'sticker' and c.id = 'coloso') then txt := txt || 'falta coloso; '; end if;
     estados[1] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[1] := case when txt = '' then '67 stickers y 8 fondos.' else txt end;
+    detalles[1] := case when txt = '' then '102 stickers y 8 fondos.' else txt end;
 
 
     /* ---------- 2: mi_coleccion ---------- */
@@ -98,12 +98,12 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', v_kn, 'role', 'authenticated')::text, true);
     v_res2 := mi_coleccion();
     perform set_config('role', v_rol_previo, true);
-    if jsonb_array_length(v_res->'stickers') <> 67 then txt := txt || 'P tiene ' || jsonb_array_length(v_res->'stickers') || ' stickers; '; end if;
+    if jsonb_array_length(v_res->'stickers') <> 102 then txt := txt || 'P tiene ' || jsonb_array_length(v_res->'stickers') || ' stickers; '; end if;
     if jsonb_array_length(v_res->'fondos') <> 8 then txt := txt || 'P tiene ' || jsonb_array_length(v_res->'fondos') || ' fondos; '; end if;
     if jsonb_array_length(v_res2->'stickers') <> 24 then txt := txt || 'N tiene ' || jsonb_array_length(v_res2->'stickers') || ' stickers; '; end if;
     if jsonb_array_length(v_res2->'fondos') <> 2 then txt := txt || 'N tiene ' || jsonb_array_length(v_res2->'fondos') || ' fondos; '; end if;
     estados[2] := case when txt = '' then 'OK' else 'FALLA' end;
-    detalles[2] := case when txt = '' then 'P: 67 + 8. N: 24 + 2.' else txt end;
+    detalles[2] := case when txt = '' then 'P: 102 + 8. N: 24 + 2.' else txt end;
 
 
     /* ---------- 3: ruleta_estado ---------- */
