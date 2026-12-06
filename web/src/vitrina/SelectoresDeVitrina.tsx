@@ -5,6 +5,7 @@ import { cn } from '../lib/cn';
 import { assetUrl, type TipoDeAsset } from './assets';
 import { ImagenConFallback } from './ImagenConFallback';
 import { premioParaMostrar } from './premiosDeSobre';
+import { esNuevo, olvidarNuevo, type TipoDeNuevo } from './nuevos';
 
 type ItemDelCatalogo = { tipo: string; id: string; origen: 'inicial' | 'sobre' | 'merito' };
 const ITEMS = CATALOGO as readonly ItemDelCatalogo[];
@@ -23,8 +24,10 @@ function delCatalogo(tipo: 'fondo' | 'fondo_carta' | 'titulo', tiene: readonly s
     ...i,
     nombre: premioParaMostrar({ tipo, id: i.id }).nombre,
     propio: propios.has(i.id),
+    nuevo: propios.has(i.id) && esNuevo(tipo as TipoDeNuevo, i.id),
   }));
-  return [...lista.filter((i) => i.propio), ...lista.filter((i) => !i.propio)];
+  // Lo recién comprado va primero: es lo que vino a equipar.
+  return [...lista.filter((i) => i.nuevo), ...lista.filter((i) => i.propio && !i.nuevo), ...lista.filter((i) => !i.propio)];
 }
 
 type PropsDeImagenes = {
@@ -75,7 +78,10 @@ function SelectorDeImagenes({ tiene, elegido, alElegir, tipo, asset, leyenda, ni
               nombre={i.nombre}
               elegida={elegido === i.id}
               bloqueada={i.propio ? null : COMO_SE_CONSIGUE[i.origen]}
-              alElegir={() => alElegir(i.id)}
+              alElegir={() => {
+                olvidarNuevo(tipo, i.id);
+                alElegir(i.id);
+              }}
               alTocarBloqueada={() => setAviso(`${i.nombre}: todavía no es tuyo, ${COMO_SE_CONSIGUE[i.origen]}.`)}
             >
               <span className="relative block aspect-video w-full overflow-hidden rounded-[0.5rem]">
@@ -85,6 +91,7 @@ function SelectorDeImagenes({ tiene, elegido, alElegir, tipo, asset, leyenda, ni
                     <Lock className="size-3.5" strokeWidth={2.5} />
                   </span>
                 )}
+                {i.nuevo && <PuntoNuevo />}
               </span>
             </Opcion>
           </li>
@@ -117,11 +124,15 @@ export function SelectorDeTitulo({ tiene, elegido, alElegir }: PropsDeImagenes) 
               nombre={(NOMBRE_DE_TITULO as Record<string, string>)[i.id] ?? i.nombre}
               elegida={elegido === i.id}
               bloqueada={i.propio ? null : COMO_SE_CONSIGUE[i.origen]}
-              alElegir={() => alElegir(i.id)}
+              alElegir={() => {
+                olvidarNuevo('titulo', i.id);
+                alElegir(i.id);
+              }}
               alTocarBloqueada={() => setAviso(`${i.nombre}: todavía no es tuyo, ${COMO_SE_CONSIGUE[i.origen]}.`)}
               pastilla
             >
               <span className="min-w-0 truncate">{i.nombre}</span>
+              {i.nuevo && <PuntoNuevo enLinea />}
               {!i.propio && <Lock aria-hidden className="size-3.5 shrink-0" strokeWidth={2.5} />}
             </Opcion>
           </li>
@@ -129,6 +140,21 @@ export function SelectorDeTitulo({ tiene, elegido, alElegir }: PropsDeImagenes) 
       </ul>
       <p className="m-0 min-h-5 text-sm text-gris" aria-live="polite">{aviso}</p>
     </fieldset>
+  );
+}
+
+/** El punto lima de «NUEVO» sobre lo recién comprado en la Tienda (nuevos.ts), hasta que se elige. */
+export function PuntoNuevo({ enLinea = false }: { enLinea?: boolean }) {
+  return (
+    <span
+      data-nuevo
+      className={cn(
+        'rounded-full bg-lima px-1.5 py-0.5 font-mono text-[0.625rem] leading-none font-bold tracking-wide text-sobre-lima uppercase',
+        enLinea ? 'shrink-0' : 'absolute top-1.5 right-1.5',
+      )}
+    >
+      Nuevo
+    </span>
   );
 }
 

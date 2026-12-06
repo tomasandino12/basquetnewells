@@ -17,6 +17,7 @@ import {
 import { ImagenDeSticker } from './ImagenDeSticker';
 import type { Reflectores } from './reflectores';
 import { SelectorDeEscenario, SelectorDeFondoDeCarta, SelectorDeTitulo } from './SelectoresDeVitrina';
+import type { PestanaDePersonalizar } from './nuevos';
 import { useMovimientoReducido } from './useMovimientoReducido';
 import './vitrina.css';
 
@@ -33,6 +34,8 @@ type Props = {
   alGuardar: (vitrina: VitrinaDelJugador) => Promise<unknown>;
   /** Al guardar bien o al cancelar. */
   alTerminar: () => void;
+  /** La pestaña con la que abre (desde «Equipar ahora» de la Tienda); por defecto, Stickers. */
+  pestanaInicial?: PestanaDePersonalizar;
 };
 
 // Cuántos px tiene que moverse el dedo para que sea arrastre y no un toque.
@@ -57,7 +60,7 @@ type Arrastre = { id: string; x: number; y: number; afuera: boolean };
  * escenario también lo saca. Con teclado: Tab hasta el sticker, flechas para moverlo, Q/E para girarlo, +/− para el
  * tamaño y Suprimir para sacarlo. Nada se guarda hasta «Guardar diseño»; la base rechaza igual lo que no tiene.
  */
-export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, alTerminar }: Props) {
+export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, alTerminar, pestanaInicial = 'stickers' }: Props) {
   const id = useId();
   const [borrador, setBorrador] = useState<VitrinaDelJugador>(() => ({
     ...coleccion.escenario,
@@ -285,7 +288,7 @@ export function EditorDeEscenario({ coleccion, reflectores, carta, alGuardar, al
       >
         {/* El asa del cajón: sólo dice «esto es un panel que sube» en el celular. */}
         <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-linea lg:hidden" />
-        <Pestanas defaultValue="stickers" className="flex min-h-0 flex-1 flex-col">
+        <Pestanas defaultValue={pestanaInicial} className="flex min-h-0 flex-1 flex-col">
           <ListaPestanas aria-label="Qué personalizar" className="scroll-fino shrink-0 overflow-x-auto px-2">
             {(
               [

@@ -5,6 +5,8 @@ import { ListaPestanas, PanelPestana, Pestana, Pestanas } from '../components/ui
 import { cn } from '../lib/cn';
 import { CATEGORIAS_DE_STICKER, STICKERS, type CategoriaDeSticker, type Sticker } from './catalogo';
 import { ImagenDeSticker } from './ImagenDeSticker';
+import { esNuevo, olvidarNuevo } from './nuevos';
+import { PuntoNuevo } from './SelectoresDeVitrina';
 import './vitrina.css';
 
 /** Dónde va el sticker que se toca: pegado en el escenario o en el dorso de la carta (uno solo). */
@@ -57,6 +59,7 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
   const tocar = (s: Sticker, enHolo: boolean) => {
     if (!propios.has(s.id)) return setAviso(`${s.nombre}: todavía no es tuyo, ${COMO_SE_CONSIGUE[s.origen]}.`);
     if (lleno) return setAviso(`Ya tenés ${ESCENARIO_LIBRE.maxStickers} stickers pegados: sacá alguno para sumar otro.`);
+    olvidarNuevo('sticker', s.id, enHolo);
     const nombre = enHolo ? `${s.nombre} holo` : s.nombre;
     setAviso(destino === 'dorso' ? `${nombre} va en el dorso de tu carta.` : `${nombre} pegado. Arrastralo a donde quieras.`);
     if (enHolo) alElegir(s.id, true);
@@ -138,6 +141,12 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
                         // Holo con el ícono de destellos de lucide: el portal del jugador no lleva emojis (sinEmojis.test.ts).
                         <span aria-hidden data-holo className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-tinta text-fondo">
                           <Sparkles className="size-3" strokeWidth={2.5} />
+                        </span>
+                      )}
+                      {propio && esNuevo('sticker', s.id, esHolo) && (
+                        // Arriba a la izquierda: arriba a la derecha va el ícono de holo.
+                        <span className="absolute top-1 left-1">
+                          <PuntoNuevo enLinea />
                         </span>
                       )}
                       {!propio && (

@@ -1,7 +1,9 @@
 import { Award, Clock, Coins, FlaskConical, Package, ShieldCheck, Sparkles, Store, Zap, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { motion } from 'motion/react';
 import { CALIDADES_DE_SOBRE, PROBABILIDADES, RAREZAS_DE_ITEM, probabilidadesConSuerte } from '@datos/economia.js';
-import { Boton } from '../../components/ui/button';
+import { Boton, claseBoton } from '../../components/ui/button';
 import { Consulta } from '../../components/ui/consulta';
 import { Vacio } from '../../components/ui/estados';
 import { Hoja } from '../../components/ui/sheet';
@@ -24,6 +26,7 @@ import { ASPECTO_DEL_SOBRE, NOMBRE_DE_RAREZA_DE_ITEM, premioParaMostrar } from '
 import { NOMBRE_DE_RAREZA } from '../../vitrina/rareza';
 import { SobreConPremios, type ResultadoDeSobre } from '../../vitrina/SobreConPremios';
 import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
+import { PESTANA_DE_TIPO, marcarNuevo, type TipoDeNuevo } from '../../vitrina/nuevos';
 import { textoDeBuff, textoDeCuentaRegresiva, textoDeDia, textoDeErrorDeEconomia } from '../../vitrina/tienda';
 
 const SUBTITULO = 'mb-2 font-mono text-xs tracking-wide text-gris uppercase';
@@ -46,6 +49,9 @@ const ORIGEN_DEL_SOBRE: Record<string, string> = {
 const nombreDeSobre = (c: CalidadDeSobre) => `Sobre ${NOMBRE_DE_RAREZA[c]}`;
 
 type SobreAbierto = { calidad: CalidadDeSobre; abrir: () => Promise<ResultadoDeSobre> };
+
+/** Lo que se acaba de comprar (que no es un sobre): con qué se muestra y a qué pestaña de Personalizar lleva. */
+type Comprado = { nombre: string; tipo: TipoDeNuevo; imagen: string | null; holo: boolean };
 
 /** La hora, al minuto: el contador de la rotación se mueve solo sin recargar la Tienda. */
 function useAhora(cadaMs = 30_000) {
@@ -93,13 +99,22 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
   const [error, setError] = useState('');
   const [recien, setRecien] = useState<{ calidad: CalidadDeSobre; sobreId: string | null } | null>(null);
   const [comprado, setComprado] = useState('');
+  const [equipable, setEquipable] = useState<Comprado | null>(null);
+  // Cambia al tocar «Guardar para después»: el contador de «Para abrir» salta para mostrar dónde quedó.
+  const [guardadoEn, setGuardadoEn] = useState(0);
   const [probabilidades, setProbabilidades] = useState<CalidadDeSobre | null>(null);
   const suerte = tienda.buffs.some((b) => b.tipo === 'suerte_epica_x2');
   const resultado = useRef<HTMLDivElement>(null);
   // Se compra abajo y el resultado (con «Abrir ahora») sale arriba: se lo trae a la vista para que no pase de largo.
   useEffect(() => {
-    if (error || comprado || recien) resultado.current?.scrollIntoView?.({ block: 'center' });
-  }, [error, comprado, recien]);
+    if (error || comprado || recien || equipable) resultado.current?.scrollIntoView?.({ block: 'center' });
+  }, [error, comprado, recien, equipable]);
+  const billetera = useRef<HTMLDivElement>(null);
+  const guardarParaDespues = () => {
+    setRecien(null);
+    setGuardadoEn(Date.now());
+    billetera.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  };
 
   const aResultado = (a: AperturaDeSobre | null): ResultadoDeSobre => {
     if (!a) throw new Error('No se pudo abrir el sobre.');
@@ -118,11 +133,17 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
     setError('');
     setRecien(null);
     setComprado('');
+    setEquipable(null);
     try {
       const compra = await comprar.mutateAsync(articulo);
       if (!compra) throw new Error('No se pudo comprar.');
       if (articulo.tipo === 'sobre') setRecien({ calidad: articulo.id, sobreId: compra.sobre });
-      else setComprado(`Listo: ${nombre} ya es tuyo.`);
+      else if (articulo.tipo === 'protector') setComprado(`Listo: ${nombre} ya es tuyo.`);
+      else {
+        const holo = articulo.variante === 'holo';
+        marcarNuevo(articulo.tipo, articulo.id, holo);
+        setEquipable({ nombre, tipo: articulo.tipo, imagen: premioParaMostrar({ tipo: articulo.tipo, id: articulo.id }).imagen, holo });
+      }
     } catch (e) {
       setError(textoDeErrorDeEconomia(e, 'No se pudo comprar. Probá de nuevo.'));
     }
@@ -132,6 +153,7 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
     setError('');
     setRecien(null);
     setComprado('');
+    setEquipable(null);
     try {
       const usado = await usarProtector.mutateAsync(fecha);
       if (!usado) throw new Error('No se pudo usar el protector.');
@@ -151,7 +173,9 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
 
   return (
     <div className="flex flex-col gap-8">
-      <Billetera tienda={tienda} sobres={sobres} alAbrir={abrirGuardado} />
+      <div ref={billetera} className="scroll-mt-16">
+        <Billetera tienda={tienda} sobres={sobres} alAbrir={abrirGuardado} guardadoEn={guardadoEn} />
+      </div>
 
       <div ref={resultado} aria-live="polite" className="scroll-mt-16 empty:hidden">
         {error && (
@@ -165,21 +189,41 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
           </p>
         )}
         {recien && (
-          <div role="status" className="flex flex-wrap items-center gap-3 rounded-tarjeta bg-sube-fondo p-3">
-            <p className="min-w-0 flex-1 text-sm font-semibold">
-              {tienda.dePrueba
-                ? `${nombreDeSobre(recien.calidad)} de prueba: no se guardó.`
-                : `Compraste un ${nombreDeSobre(recien.calidad)}. Te espera en «Para abrir».`}
+          <AvisoDeCompra imagen={assetUrl('sobre', recien.calidad)} sobre>
+            <p className="m-0 font-titulo text-xl leading-tight font-semibold uppercase">¡{nombreDeSobre(recien.calidad)} comprado!</p>
+            <p className="m-0 text-sm text-gris">
+              {tienda.dePrueba ? 'Sobre de prueba: no se guarda si no lo abrís ahora.' : 'Abrilo ya o guardalo: te espera en «Para abrir».'}
             </p>
-            <Boton
-              tamano="chico"
-              onClick={() =>
-                recien.sobreId ? abrirGuardado({ id: recien.sobreId, calidad: recien.calidad }) : abrirDePrueba(recien.calidad, false)
-              }
-            >
-              Abrir ahora
-            </Boton>
-          </div>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Boton
+                tamano="chico"
+                onClick={() =>
+                  recien.sobreId ? abrirGuardado({ id: recien.sobreId, calidad: recien.calidad }) : abrirDePrueba(recien.calidad, false)
+                }
+              >
+                Abrir ahora
+              </Boton>
+              {recien.sobreId && (
+                <Boton tamano="chico" variante="contorno" onClick={guardarParaDespues}>
+                  Guardar para después
+                </Boton>
+              )}
+            </div>
+          </AvisoDeCompra>
+        )}
+        {equipable && (
+          <AvisoDeCompra imagen={equipable.imagen} titulo={equipable.tipo === 'titulo' ? equipable.nombre : undefined}>
+            <p className="m-0 font-titulo text-xl leading-tight font-semibold uppercase">¡{equipable.nombre} es tuyo!</p>
+            <p className="m-0 text-sm text-gris">Lo vas a encontrar en Tu Carrera, marcado como nuevo.</p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Link to={`/jugador/carrera?personalizar=${PESTANA_DE_TIPO[equipable.tipo]}`} className={claseBoton({ tamano: 'chico' })}>
+                Equipar ahora
+              </Link>
+              <Boton tamano="chico" variante="contorno" onClick={() => setEquipable(null)}>
+                Seguir comprando
+              </Boton>
+            </div>
+          </AvisoDeCompra>
         )}
       </div>
 
@@ -197,25 +241,26 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
         <p className="mb-3 text-sm text-gris">Cada sobre trae 3 premios. Si te sale uno repetido, te devuelve puntos.</p>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {tienda.sobres.map((s) => (
-            <li key={s.calidad} className={cn(TARJETA, 'flex flex-col gap-2 p-3')}>
-              <div className="relative">
+            <li key={s.calidad} className={cn(TARJETA, 'group flex flex-col gap-2 overflow-hidden p-3')}>
+              {/* El sobre manda: ocupa la tarjeta casi entera sobre el negro de la Tienda, y se levanta apenas al pasar. */}
+              <div className="relative -mx-3 -mt-3 bg-[#18181B] px-3 pt-4 pb-3">
                 <ImagenConFallback
                   src={assetUrl('sobre', s.calidad)}
                   nombre={nombreDeSobre(s.calidad)}
-                  className="mx-auto h-auto w-full max-w-[8rem]"
+                  className="mx-auto h-auto w-full max-w-[11rem] drop-shadow-[0_10px_18px_rgba(0,0,0,.55)] transition-transform duration-[var(--dur-2)] ease-[var(--ease-salida)] [@media(hover:hover)]:group-hover:-translate-y-1"
                 />
                 <button
                   type="button"
                   aria-label={`Probabilidades del ${nombreDeSobre(s.calidad)}`}
                   onClick={() => setProbabilidades(s.calidad)}
-                  className="absolute -top-1 -right-1 grid size-11 place-items-center rounded-full outline-offset-[-4px] focus-visible:outline-2 focus-visible:outline-tinta"
+                  className="absolute top-0 right-0 grid size-11 place-items-center rounded-full outline-offset-[-4px] focus-visible:outline-2 focus-visible:outline-tinta"
                 >
-                  <span aria-hidden className="grid size-7 place-items-center rounded-full border border-linea bg-sup font-mono text-sm font-semibold">
+                  <span aria-hidden className="grid size-7 place-items-center rounded-full border border-white/25 bg-black/50 font-mono text-sm font-semibold text-white">
                     ?
                   </span>
                 </button>
               </div>
-              <p className="font-semibold">{NOMBRE_DE_RAREZA[s.calidad]}</p>
+              <p className="font-titulo text-xl leading-none font-semibold uppercase">{NOMBRE_DE_RAREZA[s.calidad]}</p>
               <Precio precio={s.precio} />
               <BotonDeCompra
                 nombre={nombreDeSobre(s.calidad)}
@@ -249,7 +294,32 @@ function Tienda({ tienda, sobres }: { tienda: EstadoDeTienda; sobres: MisSobres 
   );
 }
 
-function Billetera({ tienda, sobres, alAbrir }: { tienda: EstadoDeTienda; sobres: MisSobres | null; alAbrir: (s: SobreSinAbrir) => void }) {
+function ContadorParaAbrir({ cantidad, guardadoEn }: { cantidad: number; guardadoEn: number }) {
+  return (
+    <motion.span
+      key={`${cantidad}-${guardadoEn}`}
+      initial={guardadoEn ? { scale: 1.7 } : false}
+      animate={{ scale: 1 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+      data-contador-para-abrir
+      className="cifra ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-lima px-1.5 font-mono text-xs text-sobre-lima"
+    >
+      {cantidad}
+    </motion.span>
+  );
+}
+
+function Billetera({
+  tienda,
+  sobres,
+  alAbrir,
+  guardadoEn,
+}: {
+  tienda: EstadoDeTienda;
+  sobres: MisSobres | null;
+  alAbrir: (s: SobreSinAbrir) => void;
+  guardadoEn: number;
+}) {
   const sinAbrir = sobres?.sinAbrir ?? [];
   return (
     <section aria-label="Tu billetera" className={cn(TARJETA, 'flex flex-col gap-4 p-4')}>
@@ -278,7 +348,10 @@ function Billetera({ tienda, sobres, alAbrir }: { tienda: EstadoDeTienda; sobres
       )}
 
       <div>
-        <p className={SUBTITULO}>Para abrir</p>
+        <p className={SUBTITULO}>
+          Para abrir
+          {sinAbrir.length > 0 && <ContadorParaAbrir cantidad={sinAbrir.length} guardadoEn={guardadoEn} />}
+        </p>
         {sinAbrir.length === 0 ? (
           <p className="text-sm text-gris">No tenés sobres sin abrir. Los ganás subiendo de escalón, en la ruleta o comprándolos acá.</p>
         ) : (
@@ -394,6 +467,47 @@ function Rotacion({
   );
 }
 
+/**
+ * El aviso de lo que se acaba de comprar: con su imagen (o su placa, si es un subtítulo) y las acciones para no
+ * preguntarse «¿a dónde fue?». Sobre el negro de la Tienda, como las tarjetas de la rotación.
+ */
+function AvisoDeCompra({ imagen, titulo, sobre = false, children }: { imagen: string | null; titulo?: string; sobre?: boolean; children: ReactNode }) {
+  return (
+    <div role="status" data-aviso-de-compra className="flex items-center gap-4 rounded-tarjeta border border-lima/60 bg-sup p-3 shadow-[0_0_0_3px_color-mix(in_srgb,var(--lima)_18%,transparent)]">
+      <div className={cn('grid shrink-0 place-items-center overflow-hidden rounded-[0.5rem] bg-[#18181B]', sobre ? 'h-24 w-16' : 'size-20')}>
+        {titulo ? (
+          <PlacaDeTitulo nombre={titulo} chica />
+        ) : imagen ? (
+          <ImagenConFallback src={imagen} nombre="" className={cn('size-full', sobre ? 'object-contain p-1' : 'object-cover')} />
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+    </div>
+  );
+}
+
+/** Un subtítulo se vende como una placa deportiva: el nombre en mayúsculas, con bisel y una franja del club. */
+function PlacaDeTitulo({ nombre, chica = false }: { nombre: string; chica?: boolean }) {
+  return (
+    <span
+      data-placa-de-titulo
+      className={cn(
+        'relative flex flex-col items-center justify-center rounded-[0.375rem] border border-white/15 bg-gradient-to-b from-[#2A2A2E] to-[#111113] text-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,.12)]',
+        chica ? 'px-1.5 py-1' : 'px-4 py-3',
+      )}
+    >
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1 rounded-t-[0.375rem] bg-club" />
+      {!chica && <span className="mb-1 font-mono text-[0.625rem] tracking-[.2em] text-white/55 uppercase">Subtítulo</span>}
+      <span className={cn('font-titulo leading-none font-bold tracking-wide uppercase', chica ? 'text-xs' : 'text-2xl')}>{nombre}</span>
+    </span>
+  );
+}
+
+/**
+ * Una oferta de la semana con su vista previa real: un escenario o un fondo de carta cubren toda la tarjeta con el
+ * texto encima (sobre un degradado oscuro, para que se lea); un sticker va entero sobre negro; un subtítulo, como
+ * placa. Nada de cajas vacías.
+ */
 function ItemDeLaRotacion({
   item,
   saldo,
@@ -410,48 +524,60 @@ function ItemDeLaRotacion({
   const { nombre, clase, imagen } = premioParaMostrar(item);
   const holo = item.variante === 'holo';
   const nombreCompleto = holo ? `${nombre} holo` : nombre;
+  const deFondo = (item.tipo === 'fondo' || item.tipo === 'fondo_carta') && imagen;
+  const compra = item.loTenes ? (
+    <p className="mt-auto rounded-btn bg-black/40 py-2 text-center text-sm font-semibold text-white/75">Ya lo tenés</p>
+  ) : (
+    <BotonDeCompra
+      nombre={nombreCompleto}
+      precio={item.precio}
+      saldo={saldo}
+      puede={puede}
+      ocupado={ocupado}
+      alComprar={() => alComprar({ tipo: item.tipo, id: item.id, variante: item.variante }, nombreCompleto)}
+    />
+  );
+  const datos = (
+    <div className="min-w-0">
+      <p className="line-clamp-2 font-semibold leading-tight">{nombre}</p>
+      <p className="flex items-center gap-1.5 text-xs opacity-75">
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', PUNTO_DE_RAREZA[item.rareza])} />
+        {clase} · {NOMBRE_DE_RAREZA_DE_ITEM[item.rareza]}
+      </p>
+    </div>
+  );
+  const marcaHolo = holo && (
+    <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-negro px-2 py-0.5 text-xs font-semibold text-sobre-negro">
+      <Sparkles aria-hidden className="size-3" />
+      Holo
+    </span>
+  );
+
+  if (deFondo) {
+    return (
+      <li data-oferta={item.tipo} className="relative isolate flex min-h-64 flex-col justify-end gap-2 overflow-hidden rounded-tarjeta border border-linea bg-[#18181B] p-3 text-white">
+        <ImagenConFallback src={imagen} nombre={nombreCompleto} className="absolute inset-0 -z-10 size-full object-cover" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+        {marcaHolo}
+        {datos}
+        <Precio precio={item.precio} />
+        {compra}
+      </li>
+    );
+  }
   return (
-    <li className={cn(TARJETA, 'flex flex-col gap-2 p-3')}>
-      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[0.5rem] bg-sup-2">
+    <li data-oferta={item.tipo} className="flex flex-col gap-2 overflow-hidden rounded-tarjeta border border-linea bg-[#18181B] p-3 text-white">
+      <div className="relative -mx-3 -mt-3 grid aspect-[4/3] place-items-center">
         {imagen ? (
-          <ImagenConFallback
-            src={imagen}
-            nombre={nombreCompleto}
-            className={cn('size-full', item.tipo === 'sticker' ? 'object-contain p-3' : 'object-cover')}
-          />
+          <ImagenConFallback src={imagen} nombre={nombreCompleto} className="size-full object-contain p-4 drop-shadow-[0_6px_10px_rgba(0,0,0,.5)]" />
         ) : (
-          <span className="flex flex-col items-center gap-1 px-2 text-center">
-            <Award aria-hidden className="size-6 text-club-texto" />
-            <span className="font-titulo text-lg leading-tight font-semibold uppercase">{nombre}</span>
-          </span>
+          <PlacaDeTitulo nombre={nombre} />
         )}
-        {holo && (
-          <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-negro px-2 py-0.5 text-xs font-semibold text-sobre-negro">
-            <Sparkles aria-hidden className="size-3" />
-            Holo
-          </span>
-        )}
+        {marcaHolo}
       </div>
-      <div className="min-w-0">
-        <p className="line-clamp-2 font-semibold leading-tight">{nombre}</p>
-        <p className="flex items-center gap-1.5 text-xs text-gris">
-          <span aria-hidden className={cn('size-2 shrink-0 rounded-full', PUNTO_DE_RAREZA[item.rareza])} />
-          {clase} · {NOMBRE_DE_RAREZA_DE_ITEM[item.rareza]}
-        </p>
-      </div>
+      {datos}
       <Precio precio={item.precio} />
-      {item.loTenes ? (
-        <p className="mt-auto rounded-btn bg-sup-2 py-2 text-center text-sm font-semibold text-gris">Ya lo tenés</p>
-      ) : (
-        <BotonDeCompra
-          nombre={nombreCompleto}
-          precio={item.precio}
-          saldo={saldo}
-          puede={puede}
-          ocupado={ocupado}
-          alComprar={() => alComprar({ tipo: item.tipo, id: item.id, variante: item.variante }, nombreCompleto)}
-        />
-      )}
+      {compra}
     </li>
   );
 }

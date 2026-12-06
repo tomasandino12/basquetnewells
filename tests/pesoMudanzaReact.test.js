@@ -69,6 +69,11 @@ import { gzipSync } from 'node:zlib';
  * cuenta pasó de 488 a 489 kB. El ícono `Sparkles` del holo, compartido entre el cajón y el sobre, sacaba de su nombre
  * al trozo `vitrina-` (+5 kB a la cuenta sin que la entrada creciera): vite.config.ts lo cuenta como de la Vitrina.
  *
+ * 06/12 (arte definitivo): abrir un sobre pasó a una pantalla completa propia (vitrina/PantallaDeSobre.tsx) que usan la
+ * Tienda, la ruleta y la Vitrina. Rollup nombró el trozo compartido por ella (`PantallaDeSobre-`, donde quedó también el
+ * import dinámico del confetti) y separó el ícono `Zap` que comparten la Tienda y la ruleta (`zap-`): los dos se bajan
+ * recién con esas pantallas, no cuentan. Los 35 stickers NBA nuevos de coleccion.js sí cuentan (~0,5 kB).
+ *
  * Mide web/dist, que sólo existe después de `npm --prefix web run build`: sin
  * armar, se saltea (Vercel la arma en el deploy, no en las pruebas).
  */
@@ -89,7 +94,7 @@ const RULETA = /^RuletaDeLaSemana-/;
 const CREDITOS = /^JugadorCreditos-/;
 // La Tienda semanal del jugador: se baja recién al abrirla desde su pestaña. `SobreConPremios-` es lo que comparte con la
 // ruleta (el sobre animado y sus íconos).
-const TIENDA = /^(JugadorTienda|SobreConPremios)-/;
+const TIENDA = /^(JugadorTienda|SobreConPremios|PantallaDeSobre|zap)-/;
 
 test('lo que baja el celular de /nueva entra en el presupuesto', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const peso = readdirSync(DIST).filter((a) => /\.(js|css)$/.test(a) && !LECTOR_XLSX.test(a) && !VITRINA.test(a) && !FOTO.test(a) && !CONFETI.test(a) && !RULETA.test(a) && !CREDITOS.test(a) && !TIENDA.test(a))
@@ -155,7 +160,7 @@ test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar
   assert.ok(!/transferControlToOffscreen/.test(entrada), 'la entrada no trae el código de canvas-confetti');
   // La Vitrina, la ruleta y la Tienda comparten vitrina/confeti.ts: el armado lo deja en un trozo `vitrina-` (vite.config.ts),
   // y el import dinámico vive ahí.
-  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|JugadorTienda|SobreConPremios|vitrina|confeti)-.*\.js$/);
+  const quienesLoUsan = leer(/^(JugadorVitrina|RuletaDeLaSemana|JugadorTienda|SobreConPremios|PantallaDeSobre|vitrina|confeti)-.*\.js$/);
   assert.ok(!/from\s*["']\.\/confetti\.module-/.test(quienesLoUsan), 'ni la Vitrina ni la ruleta importan el confetti de entrada');
   assert.ok(/import\(["'`]\.\/confetti\.module-/.test(quienesLoUsan), 'el confetti se abre con un import dinámico');
 });
@@ -163,7 +168,7 @@ test('el confetti no está en la entrada: la Vitrina lo baja recién al festejar
 test('la Tienda y los trozos de la Vitrina no se bajan al abrir la app: ni index.html ni la entrada los importan', { skip: !existsSync(DIST) && 'web/dist no está armado' }, () => {
   const archivos = readdirSync(DIST);
   assert.equal(archivos.filter((a) => /^JugadorTienda-.*\.js$/.test(a)).length, 1, 'la Tienda es un trozo aparte');
-  assert.ok(!/(JugadorTienda|SobreConPremios|confeti|vitrina)-[^"']*\.js/.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga la Tienda ni un trozo de la Vitrina');
+  assert.ok(!/(JugadorTienda|SobreConPremios|PantallaDeSobre|confeti|vitrina)-[^"']*\.js/.test(readFileSync('web/dist/index.html', 'utf8')), 'index.html no precarga la Tienda ni un trozo de la Vitrina');
   // Lo que la entrada importa de entrada, y lo que eso importa: nada de eso puede ser un `vitrina-` (se descontaría del peso).
   const vistos = new Set();
   const pendientes = archivos.filter((a) => /^index-.*\.js$/.test(a));

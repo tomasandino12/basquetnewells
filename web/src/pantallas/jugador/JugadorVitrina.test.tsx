@@ -75,6 +75,19 @@ describe('Vitrina real del jugador', () => {
     localStorage.removeItem('vitrina:giro-visto');
   });
 
+  it('«Equipar ahora» de la Tienda abre Personalizar en la pestaña de lo comprado, con lo nuevo primero y marcado', async () => {
+    localStorage.setItem('vitrina:nuevos', JSON.stringify(['fondo:parquet']));
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera?personalizar=escenario' });
+    const pestana = await screen.findByRole('tab', { name: 'Escenario' });
+    expect(pestana.getAttribute('aria-selected')).toBe('true');
+    const radios = screen.getAllByRole('radio');
+    expect(radios[1]?.getAttribute('aria-label')).toBe('Estadio Claudio Newell');
+    expect(document.querySelectorAll('[data-nuevo]')).toHaveLength(1);
+    fireEvent.click(radios[1]!);
+    expect(localStorage.getItem('vitrina:nuevos')).toBe('[]');
+    localStorage.removeItem('vitrina:nuevos');
+  });
+
   it('quien recién arranca ve su carta en 40, nunca «sin medir» ni 0', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });

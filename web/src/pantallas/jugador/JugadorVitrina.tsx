@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Award, Flame, Gift, HelpCircle, Palette, RefreshCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useReducedMotion } from 'motion/react';
@@ -31,6 +32,7 @@ import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 import { useSubidasDeLaCarta } from '../../vitrina/SubidaDeStat';
 import { useUrlDeBlob } from '../../vitrina/useUrlDeBlob';
 import { FotoDeTuCarta } from './FotoDeTuCarta';
+import { esPestanaDePersonalizar } from '../../vitrina/nuevos';
 import { JugadorProgreso } from './JugadorProgreso';
 import { resumenDeCambios, type CambiosDeCarta } from '../../vitrina/ultimaCartaVista';
 
@@ -142,7 +144,15 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   // y no se ofrece personalizar. Un id que el catálogo no conoce no se dibuja.
   const coleccion = useMiColeccion().data ?? null;
   const guardarVitrina = useGuardarMiVitrina();
-  const [personalizando, setPersonalizando] = useState(false);
+  // «Equipar ahora» de la Tienda llega con ?personalizar=<pestaña>: abre el workspace ahí mismo, con lo nuevo marcado.
+  const [parametros, setParametros] = useSearchParams();
+  const pedida = parametros.get('personalizar');
+  const pestanaPedida = esPestanaDePersonalizar(pedida) ? pedida : undefined;
+  const [personalizando, setPersonalizandoBase] = useState(pestanaPedida !== undefined);
+  const setPersonalizando = (v: boolean) => {
+    setPersonalizandoBase(v);
+    if (!v && pedida) setParametros((p) => (p.delete('personalizar'), p), { replace: true });
+  };
   // El festejo sale cuando la carta cruzó un corte de calidad desde la última vez que se vio en este celular. `cambios` se
   // mira una sola vez y la carta de hoy queda guardada: al volver a entrar ya no hay cruce, así no sale dos veces. Ya no
   // abre un sobre: el sobre de hito (si la base lo dio) se ofrece aparte, con sus premios (AvisoDeSobreDeHito).
@@ -238,6 +248,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                             carta={(borrador) => cartaDeJugador(datos, mostradas, borrador)}
                             alGuardar={(elegido) => guardarVitrina.mutateAsync(elegido)}
                             alTerminar={() => setPersonalizando(false)}
+                            pestanaInicial={pestanaPedida}
                           />
                         ) : (
                           <EscenarioDeCarta

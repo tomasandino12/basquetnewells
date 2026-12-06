@@ -121,13 +121,34 @@ describe('Tienda del jugador', () => {
     const abrirSobre = vi.fn(async () => apertura({ id: 's-9', calidad: 'bronce' }));
     await entrar({ comprar, abrirSobre });
     fireEvent.click(screen.getByRole('button', { name: 'Comprar Sobre Bronce' }));
-    expect(await screen.findByText(/Compraste un Sobre Bronce/)).toBeTruthy();
+    expect(await screen.findByText('¡Sobre Bronce comprado!')).toBeTruthy();
     expect(comprar).toHaveBeenCalledWith({ tipo: 'sobre', id: 'bronce' });
     fireEvent.click(screen.getByRole('button', { name: 'Abrir ahora' }));
     const hoja = await screen.findByRole('dialog');
     fireEvent.click(within(hoja).getByRole('button', { name: 'Abrir' }));
     await waitFor(() => expect(abrirSobre).toHaveBeenCalledWith('s-9'));
     expect(await within(hoja).findByRole('button', { name: 'Dar vuelta la carta 3' })).toBeTruthy();
+  });
+
+  it('un sobre comprado se puede guardar para después: el aviso se va y queda en «Para abrir»', async () => {
+    await entrar({ comprar: vi.fn(async () => compra()) });
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar Sobre Bronce' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar para después' }));
+    expect(screen.queryByText('¡Sobre Bronce comprado!')).toBeNull();
+  });
+
+  it('comprar un escenario avisa con su imagen y lleva a equiparlo en Tu Carrera, marcado como nuevo', async () => {
+    localStorage.removeItem('vitrina:nuevos');
+    await entrar({ comprar: vi.fn(async () => compra({ tipo: 'fondo', id: 'estadio', sobre: null })) });
+    const rotacion = screen.getByRole('region', { name: 'Esta semana' });
+    // El escenario cubre su tarjeta con la imagen real; el subtítulo es una placa.
+    expect(rotacion.querySelector('[data-oferta="fondo"] img')?.getAttribute('src')).toBe('/public/escenarios/noche-de-final.webp');
+    expect(rotacion.querySelector('[data-oferta="titulo"] [data-placa-de-titulo]')?.textContent).toMatch(/Clutch/);
+    fireEvent.click(within(rotacion).getByRole('button', { name: 'Comprar Noche de final' }));
+    expect(await screen.findByText('¡Noche de final es tuyo!')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Equipar ahora' }).getAttribute('href')).toBe('/jugador/carrera?personalizar=escenario');
+    expect(localStorage.getItem('vitrina:nuevos')).toContain('fondo:estadio');
+    localStorage.removeItem('vitrina:nuevos');
   });
 
   it('un error con código se cuenta en palabras', async () => {
