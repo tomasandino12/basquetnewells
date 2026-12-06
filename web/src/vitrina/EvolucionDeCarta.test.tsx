@@ -78,4 +78,19 @@ describe('EvolucionDeCarta', () => {
     expect(within(dialogo).getByRole('article').getAttribute('data-division')).toBe('3');
     expect(screen.queryByText('¡Nuevo escalón alcanzado!')).toBeNull();
   });
+
+  it('con movimiento reducido no hay jitter ni glow que crece', () => {
+    render(escena());
+    const dialogo = screen.getByRole('dialog');
+    const marco = dialogo.querySelector('[data-cara="frente"]')!.parentElement!.parentElement as HTMLElement;
+    expect(marco.style.transform).not.toMatch(/translateX|rotate\(/);
+    expect(dialogo.querySelectorAll('[data-halo]')).toHaveLength(1);
+    expect(dialogo.querySelector('[data-halo]')?.getAttribute('data-halo')).toBe('plata');
+  });
+
+  it('con movimiento el glow arranca con el color de la calidad anterior', () => {
+    ajustes.reducido = false;
+    render(escena());
+    expect(screen.getByRole('dialog').querySelector('[data-halo]')?.getAttribute('data-halo')).toBe('bronce');
+  });
 });

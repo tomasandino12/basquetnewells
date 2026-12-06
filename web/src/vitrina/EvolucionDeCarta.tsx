@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { animate, motion, useMotionValue } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Boton } from '../components/ui/button';
 import { CartaDeJugador } from './CartaDeJugador';
 import type { JugadorDeCarta } from './datosDePrueba';
@@ -51,6 +51,13 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
   const boton = useRef<HTMLButtonElement>(null);
   const giro = useMotionValue(0);
   const escala = useMotionValue(reducido ? 1 : 0.85);
+  // La carga de energía (fase 2): una vibración corta al arrancar el impulso y un glow atado al progreso del giro.
+  const temblorX = useMotionValue(0);
+  const temblorZ = useMotionValue(0);
+  const total = gradosDeGiro(ovrHasta - ovrDesde);
+  const puntoCiego = total - 90;
+  const brilloOpacidad = useTransform(giro, [0, puntoCiego], [0.15, 0.95], { clamp: true });
+  const brilloEscala = useTransform(giro, [0, puntoCiego], [0.7, 1.25], { clamp: true });
 
   // Sin scroll del fondo mientras está abierta; al cerrar vuelve lo que había.
   useEffect(() => {
@@ -88,13 +95,16 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
     setOvrVisto(ovrDesde);
     giro.set(0);
     escala.set(0.85);
-    const total = gradosDeGiro(ovrHasta - ovrDesde);
-    // El último canto antes de frenar: pasado ese ángulo, la carta que se ve ya es la nueva.
-    const puntoCiego = total - 90;
+    temblorX.set(0);
+    temblorZ.set(0);
+    // El último canto antes de frenar (`puntoCiego`): pasado ese ángulo, la carta que se ve ya es la nueva.
     let cambiada = false;
     let conteo: ReturnType<typeof animate> | null = null;
     // 1 · Acercamiento (0–0,6 s). Después, el impulso: un solo giro sobre Y, lento al arrancar y al frenar.
     const acercar = animate(escala, 1.18, { duration: 0.6, ease: 'easeOut' });
+    // Entre 0,6 s y 1,0 s la carta vibra y se apaga sola, justo antes de que el giro tome velocidad.
+    const vibrarX = animate(temblorX, [0, -3, 3, -2.5, 2.5, -1.5, 1.5, 0], { delay: 0.6, duration: 0.4, ease: 'linear' });
+    const vibrarZ = animate(temblorZ, [0, 1.2, -1.2, 1, -1, 0.5, -0.5, 0], { delay: 0.6, duration: 0.4, ease: 'linear' });
     const girar = animate(giro, total, {
       delay: 0.6,
       duration: 1.3,
@@ -119,10 +129,12 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
     });
     return () => {
       acercar.stop();
+      vibrarX.stop();
+      vibrarZ.stop();
       girar.stop();
       conteo?.stop();
     };
-  }, [abierta, reducido, ovrDesde, ovrHasta, calidadAhora, escala, giro]);
+  }, [abierta, reducido, ovrDesde, ovrHasta, calidadAhora, escala, giro, temblorX, temblorZ, total, puntoCiego]);
 
   // El foco va al botón cuando termina (o de entrada, con movimiento reducido).
   useEffect(() => {
@@ -139,15 +151,8 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
     <CartaDeJugador jugador={{ ...jugador, atributos }} foto={foto} fondo={fondo} escudo={escudo ?? undefined} edicion={edicion} titulo={titulo} className="h-full" />
   );
   const mostrados = nueva ? hasta : desde;
-  const halo = (calidad: typeof calidadAhora, visible: boolean) => (
-    <div
-      aria-hidden
-      data-halo={calidad}
-      className="pointer-events-none absolute top-1/2 left-1/2 size-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-700"
-      style={{ opacity: visible ? 0.55 : 0, background: `radial-gradient(circle, ${colorDeCalidad(calidad)} 0%, transparent 62%)` }}
-    />
-  );
-
+  const claseHalo = 'pointer-events-none absolute top-1/2 left-1/2 size-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full';
+  const degradado = (calidad: typeof calidadAhora) => `radial-gradient(circle, ${colorDeCalidad(calidad)} 0%, transparent 62%)`;
   return createPortal(
     <div
       role="dialog"
@@ -167,9 +172,10 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
       </div>
 
       <div className="relative flex w-[min(66vw,17rem,38svh)] items-center justify-center">
-        {halo(calidadAntes, !nueva)}
-        {halo(calidadAhora, nueva)}
-        <motion.div className="relative w-full" style={{ scale: escala, perspective: 1200 }}>
+        {/* El glow crece con el giro hasta el punto ciego; con la carta nueva pasa al color de la calidad nueva. */}
+        {!nueva && !reducido && <motion.div aria-hidden data-halo={calidadAntes} className={claseHalo} style={{ opacity: brilloOpacidad, scale: brilloEscala, background: degradado(calidadAntes) }} />}
+        {(nueva || reducido) && <div aria-hidden data-halo={calidadAhora} className={claseHalo} style={{ opacity: 0.55, background: degradado(calidadAhora) }} />}
+        <motion.div className="relative w-full" style={{ scale: escala, x: reducido ? 0 : temblorX, rotateZ: reducido ? 0 : temblorZ, perspective: 1200 }}>
           <motion.div className="relative w-full" style={{ rotateY: giro, transformStyle: 'preserve-3d' }}>
             {/* De frente, la carta. Su copia, girada 180°, tapa el dorso: así nunca se ve al revés. */}
             <div data-cara="frente" style={{ backfaceVisibility: 'hidden' }}>{carta(mostrados)}</div>
