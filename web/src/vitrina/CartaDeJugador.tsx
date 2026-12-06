@@ -119,7 +119,7 @@ type Props = {
    * los bucles de su calidad andan. Sin `vivo` (miniaturas, Inicio, lienzo) no escucha el puntero ni anima nada.
    */
   vivo?: boolean;
-  /** Un mérito activo: suma su trama, el pulso del borde (sólo en la carta viva) y el sello sobre su stat. */
+  /** Un mérito activo: suma el pulso del borde (sólo en la carta viva) y el sello sobre su stat. */
   merito?: Merito | null;
   /**
    * El dorso (`DorsoDeCarta`). Con él, la carta tiene dos caras y gira 180° con `girada`; sin él, es una sola cara,
@@ -205,7 +205,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
         </svg>
 
         <div className="vt-escudo" style={{ clipPath: recorte }}>
-          {/* 1 · Fondo: el degradado, la trama nítida y el fundido hacia la placa de abajo. */}
+          {/* 1 · Fondo: el degradado, el arte nítido y el fundido hacia la placa de abajo. */}
           <div aria-hidden data-fondo-de-carta={arte.id} className="vt-arte" style={{ background: degradadoDeFondo(arte) }}>
             <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
               {arte.formas.map((forma, i) => createElement(forma.tipo, { key: i, ...forma.atributos }))}
@@ -214,18 +214,13 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
             <div className="vt-arte-fundido" />
           </div>
 
-          {/* 2 · El acabado de la calidad: textura, reflejo que sigue al puntero y una capa propia de cada calidad
+          {/* 2 · El acabado de la calidad: reflejo que sigue al puntero y una capa propia de cada calidad
               (el barrido de Plata, los destellos opuestos del Oro…). Va debajo de la foto (z-index 2 contra 3): nada de
               esto se ve a través del jugador. Las recetas están en vitrina.css. */}
           <div aria-hidden data-acabado className="vt-acabado">
-            <div className="vt-acabado-textura" />
             <div className="vt-acabado-reflejo" />
             <div className="vt-acabado-extra" />
           </div>
-
-          {/* 2b · El mérito: una trama cruzada, también debajo de la foto. No cambia
-              el material: un Bronce con mérito sigue siendo Bronce. */}
-          {hazana && <div aria-hidden data-capa-de-merito className="vt-merito" />}
 
           {/* 3 · Foto del jugador o, sin foto, el monograma con sus iniciales. */}
           <div data-zona="foto" className="absolute flex items-center justify-center" style={ubicar(FOTO_EN_CARTA)}>

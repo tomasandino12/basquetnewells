@@ -81,61 +81,55 @@
   --acabado-base: #8F8B84;
   --acabado-brillo: rgba(255, 255, 255, .35);
   --acabado-borde: #D4D1CA;
-  --acabado-textura: none;
   --acabado-mezcla-1: overlay;
   --acabado-mezcla-2: soft-light;
   isolation: isolate;
 }
-/* Bronce: grano mate sutil y un reflejo diagonal. */
+/* Bronce: un reflejo diagonal liso. */
 .vt-carta[data-rareza='bronce'] {
   --acabado-base: #C6864C;
   --acabado-brillo: rgba(255, 214, 170, .32);
   --acabado-borde: #FCE1C2;
-  --acabado-textura: repeating-radial-gradient(circle at 30% 40%, rgba(255, 255, 255, .05) 0 .3cqw, transparent .3cqw .9cqw);
   --acabado-mezcla-1: overlay;
   --acabado-mezcla-2: soft-light;
 }
-/* Plata: metal cepillado (líneas finas) bajo un gradiente ancho y un radial. */
+/* Plata: un gradiente ancho y un radial suave. */
 .vt-carta[data-rareza='plata'] {
   --acabado-base: #B8C4D4;
   --acabado-brillo: rgba(236, 244, 255, .45);
   --acabado-borde: #FFFFFF;
-  --acabado-textura: repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 .25cqw, rgba(0, 0, 0, .05) .25cqw .5cqw);
   --acabado-mezcla-1: color-dodge;
   --acabado-mezcla-2: hard-light;
 }
-/* Oro: dos capas de destellos cálidos que después se desplazan en sentidos opuestos. */
+/* Oro: resplandor cálido y un barrido liso que se desplaza al revés del reflejo. */
 .vt-carta[data-rareza='oro'] {
   --acabado-base: #E8B630;
   --acabado-brillo: rgba(255, 236, 160, .45);
   --acabado-borde: #FFF7C2;
-  --acabado-textura: radial-gradient(circle, rgba(255, 240, 190, .35) 0 .35cqw, transparent .5cqw) 0 0 / 7cqw 7cqw;
   --acabado-mezcla-1: overlay;
   --acabado-mezcla-2: color-dodge;
 }
-/* Rojinegro: bandas diagonales del color del club (de cada club, no un rojo fijo) con negro, más grano. */
+/* Rojinegro: resplandor del color del club (de cada club, no un rojo fijo). */
 .vt-carta[data-rareza='club'] {
   --acabado-base: var(--club);
   --acabado-brillo: color-mix(in srgb, var(--club) 40%, rgba(255, 255, 255, .5));
   --acabado-borde: color-mix(in srgb, var(--club) 55%, #fff);
-  --acabado-textura: repeating-linear-gradient(135deg, color-mix(in srgb, var(--club) 22%, transparent) 0 3cqw, rgba(0, 0, 0, .22) 3cqw 6cqw);
   --acabado-mezcla-1: color-dodge;
   --acabado-mezcla-2: soft-light;
 }
-/* Leyenda: polvo y líneas de cancha bajo un arcoíris. */
+/* Leyenda: un arcoíris suave y el borde cónico del marco. */
 .vt-carta[data-rareza='leyenda'] {
   --acabado-base: #C084FC;
   --acabado-brillo: rgba(204, 251, 241, .5);
   --acabado-borde: #FDE68A;
-  --acabado-textura: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 .2cqw, transparent .2cqw 9cqw);
   --acabado-mezcla-1: color-dodge;
   --acabado-mezcla-2: color-burn;
 }
 
 /* ---------- Acabado por calidad ---------- */
 
-/* Tres capas como mucho, recortadas con el escudo y debajo del HUD: la textura (mezcla 2), el reflejo que sigue al
-   puntero (mezcla 1) y una capa propia de cada calidad. Lo que se mueve con el puntero va por transform: las capas son
+/* Dos capas como mucho, recortadas con el escudo y debajo de la foto: el reflejo que sigue al puntero (mezcla 1) y
+   una capa propia de cada calidad. Sin rayas, tramas ni grillas de puntos: sólo bisel, resplandores y barridos lisos. Lo que se mueve con el puntero va por transform: las capas son
    más grandes que la carta (inset negativo) para que el corrimiento nunca deje ver un borde. En reposo (sin `vivo`,
    o con movimiento reducido) las variables quedan en 50 %: el material se ve, quieto. La división no cambia el
    material: ya está en los rombos del bisel y en los reflectores. */
@@ -144,11 +138,6 @@
   z-index: 2;
 }
 .vt-acabado > * { position: absolute; inset: -12%; pointer-events: none; }
-.vt-acabado-textura {
-  background: var(--acabado-textura);
-  mix-blend-mode: var(--acabado-mezcla-2);
-  transform: translate(calc((var(--px) - 50%) * .06), calc((var(--py) - 50%) * .06));
-}
 .vt-acabado-reflejo {
   mix-blend-mode: var(--acabado-mezcla-1);
   opacity: calc(.7 + var(--pointer-from-center) * .3);
@@ -158,12 +147,12 @@
 /* Sin medir no tiene material: es la carta a la espera de sus números. */
 .vt-carta[data-rareza='sin-medir'] .vt-acabado { display: none; }
 
-/* Bronce: grano mate y un reflejo diagonal que sigue al puntero. Nada más: es el escalón de entrada. */
+/* Bronce: un reflejo diagonal que sigue al puntero. Nada más: es el escalón de entrada. */
 .vt-carta[data-rareza='bronce'] .vt-acabado-reflejo {
   background: linear-gradient(125deg, transparent 30%, var(--acabado-brillo) 48%, transparent 64%);
 }
 
-/* Plata: metal cepillado, un gradiente ancho que sigue al puntero y, en la carta viva, un barrido cada 6 s. */
+/* Plata: un gradiente ancho que sigue al puntero y, en la carta viva, un barrido cada 6 s. */
 .vt-carta[data-rareza='plata'] .vt-acabado-reflejo {
   background:
     radial-gradient(ellipse 60% 45% at 50% 40%, rgba(220, 232, 248, .22), transparent 70%),
@@ -183,18 +172,18 @@
 /* Cruza en el primer 30 % y el resto del ciclo queda afuera, quieto: un destello de vez en cuando, no un vaivén. */
 @keyframes vt-barrido { from { transform: translateX(-100%); } 30%, to { transform: translateX(100%); } }
 
-/* Oro: dos tramas de destellos cálidos que se corren en sentidos opuestos según el puntero. */
+/* Oro: un resplandor cálido y un barrido liso que se corren en sentidos opuestos según el puntero. */
 .vt-carta[data-rareza='oro'] .vt-acabado-reflejo {
   background: radial-gradient(circle at 50% 45%, var(--acabado-brillo), transparent 46%);
 }
 .vt-carta[data-rareza='oro'] .vt-acabado-extra {
   display: block;
   mix-blend-mode: overlay;
-  background: radial-gradient(circle, rgba(255, 226, 140, .5) 0 .3cqw, transparent .45cqw) 3.5cqw 3.5cqw / 7cqw 7cqw;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 226, 140, .22) 50%, transparent 70%);
   transform: translate(calc((var(--px) - 50%) * -.08), calc((var(--py) - 50%) * -.08));
 }
 
-/* Rojinegro: bandas diagonales del color del club con negro y una segunda diagonal opuesta con grano. */
+/* Rojinegro: un resplandor del color del club y un barrido liso en la diagonal opuesta. */
 .vt-carta[data-rareza='club'] .vt-acabado-reflejo {
   background: radial-gradient(circle at 50% 42%, var(--acabado-brillo), transparent 50%);
   opacity: calc(.5 + var(--pointer-from-center) * .3);
@@ -202,20 +191,12 @@
 .vt-carta[data-rareza='club'] .vt-acabado-extra {
   display: block;
   mix-blend-mode: color-dodge;
-  background:
-    repeating-radial-gradient(circle at 70% 30%, rgba(255, 255, 255, .04) 0 .25cqw, transparent .25cqw .8cqw),
-    repeating-linear-gradient(45deg, transparent 0 5cqw, rgba(255, 255, 255, .07) 5cqw 6cqw);
+  background: linear-gradient(60deg, transparent 35%, rgba(255, 255, 255, .1) 50%, transparent 65%);
   transform: translate(calc((var(--px) - 50%) * -.08), calc((var(--py) - 50%) * .08));
 }
 
-/* Leyenda: polvo y líneas de cancha con paralaje, un arcoíris que sigue al puntero y, en la carta viva, el borde
-   cónico que gira. El borde es una capa cuadrada que rota (transform) dentro de un marco enmascarado: lo que gira
+/* Leyenda: un arcoíris que sigue al puntero y, en la carta viva, el borde cónico que gira. El borde es una capa cuadrada que rota (transform) dentro de un marco enmascarado: lo que gira
    nunca repinta un gradiente. */
-.vt-carta[data-rareza='leyenda'] .vt-acabado-textura {
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, .16) 0 .2cqw, transparent .35cqw) 0 0 / 5cqw 5cqw,
-    var(--acabado-textura);
-}
 .vt-carta[data-rareza='leyenda'] .vt-acabado-reflejo {
   background: linear-gradient(115deg, transparent 18%, rgba(255, 110, 190, .2) 32%, rgba(110, 200, 255, .22) 44%, rgba(255, 236, 120, .2) 56%, rgba(120, 255, 190, .2) 68%, transparent 82%);
 }
@@ -249,22 +230,9 @@
 /* ---------- Mérito ---------- */
 
 /* Un mérito es una hazaña, no una calidad: va encima de cualquier material sin cambiarlo. Su color es brasa (rojo
-   anaranjado), lejos del dorado del Oro, y su firma es una trama cruzada a ±45°, que ningún acabado tiene: un Bronce
-   con mérito se lee Bronce «encendido», no Oro. La trama va en color-dodge, que sobre negro no aporta nada: se ve
-   sobre la foto y el fondo, y la placa oscura de los stats queda limpia. Es una capa más que las tres del acabado,
-   pero quieta (sólo se corre con el puntero, por transform). */
+   anaranjado), lejos del dorado del Oro: un Bronce con mérito se lee Bronce «encendido», no Oro. No tiene capa
+   propia: lo dicen el filete del bisel y el sello. */
 .vt-carta { --merito: #FF4A1C; --merito-claro: #FFB08F; }
-.vt-merito {
-  position: absolute;
-  inset: -12%;
-  pointer-events: none;
-  z-index: 2;
-  mix-blend-mode: color-dodge;
-  background:
-    repeating-linear-gradient(45deg, transparent 0 2.4cqw, color-mix(in srgb, var(--merito) 34%, transparent) 2.4cqw 2.85cqw),
-    repeating-linear-gradient(-45deg, transparent 0 2.4cqw, color-mix(in srgb, var(--merito) 34%, transparent) 2.4cqw 2.85cqw);
-  transform: translate(calc((var(--px) - 50%) * .05), calc((var(--py) - 50%) * .05));
-}
 /* El borde encendido: un filete brasa sobre el canal interior del bisel. Quieto, salvo en la carta viva sin
    movimiento reducido, donde late (sólo opacity) y se pausa fuera de pantalla como los bucles del acabado. */
 .vt-merito-borde { stroke: var(--merito); opacity: .85; }

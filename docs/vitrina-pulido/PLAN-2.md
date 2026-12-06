@@ -11,7 +11,7 @@ Antes de commitear corré:
 | Task | Estado | Commit |
 |---|---|---|
 | 1 | hecha | ver `git log` (fix(vitrina): jugador sólido) |
-| 2 | pendiente | |
+| 2 | hecha | Sin repeating-*, grillas ni capa de mérito; flash radial suave |
 | 3 | pendiente | |
 | 4 | pendiente | |
 

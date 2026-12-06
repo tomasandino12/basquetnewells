@@ -270,18 +270,17 @@ describe('CartaDeJugador', () => {
     expect(sello.closest('dt')).not.toBeNull();
     expect(within(tir).getByRole('img', { name: /Mano Caliente/ })).toBeTruthy();
     expect(tir.querySelector('dd')?.textContent).toBe('48');
-    // Un solo sello, y la trama queda debajo del HUD como el acabado.
+    // Un solo sello y ninguna capa de trama: el mérito se ve con el filete del bisel.
     expect(carta.querySelectorAll('[data-sello-de-merito]')).toHaveLength(1);
-    const capa = carta.querySelector('[data-capa-de-merito]')!;
-    expect(capa.parentElement?.classList.contains('vt-escudo')).toBe(true);
-    expect(Boolean(capa.compareDocumentPosition(carta.querySelector('[data-zona="stats"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(carta.querySelector('[data-capa-de-merito]')).toBeNull();
+    expect(carta.querySelector('[data-borde-de-merito]')).not.toBeNull();
   });
 
-  it('sin mérito no hay trama, borde ni sello', () => {
+  it('sin mérito no hay borde ni sello', () => {
     render(<CartaDeJugador jugador={conOvr(48)} />);
     const carta = screen.getByLabelText(/^Carta de /);
     expect(carta.hasAttribute('data-merito')).toBe(false);
-    expect(carta.querySelector('[data-capa-de-merito], [data-borde-de-merito], [data-sello-de-merito]')).toBeNull();
+    expect(carta.querySelector('[data-borde-de-merito], [data-sello-de-merito]')).toBeNull();
   });
 
   it('la cara oculta queda inert', () => {

@@ -132,13 +132,22 @@ describe('foto de la carta (vitrina.css)', () => {
     expect(cuerpo).toMatch(/drop-shadow\(0 8px 16px rgba\(0, 0, 0, \.9\)\)/);
   });
 
-  it('el acabado y el mérito van debajo de la foto, y el HUD arriba', () => {
+  it('el acabado va debajo de la foto, y el HUD arriba', () => {
     const z = (cuerpo: string) => Number(propiedad(cuerpo, 'z-index'));
     expect(z(regla('.vt-arte'))).toBe(1);
     expect(z(regla('.vt-acabado'))).toBe(2);
-    expect(z(regla('.vt-merito'))).toBe(2);
     expect(z(regla("[data-zona='foto']"))).toBe(3);
     expect(z(regla('.vt-hud'))).toBe(4);
+  });
+
+  it('el CSS de la Vitrina no tiene gradientes repetidos', () => {
+    expect(css).not.toMatch(/repeating-(linear|radial|conic)-gradient/);
+  });
+
+  it('ninguna capa tiene grilla de puntos', () => {
+    // Una grilla es un radial-gradient con tamaño de celda: `radial-gradient(...) x y / Ncqw Ncqw`.
+    expect(css).not.toMatch(/radial-gradient\([^;]*\)[^;]*\/\s*[\d.]+cqw\s+[\d.]+cqw/);
+    expect(css).not.toMatch(/--acabado-textura|vt-acabado-textura|vt-merito\s*\{/);
   });
 
   it('el acabado no tiene máscara sobre el rostro', () => {

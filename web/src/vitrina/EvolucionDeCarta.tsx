@@ -189,7 +189,7 @@ export function EvolucionDeCarta({ abierta, jugador, desde, hasta, foto, fondo, 
             aria-hidden
             data-flash
             className="pointer-events-none absolute top-1/2 left-1/2 size-[160%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(255,255,255,.9) 0%, transparent 60%)' }}
+            style={{ background: 'radial-gradient(closest-side, rgba(255,255,255,.85) 0%, rgba(255,255,255,.4) 35%, rgba(255,255,255,.1) 70%, transparent 100%)' }}
             initial={{ opacity: 0.9 }}
             animate={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
