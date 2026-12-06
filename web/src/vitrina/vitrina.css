@@ -139,7 +139,12 @@
    más grandes que la carta (inset negativo) para que el corrimiento nunca deje ver un borde. En reposo (sin `vivo`,
    o con movimiento reducido) las variables quedan en 50 %: el material se ve, quieto. La división no cambia el
    material: ya está en los rombos del bisel y en los reflectores. */
-.vt-acabado { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vt-acabado {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  /* Sobre la zona del rostro el acabado se atenúa: no lava los negros de la foto. */
+  -webkit-mask-image: radial-gradient(ellipse 40% 30% at 50% 28%, rgba(0, 0, 0, .5) 0%, #000 100%);
+  mask-image: radial-gradient(ellipse 40% 30% at 50% 28%, rgba(0, 0, 0, .5) 0%, #000 100%);
+}
 .vt-acabado > * { position: absolute; inset: -12%; pointer-events: none; }
 .vt-acabado-textura {
   background: var(--acabado-textura);
@@ -305,8 +310,20 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 12%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 70%, rgba(0, 0, 0, .7) 86%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 70%, rgba(0, 0, 0, .7) 86%, transparent 99%);
+  /* Opaca hasta el 84 %: sobre un fondo de imagen (fuego, alas, cristales) el torso no se transparenta. La banda del
+     nombre tapa el resto, así que el desvanecido sólo suaviza el último tramo. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 98%);
+  /* Una sombra oscura recorta la silueta del fondo, por llamativo que sea. */
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .85));
+}
+/* Viñeta detrás de cabeza y torso: oscurece suave el centro del fondo sin apagar los bordes del escudo. */
+.vt-arte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 52% 42% at 50% 30%, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .14) 60%, transparent 100%);
 }
 .vt-monograma-fondo { fill: rgba(10, 8, 12, .72); stroke: var(--metal-hi); }
 .vt-monograma { color: var(--texto); text-shadow: 0 .8cqw 2cqw rgba(0, 0, 0, .85); }

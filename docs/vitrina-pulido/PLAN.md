@@ -5,7 +5,7 @@ Spec: `docs/vitrina-pulido/SPEC.md`. Rama `pruebas`, una task = un commit (mensa
 ## Estado
 | Task | Estado | Commit |
 |---|---|---|
-| 1 | pendiente | |
+| 1 | hecha | 4e7ad80 |
 | 2 | pendiente | |
 | 3 | pendiente | |
 | 4 | pendiente | |

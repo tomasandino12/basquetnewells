@@ -122,3 +122,12 @@ describe('acabados de la carta (vitrina.css)', () => {
     }
   });
 });
+
+describe('foto de la carta (vitrina.css)', () => {
+  it('la máscara de la foto es opaca hasta 84 %', () => {
+    const regla = css.slice(css.indexOf('.vt-foto {'));
+    const cuerpo = regla.slice(0, regla.indexOf('}'));
+    expect(cuerpo).toMatch(/mask-image: linear-gradient\(to bottom, #000 0%, #000 84%, transparent 98%\)/);
+    expect(cuerpo).toMatch(/drop-shadow\(0 6px 14px rgba\(0, 0, 0, \.85\)\)/);
+  });
+});
