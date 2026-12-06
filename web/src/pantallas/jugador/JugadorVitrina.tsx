@@ -20,7 +20,8 @@ import { BannerDeRacha } from '../../vitrina/BannerDeRacha';
 import { stickerPorId } from '../../vitrina/catalogo';
 import { CartaDeJugador } from '../../vitrina/CartaDeJugador';
 import { categoriaCompacta } from '../../vitrina/categoriaCompacta';
-import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
+import { EvolucionDeCarta } from '../../vitrina/EvolucionDeCarta';
+import { atributosDeOvr } from '../../vitrina/atributosDeOvr';
 import { DorsoDeCarta } from '../../vitrina/DorsoDeCarta';
 import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
@@ -158,8 +159,6 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   // mira una sola vez y la carta de hoy queda guardada: al volver a entrar ya no hay cruce, así no sale dos veces. Ya no
   // abre un sobre: el sobre de hito (si la base lo dio) se ofrece aparte, con sus premios (AvisoDeSobreDeHito).
   const [celebracionCerrada, setCelebracionCerrada] = useState(false);
-  const ovrDesde = cambios?.nuevoEscalon ? calcularOvr(cambios.desde) : null;
-  const ovrHasta = actual ? calcularOvr(actual.stats) : null;
   // Cuenta de prueba (0079): lo dice la base en el estado de la ruleta (la misma consulta que usa Inicio). Abre un sobre
   // de la calidad que elija, sin que la carta haya subido. Es sólo la animación: no da ni guarda nada.
   const dePrueba = useEstadoDeRuleta().data?.dePrueba === true;
@@ -202,6 +201,15 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
     atributos: mostradas ?? ({ CON: null, TEC: null, TIR: null, TAC: null, FIS: null, ACT: null } as Atributos),
   };
 
+  // La escena de evolución usa la misma carta que Tu Carrera: foto, fondo, escudo, edición y título.
+  const datosDeEvolucion = {
+    jugador: { nombre: jugadorDeCarta.nombre, posicion: jugadorDeCarta.posicion, arquetipo: jugadorDeCarta.arquetipo },
+    foto: fotoUrl,
+    fondo: fondoDeCarta(escenario?.fondoCarta),
+    titulo,
+    edicion: actual?.edicion ?? null,
+  };
+
   return (
     <>
       <header className="flex min-w-0 items-start justify-between gap-3">
@@ -216,11 +224,18 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
         <InsigniasDelHeader />
       </header>
 
-      {ovrDesde !== null && ovrHasta !== null && (
-        <CelebracionDeSubida abierta={!celebracionCerrada} desde={ovrDesde} hasta={ovrHasta} alCerrar={() => setCelebracionCerrada(true)} />
+      {cambios?.nuevoEscalon && actual && (
+        <EvolucionDeCarta abierta={!celebracionCerrada} {...datosDeEvolucion} desde={cambios.desde} hasta={actual.stats} alCerrar={() => setCelebracionCerrada(true)} />
       )}
       {celebracionDePrueba !== null && (
-        <CelebracionDeSubida key={celebracionDePrueba} abierta desde={celebracionDePrueba - 1} hasta={celebracionDePrueba} alCerrar={() => setCelebracionDePrueba(null)} />
+        <EvolucionDeCarta
+          key={celebracionDePrueba}
+          abierta
+          {...datosDeEvolucion}
+          desde={atributosDeOvr(celebracionDePrueba - 1)}
+          hasta={atributosDeOvr(celebracionDePrueba)}
+          alCerrar={() => setCelebracionDePrueba(null)}
+        />
       )}
       <AvisoDeSobreDeHito />
 

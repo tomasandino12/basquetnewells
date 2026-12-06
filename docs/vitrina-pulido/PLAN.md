@@ -8,7 +8,7 @@ Spec: `docs/vitrina-pulido/SPEC.md`. Rama `pruebas`, una task = un commit (mensa
 | 1 | hecha | 4e7ad80 |
 | 2 | hecha | git log |
 | 3 | hecha | git log |
-| 4 | pendiente | |
+| 4 | hecha | git log |
 | 5 | pendiente | |
 | 6 | pendiente | |
 | 7 | pendiente | |

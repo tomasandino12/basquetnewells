@@ -9,11 +9,11 @@ import { EscenarioDeCarta } from '../../vitrina/EscenarioDeCarta';
 import { EditorDeEscenario } from '../../vitrina/EditorDeEscenario';
 import { RuletaSemanal } from '../../vitrina/RuletaSemanal';
 import { GAJOS, etiquetaDeGajo, premioDelGajo as premioDeEjemplo } from '../../vitrina/ruleta';
-import { CelebracionDeSubida } from '../../vitrina/CelebracionDeSubida';
+import { EvolucionDeCarta } from '../../vitrina/EvolucionDeCarta';
+import { atributosDeOvr } from '../../vitrina/atributosDeOvr';
 import { SobreConPremios } from '../../vitrina/SobreConPremios';
 import { PantallaDeSobre } from '../../vitrina/PantallaDeSobre';
 import { JUGADOR_DE_PRUEBA } from '../../vitrina/datosDePrueba';
-import { ATRIBUTOS, type Atributos } from '../../vitrina/ovr';
 import { CORTES_DE_CALIDAD, calidadDeOvr, nombreDeEscalon, type CalidadConDivision } from '../../vitrina/rareza';
 import { reflectoresDeEscalon } from '../../vitrina/reflectores';
 import { aplicarTema, leerTema, type Tema } from '../../tema';
@@ -26,12 +26,6 @@ const CAMPO = 'min-h-11 w-full rounded-[0.375rem] border border-linea bg-sup px-
 // Un OVR apenas arriba de cada corte: muestra el escalón recién alcanzado, el caso que más se va a ver. El escalón
 // sale de calidadDeOvr, la misma cuenta que la carta, así el título no puede contradecir al bisel.
 const ESCALONES = CORTES_DE_CALIDAD.map(({ desde }) => ({ escalon: calidadDeOvr(desde + 2) as CalidadConDivision, ovr: desde + 2 }));
-
-// Suman 0: el promedio (el OVR) queda justo en el elegido. Debajo de 45 van planos, para no caer bajo el piso de 40.
-const DESVIOS = [3, -2, 2, -3, 1, -1];
-function atributosDeOvr(ovr: number): Atributos {
-  return Object.fromEntries(ATRIBUTOS.map((a, i) => [a, Math.min(99, ovr + (ovr >= 45 ? DESVIOS[i]! : 0))])) as Atributos;
-}
 
 // Los hitos del dorso: un escalón por semana, desde Bronce I hasta el elegido (como si hubiera subido de a uno).
 const hitosHasta = (indice: number): HitoDeCarta[] =>
@@ -215,7 +209,14 @@ export function SandboxDeVitrina() {
         </section>
 
         {anterior && (
-          <CelebracionDeSubida abierta={conSobre} desde={anterior.ovr} hasta={ovr} alCerrar={() => setConSobre(false)} />
+          <EvolucionDeCarta
+            abierta={conSobre}
+            jugador={JUGADOR_DE_PRUEBA}
+            desde={atributosDeOvr(anterior.ovr)}
+            hasta={atributosDeOvr(ovr)}
+            foto={conFoto ? FOTO_DE_PRUEBA : null}
+            alCerrar={() => setConSobre(false)}
+          />
         )}
 
         <PantallaDeSobre abierta={sobreDePremios !== null} alCerrar={() => setSobreDePremios(null)}>
