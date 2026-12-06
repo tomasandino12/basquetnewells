@@ -41,6 +41,22 @@ const nombreDeTitulo = (id: string | null | undefined): string | null => (id ? (
 /** El fondo de carta elegido, si `fondos.ts` lo conoce (sin elegir, la carta usa el de su calidad). */
 const fondoDeCarta = (id: string | null | undefined): IdDeFondo | undefined =>
   id && FONDOS_DE_CARTA.some((f) => f.id === id) ? (id as IdDeFondo) : undefined;
+const CLAVE_DE_GIRO = 'vitrina:giro-visto';
+// localStorage puede no estar (modo privado, pruebas): sin él, la pista se ve y no pasa nada más.
+function giroVisto(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_DE_GIRO) === '1';
+  } catch {
+    return false;
+  }
+}
+function marcarGiroVisto() {
+  try {
+    localStorage.setItem(CLAVE_DE_GIRO, '1');
+  } catch {
+    /* sin almacenamiento: la pista vuelve la próxima vez, nada más */
+  }
+}
 const BOTON_DE_CARTA =
   'inline-flex min-h-11 items-center gap-2 rounded-full border border-linea bg-sup px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta';
 
@@ -108,6 +124,15 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
   // El dorso: los hitos se piden la primera vez que la da vuelta. Puntos, racha y medallas son las mismas consultas
   // que los bloques de abajo (React Query las comparte). Lo que no cargó no se muestra: no se inventa un 0.
   const [girada, setGirada] = useState(false);
+  // La carta se da vuelta tocándola: el aviso «Tocá la carta» sólo se ve hasta la primera vez (queda en el aparato).
+  const [yaLaGiro, setYaLaGiro] = useState(giroVisto);
+  const girar = () => {
+    setGirada(!girada);
+    if (!yaLaGiro) {
+      setYaLaGiro(true);
+      marcarGiroVisto();
+    }
+  };
   const hitos = useMisHitos(girada);
   const saldo = useMisPuntos().data?.saldo ?? null;
   const asistencia = useMiAsistencia().data;
@@ -154,7 +179,7 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
         />
       }
       girada={girada}
-      alGirar={() => setGirada(!girada)}
+      alGirar={girar}
       className="h-full"
     />
   );
@@ -224,11 +249,17 @@ export function JugadorVitrina({ inicial = 'carta' }: { inicial?: 'carta' | 'gra
                         )}
                       </div>
                       {!personalizando && (
-                        <div className="flex flex-wrap justify-center gap-2">
-                          <button type="button" aria-pressed={girada} onClick={() => setGirada(!girada)} className={BOTON_DE_CARTA}>
-                            <RefreshCcw aria-hidden className="size-4" />
-                            Dar vuelta
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          {/* Sin botón visible: se toca la carta. Para el teclado queda uno que aparece sólo con el foco. */}
+                          <button type="button" aria-pressed={girada} onClick={girar} className={cn(BOTON_DE_CARTA, 'sr-only focus:not-sr-only')}>
+                            Dar vuelta la carta
                           </button>
+                          {!yaLaGiro && (
+                            <p data-pista-de-giro className="m-0 inline-flex w-full items-center justify-center gap-1.5 text-xs text-gris">
+                              <RefreshCcw aria-hidden className="size-3.5" />
+                              Tocá la carta para darla vuelta
+                            </p>
+                          )}
                           {coleccion && (
                             <button
                               type="button"

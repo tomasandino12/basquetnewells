@@ -127,7 +127,7 @@ type Props = {
    */
   dorso?: ReactNode;
   girada?: boolean;
-  /** Tocar la carta viva la da vuelta. El teclado usa el botón «Dar vuelta» de la pantalla, que dice si está girada. */
+  /** Tocar la carta viva la da vuelta. El teclado usa el botón «Dar vuelta la carta» de la pantalla (visible con el foco). */
   alGirar?: () => void;
   className?: string;
 };

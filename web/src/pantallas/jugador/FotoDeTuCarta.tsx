@@ -19,12 +19,15 @@ interface Props {
 }
 
 /**
- * «Tu foto» en la Vitrina: dice si ya tiene foto y, si todavía no la puede cambiar (una vez cada 180 días), desde
- * qué día. La regla la hace cumplir la base; esto sólo avisa. Falla sola: si no carga, el resto de la Vitrina se ve.
+ * «Tu foto» en la Vitrina: subirla o cambiarla. Si ya tiene y todavía no la puede cambiar (una vez cada 180 días),
+ * el bloque no aparece. La regla la hace cumplir la base. Falla sola: si no carga, el resto de la Vitrina se ve.
  */
 export function FotoDeTuCarta({ jugadorId, jugador, edicion }: Props) {
   const estado = useMiFotoDeCarta();
   const [abierta, setAbierta] = useState(false);
+  // Con foto y sin poder cambiarla todavía no hay nada que hacer acá: el bloque no se muestra (era un aviso fijo que
+  // ensuciaba Tu Carrera). La foto ya se ve en la carta y la base sigue haciendo cumplir el plazo.
+  if (estado.data?.tieneFoto && diaYMes(estado.data.proximoCambio)) return null;
   return (
     <section aria-labelledby="vitrina-foto" className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
@@ -34,18 +37,15 @@ export function FotoDeTuCarta({ jugadorId, jugador, edicion }: Props) {
       <Consulta consulta={estado} errorGenerico="No se pudo cargar el estado de tu foto" filas={1}>
         {(datos: MiFotoDeCarta | null) => {
           if (datos === null) return null;
-          const desde = diaYMes(datos.proximoCambio);
+          // Sin foto, el plazo no corre: siempre se puede subir.
+          if (diaYMes(datos.proximoCambio) && datos.tieneFoto) return null;
           return (
             <>
               {!datos.tieneFoto && <p className="text-sm text-gris">Todavía no subiste una foto: tu carta muestra tus iniciales.</p>}
-              {desde ? (
-                <span className="self-start rounded-full border border-linea bg-sup px-3 py-1 text-sm font-semibold">Podés cambiarla desde el {desde}</span>
-              ) : (
-                <Boton variante="contorno" className="self-start" onClick={() => setAbierta(true)}>
-                  <Camera aria-hidden className="size-4" />
-                  {datos.tieneFoto ? 'Cambiar mi foto' : 'Subir mi foto'}
-                </Boton>
-              )}
+              <Boton variante="contorno" className="self-start" onClick={() => setAbierta(true)}>
+                <Camera aria-hidden className="size-4" />
+                {datos.tieneFoto ? 'Cambiar mi foto' : 'Subir mi foto'}
+              </Boton>
             </>
           );
         }}

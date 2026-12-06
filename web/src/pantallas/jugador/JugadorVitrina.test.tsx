@@ -62,6 +62,19 @@ describe('Vitrina real del jugador', () => {
     expect(carta.querySelector('[data-foto]')).toBeNull();
   });
 
+  it('la carta se da vuelta tocándola: sin botón visible y la pista se va después del primer giro', async () => {
+    localStorage.removeItem('vitrina:giro-visto');
+    renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
+    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    expect(screen.getByText('Tocá la carta para darla vuelta')).toBeTruthy();
+    // Para el teclado sigue habiendo uno, escondido hasta que recibe el foco.
+    expect(screen.getByRole('button', { name: 'Dar vuelta la carta' }).className).toMatch(/sr-only/);
+    fireEvent.click(carta);
+    expect(screen.queryByText('Tocá la carta para darla vuelta')).toBeNull();
+    expect(localStorage.getItem('vitrina:giro-visto')).toBe('1');
+    localStorage.removeItem('vitrina:giro-visto');
+  });
+
   it('quien recién arranca ve su carta en 40, nunca «sin medir» ni 0', async () => {
     renderConDatos(rutas, { repo: repo(), ruta: '/jugador/carrera' });
     const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
@@ -589,12 +602,14 @@ describe('foto de la carta', () => {
     expect(sinFoto).not.toHaveBeenCalled();
   });
 
-  it('avisa la fecha del próximo cambio y, hasta entonces, no ofrece cambiarla', async () => {
+  it('con foto y sin poder cambiarla todavía, el bloque no aparece (ni aviso fijo ni botón)', async () => {
     conUrlsDeBlob();
     abrirConFoto({ miFotoDeCarta: async () => ({ tieneFoto: true, subidaEn: '2026-11-29T15:00:00Z', proximoCambio: '2027-05-28' }), bajarFoto: async () => new Blob(['x'], { type: 'image/webp' }) });
-    const foto = await bloque();
-    expect(await foto.findByText('Podés cambiarla desde el 28/05')).toBeTruthy();
-    expect(foto.queryByRole('button', { name: /Subir|Cambiar/ })).toBeNull();
+    const carta = await screen.findByRole('article', { name: 'Carta de Jugador de Ejemplo' });
+    await waitFor(() => expect(carta.querySelector('img[data-foto]')).not.toBeNull());
+    expect(screen.queryByRole('region', { name: 'Tu foto' })).toBeNull();
+    expect(screen.queryByText(/Podés cambiarla/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Subir mi foto|Cambiar mi foto/ })).toBeNull();
   });
 
   it('pasado el plazo, o si el profe la sacó, la puede cambiar en el momento', async () => {
