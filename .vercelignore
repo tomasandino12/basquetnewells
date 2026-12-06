@@ -30,3 +30,9 @@ graphify-out/
 .graphifyignore
 
 *.zip
+
+# Arte crudo: el navegador sólo usa los webp
+public/raw-assets/
+public/packs/raw/
+public/escenarios/*.jpg
+public/fondos-carta/*.jpg

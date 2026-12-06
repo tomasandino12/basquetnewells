@@ -345,6 +345,7 @@ describe('ImagenDeSticker', () => {
   });
 
   it('todos los del catálogo traen su webp', () => {
-    for (const s of STICKERS) expect(s.imageUrl).toMatch(new RegExp(`${s.id}\.webp`));
+    // El archivo es el id o, para los de 0082 que cambiaron de dibujo, `nba-…` (ARCHIVO_DE_STICKER de catalogo.ts).
+    for (const s of STICKERS) expect(s.imageUrl).toMatch(new RegExp(`(${s.id}|nba-[a-z0-9-]+)\.webp`));
   });
 });

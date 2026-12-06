@@ -55,13 +55,13 @@ const ALFA_DE_PLACA = Number(propiedad(regla('.vt-carta'), '--placa-alfa'));
 const placaSobre = (placa: string, fondo: string): string => mezclar(placa, fondo, ALFA_DE_PLACA * 100);
 
 describe('fondos de la carta', () => {
-  it('cada fondo tiene id único, tonos #RRGGBB y una trama', () => {
+  it('cada fondo tiene id único, tonos #RRGGBB y una trama (o su imagen)', () => {
     const ids = FONDOS_DE_CARTA.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const fondo of FONDOS_DE_CARTA) {
       expect(fondo.colores.length).toBeGreaterThanOrEqual(2);
       for (const color of fondo.colores) expect(color).toMatch(/^#[0-9A-Fa-f]{6}$/);
-      expect(fondo.formas.length).toBeGreaterThan(0);
+      if (!fondo.imagen) expect(fondo.formas.length).toBeGreaterThan(0);
       expect(degradadoDeFondo(fondo)).toContain(fondo.colores[0]);
       expect(fondoDeCartaPorId(fondo.id)).toBe(fondo);
     }

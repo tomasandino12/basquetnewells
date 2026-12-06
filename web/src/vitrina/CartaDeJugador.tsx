@@ -210,7 +210,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
             <svg viewBox={`0 0 ${ANCHO_DEL_ESCUDO} ${ALTO_DEL_ESCUDO}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full">
               {arte.formas.map((forma, i) => createElement(forma.tipo, { key: i, ...forma.atributos }))}
             </svg>
-            {fondo && <ImagenDeFondo id={fondo} />}
+            {(fondo || arte.imagen) && <ImagenDeFondo id={arte.id} />}
             <div className="vt-arte-fundido" />
           </div>
 
@@ -393,7 +393,7 @@ export function CartaDeJugador({ jugador, edicion = null, fondo, titulo = null, 
   );
 }
 
-/** El webp del fondo de carta elegido, sobre el degradado de `fondos.ts`; si todavía no está subido, se esconde y queda el degradado. */
+/** El webp del fondo de carta (elegido o con arte propio), sobre el degradado de `fondos.ts`; si no carga, se esconde y queda el degradado. */
 function ImagenDeFondo({ id }: { id: IdDeFondo }) {
   const [fallida, setFallida] = useState<string | null>(null);
   if (fallida === id) return null;

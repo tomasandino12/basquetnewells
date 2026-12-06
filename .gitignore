@@ -33,3 +33,8 @@ docs/prototipos/carta-referencia.html
 
 # Fotos fuente de los sobres (scripts/packs/preparar.py arma los webp): no van a git
 public/packs/raw/
+
+# Arte crudo de la Vitrina (scripts/process-assets.py arma los webp): no va a git
+public/raw-assets/
+public/escenarios/*.jpg
+public/fondos-carta/*.jpg

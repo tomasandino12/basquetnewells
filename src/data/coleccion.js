@@ -72,8 +72,22 @@ export const STICKERS_NBA = Object.freeze([
   ...['bulls', 'jumpman', 'lakers', 'trofeo-nba'].map((id) => Object.freeze({ id, rareza: /** @type {const} */ ('epico') })),
 ]);
 
-/** Todos los stickers: los de 0078 (el dominio viejo) y después los de 0082. */
-export const STICKERS = Object.freeze([...STICKERS_DE_0078, ...STICKERS_NBA]);
+/**
+ * Los de NBA de 0084, de las planchas nuevas (scripts/process-assets.py): los equipos que faltaban y más jugadores.
+ * Los que repetían un id de 0082 (Bulls, Lakers, Spurs #1…) no están acá: conservan su id y cambian sólo el dibujo.
+ * @type {readonly Coleccionable[]}
+ */
+export const STICKERS_NBA_0084 = Object.freeze([
+  ...['celtics', 'warriors', 'mavericks', '76ers', 'nets', 'timberwolves', 'grizzlies', 'thunder', 'pacers', 'magic',
+    'hawks', 'hornets', 'cavaliers', 'pistons', 'rockets', 'clippers', 'bucks', 'pelicans', 'suns', 'blazers', 'kings',
+    'raptors', 'jazz', 'wizards', 'pelota-planeta'].map((id) => Object.freeze({ id: `nba-${id}`, rareza: /** @type {const} */ ('comun') })),
+  ...['lakers-6', 'grizzlies-12', 'hawks-11', 'blazers-0', 'spurs-20', 'mavericks-77', 'timberwolves-5', 'nuggets-15']
+    .map((id) => Object.freeze({ id: `nba-${id}`, rareza: /** @type {const} */ ('raro') })),
+  ...['bulls-23', 'tres-leyendas'].map((id) => Object.freeze({ id: `nba-${id}`, rareza: /** @type {const} */ ('epico') })),
+]);
+
+/** Todos los stickers: los de 0078 (el dominio viejo), después los de 0082 y los de 0084. */
+export const STICKERS = Object.freeze([...STICKERS_DE_0078, ...STICKERS_NBA, ...STICKERS_NBA_0084]);
 
 /** Los del dominio `id_de_sticker` de 0078, para el contrato con esa migración. */
 export const IDS_DEL_DOMINIO_DE_STICKER = Object.freeze(STICKERS_DE_0078.map((s) => s.id));

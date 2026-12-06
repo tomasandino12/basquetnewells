@@ -21,9 +21,21 @@ export const CARPETA_DE_ASSET: Readonly<Record<TipoDeAsset, { carpeta: string; p
 // Los ids son slugs del catálogo (minúsculas, números y guiones). Uno raro no arma una ruta que salga de la carpeta.
 const ID_VALIDO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/**
+ * Escenarios cuyo id de la base (0077) no es el nombre del archivo: el arte definitivo llegó con otros nombres y el
+ * id no se cambia (está guardado en colecciones y vitrinas). Los webp salen de scripts/process-assets.py.
+ */
+export const ARCHIVO_DE_ESCENARIO: Readonly<Record<string, string>> = Object.freeze({
+  parquet: 'claudio-newell',
+  'cancha-nocturna': 'cancha-terminal',
+  estadio: 'noche-de-final',
+  vestuario: 'vestuario-local',
+});
+
 /** La URL del webp de un ítem; para 'sobre', `id` es la calidad (bronce, plata, oro, club, leyenda). */
 export function assetUrl(tipo: TipoDeAsset, id: string): string {
   if (!ID_VALIDO.test(id)) throw new Error(`id de asset inválido: ${id}`);
   const { carpeta, prefijo } = CARPETA_DE_ASSET[tipo];
-  return `/public/${carpeta}/${prefijo}${id}.webp`;
+  const archivo = tipo === 'escenario' ? (ARCHIVO_DE_ESCENARIO[id] ?? id) : id;
+  return `/public/${carpeta}/${prefijo}${archivo}.webp`;
 }

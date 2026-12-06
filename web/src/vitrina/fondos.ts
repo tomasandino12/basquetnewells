@@ -18,7 +18,14 @@ export type IdDeFondo =
   | 'destacado'
   | 'en-llamas'
   | 'volvio'
-  | 'record';
+  | 'record'
+  | 'neon-shatter'
+  | 'fiesta-holo'
+  | 'destello-solar'
+  | 'alas-rojinegras'
+  | 'quinteto-del-anio'
+  | 'gran-salto'
+  | 'sangre-fria';
 
 type Atributos = Record<string, string | number>;
 export type Forma = { tipo: 'polygon' | 'polyline' | 'line' | 'path' | 'rect' | 'circle'; atributos: Atributos };
@@ -30,6 +37,12 @@ export type FondoDeCarta = {
   colores: readonly string[];
   /** La trama, en el espacio de la carta (360 × 514). Los colores pueden usar `--club`, `--metal-hi` y `--metal-mid`. */
   formas: readonly Forma[];
+  /**
+   * Tiene arte de verdad en public/fondos-carta/<id>.webp (scripts/process-assets.py): la carta lo dibuja encima del
+   * degradado (object-cover) también cuando es el de su edición, sin que nadie lo elija. El fundido de abajo
+   * (vitrina.css) tapa la mitad inferior con el color de la placa, así el nombre y los stats se leen igual.
+   */
+  imagen?: true;
 };
 
 const f = (tipo: Forma['tipo'], atributos: Atributos): Forma => ({ tipo, atributos });
@@ -135,6 +148,7 @@ export const FONDOS_DE_CARTA: readonly FondoDeCarta[] = [
   {
     id: 'en-llamas',
     nombre: 'En llamas',
+    imagen: true,
     colores: ['#2B0F05', '#140805', '#090605'],
     formas: [
       ruta('M0 300 L30 210 L56 250 L96 150 L126 220 L168 96 L206 210 L246 140 L282 236 L316 170 L360 300 Z', { fill: '#C2410C', fillOpacity: 0.4, stroke: '#FB923C', strokeOpacity: 0.6, strokeWidth: 1.4 }),
@@ -169,6 +183,57 @@ export const FONDOS_DE_CARTA: readonly FondoDeCarta[] = [
       poligono('360,190 306,136 306,162 360,216', { fill: '#7C3AED', fillOpacity: 0.3 }),
       ruta('M296 60 L299 70 L309 73 L299 76 L296 86 L293 76 L283 73 L293 70 Z', { fill: '#DDD6FE' }),
     ],
+  },
+  // Diciembre: los fondos de las grillas de mérito y cosméticos. Sólo imagen; el degradado es el tono de la foto, por
+  // si el webp tarda.
+  {
+    id: 'neon-shatter',
+    nombre: 'Neón astillado',
+    colores: ['#3A0A1E', '#1E0612', '#0E0309'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'fiesta-holo',
+    nombre: 'Fiesta holo',
+    colores: ['#3B1670', '#25104A', '#120826'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'destello-solar',
+    nombre: 'Destello solar',
+    colores: ['#4A1E0C', '#2A0E0A', '#120606'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'alas-rojinegras',
+    nombre: 'Alas rojinegras',
+    colores: ['#2A0608', '#140405', '#070303'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'quinteto-del-anio',
+    nombre: 'Quinteto del año',
+    colores: ['#14123A', '#0C0B26', '#06061A'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'gran-salto',
+    nombre: 'Gran salto',
+    colores: ['#0C3420', '#082416', '#04140C'],
+    formas: [],
+    imagen: true,
+  },
+  {
+    id: 'sangre-fria',
+    nombre: 'Sangre fría',
+    colores: ['#14304A', '#0E2236', '#081420'],
+    formas: [],
+    imagen: true,
   },
 ];
 

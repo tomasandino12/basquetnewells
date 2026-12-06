@@ -53,20 +53,21 @@ describe('EditorDeEscenario', () => {
     expect(screen.getByRole('button', { name: 'Pegar Triple' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Corona MVP, bloqueado: sale en la Ruleta semanal/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Tablero roto, bloqueado: se gana con un logro/ })).toBeTruthy();
-    // El panel de «Todos» trae el catálogo entero (67 desde 0082).
+    // El panel de «Todos» trae el catálogo entero (102 desde 0084).
     expect(screen.getAllByRole('button', { name: /^(Pegar |.+, bloqueado)/ })).toHaveLength(STICKERS.length);
     // Los escenarios, en su pestaña: lo suyo primero y el resto con candado, todos con su miniatura (no un degradado).
     await pestana('Escenario');
     const radios = screen.getAllByRole('radio');
-    expect(radios.slice(0, 2).map((r) => r.getAttribute('aria-label'))).toEqual(['Sin escenario', 'Parquet clásico']);
-    expect(screen.getByRole('radio', { name: 'Estadio rojo y negro, bloqueado: sale en sobres' })).toBeTruthy();
-    expect(document.querySelector('img[alt="Parquet clásico"]')?.getAttribute('src')).toBe('/public/escenarios/parquet.webp');
+    expect(radios.slice(0, 2).map((r) => r.getAttribute('aria-label'))).toEqual(['Sin escenario', 'Estadio Claudio Newell']);
+    expect(screen.getByRole('radio', { name: 'Noche de final, bloqueado: sale en sobres' })).toBeTruthy();
+    // El id de la base sigue siendo «parquet»; el archivo es el del arte definitivo.
+    expect(document.querySelector('img[alt="Estadio Claudio Newell"]')?.getAttribute('src')).toBe('/public/escenarios/claudio-newell.webp');
   });
 
   it('tocar uno del cajón lo pega en un lugar libre, apenas girado, y se guarda en coordenadas libres', async () => {
     const { alGuardar, alTerminar } = editor();
     await pestana('Escenario');
-    fireEvent.click(screen.getByRole('radio', { name: 'Parquet clásico' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Estadio Claudio Newell' }));
     await pestana('Stickers');
     fireEvent.click(screen.getByRole('button', { name: 'Pegar Triple' }));
     fireEvent.click(screen.getByRole('button', { name: 'Pegar Zapatillas' }));

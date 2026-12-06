@@ -4,7 +4,7 @@
 // La base sortea, cobra y guarda (migraciones 0080 y 0081); esto es el espejo de sus tablas fijas, para que la
 // pantalla muestre probabilidades y precios sin inventarlos. tests/contratoEconomia.test.js compara las dos.
 
-import { STICKERS_NBA } from './coleccion.js';
+import { STICKERS_NBA, STICKERS_NBA_0084 } from './coleccion.js';
 
 /** @typedef {'bronce' | 'plata' | 'oro' | 'club' | 'leyenda'} CalidadDeSobre */
 /** @typedef {'comun' | 'raro' | 'epico' | 'legendario'} RarezaDeItem */
@@ -188,6 +188,16 @@ export const CATALOGO = Object.freeze([
   item('titulo', 'merito')('record-personal', 'raro'),
   // 0082: los de básquet NBA, todos de sobre (STICKERS_NBA de coleccion.js, en el mismo orden).
   ...STICKERS_NBA.map(({ id, rareza }) => stickerDeSobre(id, rareza)),
+  // 0084: más NBA (STICKERS_NBA_0084) y los fondos de carta con arte de verdad (public/fondos-carta, de las grillas
+  // de scripts/process-assets.py). Los de mérito nunca salen de sobres ni de la Tienda; `en-llamas` ya estaba (0080).
+  ...STICKERS_NBA_0084.map(({ id, rareza }) => stickerDeSobre(id, rareza)),
+  item('fondo_carta', 'sobre')('neon-shatter', 'raro'),
+  item('fondo_carta', 'sobre')('fiesta-holo', 'raro'),
+  item('fondo_carta', 'sobre')('destello-solar', 'epico'),
+  item('fondo_carta', 'sobre')('alas-rojinegras', 'legendario'),
+  item('fondo_carta', 'merito')('quinteto-del-anio', 'epico'),
+  item('fondo_carta', 'merito')('gran-salto', 'epico'),
+  item('fondo_carta', 'merito')('sangre-fria', 'epico'),
 ]);
 
 /** Lo que dice cada título debajo del nombre en la carta y en Tu Carrera. */

@@ -42,9 +42,11 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
  */
 export function EscenarioDeCarta({ fondo, idDeEscenario = null, reflectores, carta, stickers = [], capaDeStickers, editando = false, children, className, style, ref, ...resto }: Props) {
   const elegido = idDeEscenario ? null : reflectores ? (fondo ?? null) : (fondo ?? FONDO_POR_DEFECTO);
+  // Elegido por id o como Fondo, el escenario es siempre su webp (object-cover): no quedan degradados de CSS.
+  const imagen = idDeEscenario ?? elegido?.id ?? null;
   // Guarda qué imagen falló: si cambia el escenario, se vuelve a intentar sin un efecto que lo resetee.
   const [fallida, setFallida] = useState<string | null>(null);
-  const conImagen = idDeEscenario !== null && fallida !== idDeEscenario;
+  const conImagen = imagen !== null && fallida !== imagen;
   return (
     <div
       ref={ref}
@@ -52,8 +54,7 @@ export function EscenarioDeCarta({ fondo, idDeEscenario = null, reflectores, car
       className={cn(
         'relative isolate w-full overflow-hidden',
         reflectores && 'vt-escenario-luz',
-        elegido && cn('rounded-[0.6875rem] border border-linea', elegido.clase),
-        idDeEscenario && !elegido && 'rounded-[0.6875rem] border border-linea bg-sup-2',
+        imagen && 'rounded-[0.6875rem] border border-linea bg-sup-2',
         className,
       )}
       style={{ aspectRatio: PROPORCION_DEL_LIENZO, ...style }}
@@ -61,13 +62,13 @@ export function EscenarioDeCarta({ fondo, idDeEscenario = null, reflectores, car
     >
       {conImagen && (
         <img
-          src={assetUrl('escenario', idDeEscenario)}
+          src={assetUrl('escenario', imagen)}
           alt=""
           aria-hidden
           data-imagen-de-escenario
           draggable={false}
           decoding="async"
-          onError={() => setFallida(idDeEscenario)}
+          onError={() => setFallida(imagen)}
           className="pointer-events-none absolute inset-0 size-full object-cover"
         />
       )}

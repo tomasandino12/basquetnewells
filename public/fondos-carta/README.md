@@ -1,7 +1,10 @@
 # Fondos de carta
 
-Un webp por fondo: `{id}.webp`. Ids (tipo `fondo_carta` en `CATALOGO` de `src/data/economia.js`):
+Los arma `python scripts/process-assets.py` cortando las grillas 2×2 `merito.jpg` y `cosmeticos.jpg` (no van a git
+ni al deploy). Un webp por fondo: `{id}.webp`, ids del tipo `fondo_carta` de `CATALOGO` (`src/data/economia.js`).
 
-`tactica`, `marmol`, `fuego`, `rayos`, `holograma`, `destacado`, `en-llamas`, `volvio`, `record`.
+- Mérito (nunca salen de sobres ni de la Tienda): `quinteto-del-anio`, `gran-salto`, `en-llamas`, `sangre-fria`.
+- De sobre y Tienda: `neon-shatter`, `fiesta-holo`, `destello-solar`, `alas-rojinegras`.
 
-Si falta uno, la app muestra una superficie neutra con el nombre. No hace falta tocar código al subirlos.
+Los que tienen imagen llevan `imagen: true` en `web/src/vitrina/fondos.ts`. Los viejos (`tactica`, `marmol`, `fuego`,
+`rayos`, `holograma`, `destacado`, `volvio`, `record`) siguen con su degradado vectorial.

@@ -26,6 +26,11 @@ const sql82 = readFileSync('supabase/migrations/0082_stickers_nba.sql', 'utf8')
   .replace(/\r\n/g, '\n')
   .replace(/--[^\n]*/g, '');
 
+// 0084 suma más NBA y los fondos de carta con imagen.
+const sql84 = readFileSync('supabase/migrations/0084_arte_definitivo.sql', 'utf8')
+  .replace(/\r\n/g, '\n')
+  .replace(/--[^\n]*/g, '');
+
 const bloque = (desde, hasta) => {
   const i = sql.indexOf(desde);
   assert.ok(i >= 0, `no encontré «${desde}»`);
@@ -45,8 +50,18 @@ const filasDelCatalogo = (texto) => {
     .map(([, tipo, id, rareza, origen]) => ({ tipo, id, rareza, origen }));
 };
 
-test('contrato economía: el catálogo de 0080 + 0082 es CATALOGO, en el mismo orden', () => {
-  assert.deepEqual([...filasDelCatalogo(sql), ...filasDelCatalogo(sql82)], CATALOGO.map((c) => ({ ...c })));
+test('contrato economía: el catálogo de 0080 + 0082 + 0084 es CATALOGO, en el mismo orden', () => {
+  assert.deepEqual([...filasDelCatalogo(sql), ...filasDelCatalogo(sql82), ...filasDelCatalogo(sql84)], CATALOGO.map((c) => ({ ...c })));
+});
+
+test('contrato economía: 0084 sólo suma stickers de sobre y fondos de carta, sin grants ni funciones', () => {
+  const nuevos = filasDelCatalogo(sql84);
+  assert.ok(nuevos.length > 0);
+  for (const f of nuevos) {
+    if (f.tipo === 'sticker') assert.equal(f.origen, 'sobre', f.id);
+    else assert.equal(f.tipo, 'fondo_carta', f.id);
+  }
+  assert.doesNotMatch(sql84, /(grant|create (table|function|policy))/);
 });
 
 test('contrato economía: 0082 sólo suma stickers de sobre (nada inicial ni de mérito) y no repite ids', () => {

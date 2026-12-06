@@ -1,4 +1,4 @@
-import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_RESERVADOS } from '@datos/coleccion.js';
+import { FONDOS_DE_ESCENARIO, GAJOS_DE_LA_RULETA, STICKERS as IDS_DE_STICKERS, STICKERS_NBA, STICKERS_NBA_0084, STICKERS_RESERVADOS } from '@datos/coleccion.js';
 
 /** La rareza de un sticker o un escenario del catálogo de la Vitrina (la de coleccion.js). */
 export type RarezaDePremio = 'comun' | 'raro' | 'epico';
@@ -9,7 +9,7 @@ export type CategoriaDeSticker = 'newells' | 'basquet' | 'nba' | 'logros';
 export const CATEGORIAS_DE_STICKER: readonly { id: CategoriaDeSticker; nombre: string }[] = [
   { id: 'newells', nombre: "Newell's" },
   { id: 'basquet', nombre: 'Básquet' },
-  { id: 'nba', nombre: 'NBA' },
+  { id: 'nba', nombre: 'NBA / Básquet' },
   { id: 'logros', nombre: 'Logros' },
 ];
 
@@ -20,12 +20,29 @@ export type OrigenDeSticker = 'inicial' | 'ruleta' | 'logro' | 'sobre';
 // planchas por scripts/stickers/recortar.py. La sombra la pone CSS.
 export type Sticker = { id: string; nombre: string; rareza: RarezaDePremio; categoria: CategoriaDeSticker; origen: OrigenDeSticker; imageUrl: string };
 
-// `clase` vive en vitrina.css: los degradados son CSS, sin imágenes que bajar.
-export type Fondo = { id: string; nombre: string; rareza: RarezaDePremio; clase: string };
+// El escenario se dibuja con su webp de public/escenarios (assetUrl('escenario', id)); ya no hay degradados de CSS.
+export type Fondo = { id: string; nombre: string; rareza: RarezaDePremio };
 
 // Vite les pone hash y los sirve desde /nueva; en las pruebas son rutas. Un id sin imagen rompe al cargar (abajo).
 const IMAGENES = import.meta.glob<string>('../../../public/stickers/*.webp', { eager: true, query: '?url', import: 'default' });
-const imagenDe = (id: string): string | undefined => IMAGENES[`../../../public/stickers/${id}.webp`];
+
+// Ids de 0082 que cambiaron de dibujo (diciembre): el recorte viejo de la plancha chica salía borroso o deforme y
+// scripts/process-assets.py lo borra. El id no cambia, así no se reescriben colecciones ni escenarios guardados.
+const ARCHIVO_DE_STICKER: Record<string, string> = {
+  bulls: 'nba-bulls',
+  lakers: 'nba-lakers',
+  spurs: 'nba-spurs',
+  heat: 'nba-heat',
+  knicks: 'nba-knicks',
+  nuggets: 'nba-nuggets',
+  'logo-nba': 'nba-logo',
+  'spurs-1': 'nba-spurs-1',
+  'warriors-30': 'nba-warriors-30',
+  'lakers-24': 'nba-lakers-24',
+  'warriors-festejo': 'nba-warriors-chef',
+  'jugador-pelota': 'nba-volcada',
+};
+const imagenDe = (id: string): string | undefined => IMAGENES[`../../../public/stickers/${ARCHIVO_DE_STICKER[id] ?? id}.webp`];
 
 // Los ids y la rareza son de src/data/coleccion.js (el espejo de la base, 0077 y 0078); acá sólo va el arte. Un id
 // sin arte rompe al cargar, a propósito: es un coleccionable que se sumó en un solo lado. `tapon` y `zapatillas` son
@@ -80,12 +97,12 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   basketball: { nombre: 'Basketball', categoria: 'nba' },
   'gorra-nba': { nombre: 'Gorra NBA', categoria: 'nba' },
   heat: { nombre: 'Miami Heat', categoria: 'nba' },
-  'warriors-festejo': { nombre: 'Festejo Warriors', categoria: 'nba' },
+  'warriors-festejo': { nombre: 'Warriors #30 chef', categoria: 'nba' },
   'orlando-magic': { nombre: 'Orlando Magic', categoria: 'nba' },
   'pelota-nba': { nombre: 'Pelota NBA', categoria: 'nba' },
   'spurs-espuela': { nombre: 'Espuela de los Spurs', categoria: 'nba' },
   'bulls-letras': { nombre: 'Bulls', categoria: 'nba' },
-  'jugador-pelota': { nombre: 'Con la pelota', categoria: 'nba' },
+  'jugador-pelota': { nombre: 'Volcada NBA', categoria: 'nba' },
   'entradas-nba': { nombre: 'Entradas NBA', categoria: 'nba' },
   spurs: { nombre: 'San Antonio Spurs', categoria: 'nba' },
   'mano-lakers': { nombre: 'Mano de espuma Lakers', categoria: 'nba' },
@@ -100,13 +117,50 @@ const ARTE_DE_STICKER: Record<string, ArteDeSticker> = {
   jumpman: { nombre: 'Jumpman', categoria: 'nba' },
   lakers: { nombre: 'Los Angeles Lakers', categoria: 'nba' },
   'trofeo-nba': { nombre: 'Trofeo de campeón', categoria: 'nba' },
+  // 0084: los equipos que faltaban y más jugadores (scripts/process-assets.py), categoría NBA / Básquet.
+  'nba-celtics': { nombre: 'Boston Celtics', categoria: 'nba' },
+  'nba-warriors': { nombre: 'Golden State Warriors', categoria: 'nba' },
+  'nba-mavericks': { nombre: 'Dallas Mavericks', categoria: 'nba' },
+  'nba-76ers': { nombre: 'Philadelphia 76ers', categoria: 'nba' },
+  'nba-nets': { nombre: 'Brooklyn Nets', categoria: 'nba' },
+  'nba-timberwolves': { nombre: 'Minnesota Timberwolves', categoria: 'nba' },
+  'nba-grizzlies': { nombre: 'Memphis Grizzlies', categoria: 'nba' },
+  'nba-thunder': { nombre: 'Oklahoma City Thunder', categoria: 'nba' },
+  'nba-pacers': { nombre: 'Indiana Pacers', categoria: 'nba' },
+  'nba-magic': { nombre: 'Orlando Magic estrellas', categoria: 'nba' },
+  'nba-hawks': { nombre: 'Atlanta Hawks', categoria: 'nba' },
+  'nba-hornets': { nombre: 'Charlotte Hornets', categoria: 'nba' },
+  'nba-cavaliers': { nombre: 'Cleveland Cavaliers', categoria: 'nba' },
+  'nba-pistons': { nombre: 'Detroit Pistons', categoria: 'nba' },
+  'nba-rockets': { nombre: 'Houston Rockets', categoria: 'nba' },
+  'nba-clippers': { nombre: 'LA Clippers', categoria: 'nba' },
+  'nba-bucks': { nombre: 'Milwaukee Bucks', categoria: 'nba' },
+  'nba-pelicans': { nombre: 'New Orleans Pelicans', categoria: 'nba' },
+  'nba-suns': { nombre: 'Phoenix Suns', categoria: 'nba' },
+  'nba-blazers': { nombre: 'Portland Trail Blazers', categoria: 'nba' },
+  'nba-kings': { nombre: 'Sacramento Kings', categoria: 'nba' },
+  'nba-raptors': { nombre: 'Raptors garra', categoria: 'nba' },
+  'nba-jazz': { nombre: 'Utah Jazz', categoria: 'nba' },
+  'nba-wizards': { nombre: 'Washington Wizards', categoria: 'nba' },
+  'nba-pelota-planeta': { nombre: 'Pelota en órbita', categoria: 'nba' },
+  'nba-lakers-6': { nombre: 'Lakers #6', categoria: 'nba' },
+  'nba-grizzlies-12': { nombre: 'Grizzlies #12', categoria: 'nba' },
+  'nba-hawks-11': { nombre: 'Hawks #11', categoria: 'nba' },
+  'nba-blazers-0': { nombre: 'Blazers #0', categoria: 'nba' },
+  'nba-spurs-20': { nombre: 'Spurs #20', categoria: 'nba' },
+  'nba-mavericks-77': { nombre: 'Mavericks #77', categoria: 'nba' },
+  'nba-timberwolves-5': { nombre: 'Timberwolves #5', categoria: 'nba' },
+  'nba-nuggets-15': { nombre: 'Nuggets #15', categoria: 'nba' },
+  'nba-bulls-23': { nombre: 'Bulls #23', categoria: 'nba' },
+  'nba-tres-leyendas': { nombre: 'Tres leyendas', categoria: 'nba' },
 };
 
-const ARTE_DE_FONDO: Record<string, Pick<Fondo, 'nombre' | 'clase'>> = {
-  parquet: { nombre: 'Parquet clásico', clase: 'vt-fondo-parquet' },
-  'cancha-nocturna': { nombre: 'Cancha callejera nocturna', clase: 'vt-fondo-nocturna' },
-  estadio: { nombre: 'Estadio rojo y negro', clase: 'vt-fondo-estadio' },
-  vestuario: { nombre: 'Vestuario pro', clase: 'vt-fondo-vestuario' },
+// Los nombres van con el dibujo (diciembre): el archivo de cada uno está en ARCHIVO_DE_ESCENARIO de assets.ts.
+const ARTE_DE_FONDO: Record<string, Pick<Fondo, 'nombre'>> = {
+  parquet: { nombre: 'Estadio Claudio Newell' },
+  'cancha-nocturna': { nombre: 'Cancha de la Terminal' },
+  estadio: { nombre: 'Noche de final' },
+  vestuario: { nombre: 'Vestuario local' },
 };
 
 function arte<T>(tabla: Record<string, T>, id: string): T {
@@ -116,7 +170,7 @@ function arte<T>(tabla: Record<string, T>, id: string): T {
 }
 
 const EN_LA_RULETA = new Set(GAJOS_DE_LA_RULETA.filter((g) => g.tipo === 'sticker').map((g) => g.id));
-const DE_SOBRE = new Set(STICKERS_NBA.map((s) => s.id));
+const DE_SOBRE = new Set([...STICKERS_NBA, ...STICKERS_NBA_0084].map((s) => s.id));
 const origenDe = (id: string): OrigenDeSticker =>
   DE_SOBRE.has(id) ? 'sobre' : EN_LA_RULETA.has(id) ? 'ruleta' : (STICKERS_RESERVADOS as readonly string[]).includes(id) ? 'logro' : 'inicial';
 
