@@ -4,22 +4,9 @@ import { TrendingUp } from 'lucide-react';
 import { Boton } from '../components/ui/button';
 import { Hoja } from '../components/ui/sheet';
 import { frenarConfeti, lanzarConfeti } from './confeti';
-import { calidadDeOvr, nombreDeEscalon, type Rareza } from './rareza';
+import { coloresDeConfeti } from './mensajeDeSubida';
+import { calidadDeOvr, nombreDeEscalon } from './rareza';
 import { useMovimientoReducido } from './useMovimientoReducido';
-
-// Los colores del confetti, los del metal de cada calidad (decorado, como los metales de vitrina.css). Rojinegro usa
-// el rojo del club leído de la página: otro club, otro rojo. Tonos medios: se ven sobre la hoja crema y la oscura.
-const CONFETI: Record<Rareza, string[]> = {
-  bronce: ['#C9824A', '#9A5A2C', '#E0A36B'],
-  plata: ['#A9B1BA', '#7D8690', '#4E565F'],
-  oro: ['#D9A521', '#B07A0B', '#F2C14E'],
-  club: ['club', '#F2C14E', '#111111'],
-  leyenda: ['#C9B8FF', '#F2C14E', '#111111'],
-};
-const coloresDeConfeti = (calidad: Rareza): string[] => {
-  const club = getComputedStyle(document.documentElement).getPropertyValue('--club').trim() || '#E30613';
-  return CONFETI[calidad].map((c) => (c === 'club' ? club : c));
-};
 
 /**
  * El festejo de subir de escalón (E11): una hoja limpia con el escalón nuevo y el OVR que cuenta de `desde` a `hasta`,
