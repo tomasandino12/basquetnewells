@@ -1,0 +1,76 @@
+# Plan: pulido de la Vitrina, ronda 2
+
+Spec: `docs/vitrina-pulido/SPEC-2.md`. Rama `pruebas`, una task = un commit en español.
+
+Antes de commitear corré:
+- `npm --prefix web test`;
+- `npm --prefix web run check`;
+- `npm run test:q` si tocaste algo fuera de `web/`. `tests/pesoMudanzaReact.test.js` ya fallaba antes: si sigue igual, no es tuyo.
+
+## Estado
+| Task | Estado | Commit |
+|---|---|---|
+| 1 | pendiente | |
+| 2 | pendiente | |
+| 3 | pendiente | |
+| 4 | pendiente | |
+
+## Task 1 · Jugador sólido y orden de capas
+- **Archivos:** `web/src/vitrina/CartaDeJugador.tsx` y `web/src/vitrina/vitrina.css`.
+- **Hacer:**
+  - Darle a `.vt-escudo` capas con z-index explícito: arte 1, acabado y mérito 2, foto 3, HUD 4. Si hace falta, mover el `.vt-acabado` y el `.vt-merito` en el DOM para que queden antes de la foto.
+  - La foto: `opacity: 1`, `mix-blend-mode: normal` y el `drop-shadow(0 8px 16px rgba(0,0,0,.9))`.
+  - La máscara de la foto: que sólo desvanezca por debajo del borde superior de la banda del nombre. Medí ese borde en la carta (en % de la ventana de la foto) y ajustá los cortes.
+  - Sacar la máscara radial de `.vt-acabado`.
+  - `.vt-brillo`: opacidad de 0,12 como máximo en todas las calidades, sin mezcla que aclare.
+  - Que no quede ninguna opacidad menor a 1 heredada sobre la foto ni sobre sus contenedores (revisar las clases Tailwind del componente).
+- **Aceptación:** en `/nueva/dev/vitrina`, con una foto de prueba (un PNG recortado cualquiera puesto en el sandbox si no hay), nada del fondo, del acabado ni del mérito se ve a través de cara, hombros o pecho. Mirarlo en Bronce, Rojinegro y Leyenda, con mérito y sin mérito.
+- **Tests:** en `fondos.test.ts` o en un test de estilos que lea el CSS:
+  - «la foto no tiene opacidad ni mezcla»;
+  - «el acabado y el mérito van debajo de la foto»: z-index del CSS, o el orden del DOM en el render de `CartaDeJugador`;
+  - «el reflejo no pasa de 0,12».
+
+## Task 2 · Fuera rayas, grillas y puntos
+- **Archivos:** `vitrina.css` y `EvolucionDeCarta.tsx` (el flash).
+- **Hacer:**
+  - Sacar todos los `repeating-*-gradient`, las tramas de ±45° y las grillas de puntos del acabado (las 5 calidades) y del mérito.
+  - Lo que se usa en su lugar:
+    - textura: nada;
+    - extra de Oro y de Rojinegro: un barrido liso o nada;
+    - mérito: sin capa de trama (el filete del bisel y el sello alcanzan). Si `.vt-merito` queda vacío, sacarlo del componente.
+  - Actualizar los comentarios que hablan de tramas, bandas o polvo.
+  - El flash de la evolución: un radial suave, sin bordes duros.
+- **Aceptación:** la carta Rojinegro 80 y la evolución Oro III 79 → Rojinegro 80 se ven sin rayas ni puntos.
+- **Tests:** «el CSS de la Vitrina no tiene gradientes repetidos» (cero `repeating-` en `vitrina.css`) y «ninguna capa tiene grilla de puntos» (sin `radial-gradient(... ) … / Ncqw`). Ajustar los tests que buscaban `data-capa-de-merito`.
+
+## Task 3 · Hojas de referencia de los 32 stickers
+- **Archivos:** nuevo `scripts/stickers/hojas_de_referencia.py`.
+- **Hacer:** las listas de los lotes como constantes (copiarlas del spec). Para cada lote:
+  - grilla de 4×4, cada celda de unos 320 px;
+  - fondo `#222222`;
+  - el sticker centrado y escalado para caber, sin agrandar más que ×2 y con LANCZOS;
+  - el id abajo, en letra chica clara.
+  - Si falta un archivo, el script se corta con un error que lo nombra.
+  - Salida por defecto: `C:\Users\PC\Desktop\stickers-referencia\referencia-lote-{1,2}.png`, o `--salida DIR`.
+  - No escribe nada adentro del repo.
+- **Correrlo** y abrir las dos imágenes para revisarlas: que estén los 16 en cada una, con su id legible.
+- **Test:** no lleva. Va un docstring con el uso. Commitear sólo el script.
+
+## Task 4 · Borrar los 6 stickers descartados
+- **Archivos:**
+  - `public/stickers/{estadio-cubierto,tablero-roto,cero-uno,mano-pelota,aro-y-red,basketball}.webp`;
+  - `web/src/vitrina/catalogo.ts`;
+  - `src/data/coleccion.js` y `src/data/economia.js`;
+  - `scripts/stickers/stickers.json`;
+  - `web/src/pantallas/dev/auditoriaDeStickers.json` (volver a correr `auditar.py`);
+  - la nueva `supabase/migrations/0085_stickers_descartados.sql`;
+  - los tests de contrato que comparan las listas JS con 0078, 0080 o 0082. Que lean la 0085: no se editan las migraciones viejas.
+- **Hacer:**
+  1. Buscar con grep todos los usos de los 6 ids (fuera de `backups/`, `dist/` y `graphify-out/`).
+  2. Ver si algún logro o RPC entrega `tablero-roto` y reportarlo antes de decidir.
+  3. La 0085 hace, en este orden:
+     - borra los 6 de `coleccion_jugador`, de lo equipado o colocado en el escenario (buscar en qué tablas guarda ids de sticker) y de `coleccionable`;
+     - recrea el check del dominio `id_de_sticker` sin ellos.
+     Seguí el patrón de 0082. Probala en local con psql, como dice la memoria del proyecto. **No hacer `db push`.**
+- **Aceptación:** `rg` de los 6 ids sólo encuentra coincidencias en las migraciones viejas, los backups y la 0085. Los tests pasan.
+- **Tests:** el contrato que existía ahora incluye la 0085, y se suma uno nuevo: «el catálogo no tiene los stickers descartados».
