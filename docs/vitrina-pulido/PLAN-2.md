@@ -14,6 +14,7 @@ Antes de commitear corré:
 | 2 | hecha | Sin repeating-*, grillas ni capa de mérito; flash radial suave |
 | 3 | hecha | scripts/stickers/hojas_de_referencia.py; PNG en el escritorio |
 | 4 | hecha | 0085 escrita y probada en local; sin db push (falta backup + el sí de Tomás) |
+| 5 | hecha | 27 stickers rehechos en HD desde `mejora-tanda1/2.jpg` (`feat(stickers)`) |
 
 ## Task 1 · Jugador sólido y orden de capas
 - **Archivos:** `web/src/vitrina/CartaDeJugador.tsx` y `web/src/vitrina/vitrina.css`.
@@ -74,3 +75,8 @@ Antes de commitear corré:
      Seguí el patrón de 0082. Probala en local con psql, como dice la memoria del proyecto. **No hacer `db push`.**
 - **Aceptación:** `rg` de los 6 ids sólo encuentra coincidencias en las migraciones viejas, los backups y la 0085. Los tests pasan.
 - **Tests:** el contrato que existía ahora incluye la 0085, y se suma uno nuevo: «el catálogo no tiene los stickers descartados».
+
+## Task 5 · Rehacer 27 stickers en HD
+- **Archivos:** `scripts/stickers/recortar.py` (filtro por ids al exportar y por planchas al listar), `scripts/stickers/stickers.json`, los 27 `public/stickers/*.webp` y `auditoriaDeStickers.json`.
+- **Hecho:** las planchas nuevas (`mejora-tanda1.jpg`, `mejora-tanda2.jpg`, modo «borde») viven en `docs/privado/stickers-fuente/`. Los 27 ids cambian de plancha y punto; `nba-warriors` y `nba-bulls-23` no estaban en `stickers.json` y se agregan. No se agregan ni sacan ids; la 0085 no cambia.
+- **Aceptación:** el texto del id no entra en ningún recorte, el canto es limpio y ninguno quedó peor que antes (`auditar.py`). Hoja de revisión en el escritorio (`stickers-rehechos`).

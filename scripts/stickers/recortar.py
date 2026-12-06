@@ -3,8 +3,9 @@
 Uso:
   python scripts/stickers/recortar.py listar <carpeta-fuente> <carpeta-salida>
       Dibuja una hoja de contactos por plancha con cada recorte numerado y su punto (para armar stickers.json).
-  python scripts/stickers/recortar.py exportar <carpeta-fuente> [public/stickers]
-      Exporta los de scripts/stickers/stickers.json.
+  python scripts/stickers/recortar.py exportar <carpeta-fuente> [public/stickers] [id1,id2,...]
+      Exporta los de scripts/stickers/stickers.json (o sólo los ids dados).
+  «listar» acepta como 4º argumento las planchas a dibujar (a.png,b.jpg).
 
 Las planchas no van a git (docs/privado/stickers-fuente/): traen piezas que la app no usa. Este script y stickers.json
 sí, para poder rehacer los recortes. La de NBA (5.png) se recorta entera desde E10 (decisión de Tomás, 05/12). Sólo Pillow y numpy: en la máquina no hay sharp ni scipy.
@@ -208,10 +209,12 @@ def repartir(mascara: np.ndarray, semillas: list[tuple[int, int]], radio: int) -
         etiquetas = nuevas
 
 
-def listar(fuente: Path, salida: Path) -> None:
+def listar(fuente: Path, salida: Path, solo: set[str] | None = None) -> None:
     salida.mkdir(parents=True, exist_ok=True)
     modos = json.loads((RAIZ / 'stickers.json').read_text(encoding='utf-8'))['planchas']
     for nombre, plancha in modos.items():
+        if solo and nombre not in solo:
+            continue
         rgb = cargar(fuente / nombre, plancha.get('escala', 1))
         hoja = Image.fromarray(rgb).convert('RGB')
         dib = ImageDraw.Draw(hoja)
@@ -226,11 +229,13 @@ def listar(fuente: Path, salida: Path) -> None:
         print(nombre, 'listo')
 
 
-def exportar(fuente: Path, destino: Path) -> None:
+def exportar(fuente: Path, destino: Path, ids: set[str] | None = None) -> None:
     conf = json.loads((RAIZ / 'stickers.json').read_text(encoding='utf-8'))
     destino.mkdir(parents=True, exist_ok=True)
     mascaras = {}
     for s in conf['stickers']:
+        if ids and s['id'] not in ids:
+            continue
         nombre = s['plancha']
         plancha = conf['planchas'][nombre]
         modo = plancha['modo']
@@ -273,8 +278,9 @@ def exportar(fuente: Path, destino: Path) -> None:
 if __name__ == '__main__':
     accion, fuente = sys.argv[1], Path(sys.argv[2])
     if accion == 'listar':
-        listar(fuente, Path(sys.argv[3]))
+        listar(fuente, Path(sys.argv[3]), set(sys.argv[4].split(',')) if len(sys.argv) > 4 else None)
     elif accion == 'exportar':
-        exportar(fuente, Path(sys.argv[3]) if len(sys.argv) > 3 else Path('public/stickers'))
+        exportar(fuente, Path(sys.argv[3]) if len(sys.argv) > 3 else Path('public/stickers'),
+                 set(sys.argv[4].split(',')) if len(sys.argv) > 4 else None)
     else:
         sys.exit(__doc__)

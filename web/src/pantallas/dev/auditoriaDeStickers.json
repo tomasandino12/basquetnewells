@@ -55,9 +55,9 @@
   {
     "archivo": "bulls-letras.webp",
     "id": "bulls-letras",
-    "ancho": 106,
-    "alto": 197,
-    "kb": 5.9,
+    "ancho": 112,
+    "alto": 208,
+    "kb": 7.0,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -97,9 +97,9 @@
   {
     "archivo": "dejarlo-todo.webp",
     "id": "dejarlo-todo",
-    "ancho": 133,
-    "alto": 183,
-    "kb": 7.9,
+    "ancho": 177,
+    "alto": 241,
+    "kb": 12.3,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -108,20 +108,18 @@
   {
     "archivo": "dos-colores-una-pasion.webp",
     "id": "dos-colores-una-pasion",
-    "ancho": 130,
-    "alto": 148,
-    "kb": 6.9,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
+    "ancho": 212,
+    "alto": 238,
+    "kb": 13.9,
+    "sospechoso": false,
+    "motivos": []
   },
   {
     "archivo": "entradas-nba.webp",
     "id": "entradas-nba",
-    "ancho": 102,
-    "alto": 130,
-    "kb": 3.6,
+    "ancho": 151,
+    "alto": 196,
+    "kb": 6.4,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -130,35 +128,31 @@
   {
     "archivo": "escudo-clasico.webp",
     "id": "escudo-clasico",
-    "ancho": 143,
-    "alto": 164,
-    "kb": 5.8,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
+    "ancho": 213,
+    "alto": 240,
+    "kb": 9.6,
+    "sospechoso": false,
+    "motivos": []
   },
   {
     "archivo": "escudo-estrellas.webp",
     "id": "escudo-estrellas",
-    "ancho": 158,
-    "alto": 175,
-    "kb": 7.1,
+    "ancho": 222,
+    "alto": 241,
+    "kb": 10.4,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "halo-claro"
     ]
   },
   {
     "archivo": "escudo-historico.webp",
     "id": "escudo-historico",
-    "ancho": 160,
-    "alto": 174,
-    "kb": 7.9,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
+    "ancho": 225,
+    "alto": 241,
+    "kb": 13.0,
+    "sospechoso": false,
+    "motivos": []
   },
   {
     "archivo": "escudo-monograma.webp",
@@ -207,9 +201,9 @@
   {
     "archivo": "gorra-nba.webp",
     "id": "gorra-nba",
-    "ancho": 147,
-    "alto": 107,
-    "kb": 3.5,
+    "ancho": 225,
+    "alto": 165,
+    "kb": 7.6,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -227,24 +221,24 @@
   {
     "archivo": "jumpman.webp",
     "id": "jumpman",
-    "ancho": 182,
-    "alto": 171,
-    "kb": 5.3,
+    "ancho": 225,
+    "alto": 212,
+    "kb": 6.9,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion",
       "halo-claro"
     ]
   },
   {
     "archivo": "lakers-23.webp",
     "id": "lakers-23",
-    "ancho": 175,
-    "alto": 190,
-    "kb": 7.0,
+    "ancho": 193,
+    "alto": 211,
+    "kb": 9.0,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "halo-claro"
     ]
   },
   {
@@ -261,9 +255,9 @@
   {
     "archivo": "magic-1.webp",
     "id": "magic-1",
-    "ancho": 142,
-    "alto": 172,
-    "kb": 6.2,
+    "ancho": 171,
+    "alto": 211,
+    "kb": 11.2,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -272,9 +266,9 @@
   {
     "archivo": "mano-lakers.webp",
     "id": "mano-lakers",
-    "ancho": 110,
-    "alto": 189,
-    "kb": 4.9,
+    "ancho": 127,
+    "alto": 212,
+    "kb": 7.2,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -344,9 +338,9 @@
   {
     "archivo": "nba-bulls-23.webp",
     "id": "nba-bulls-23",
-    "ancho": 127,
-    "alto": 308,
-    "kb": 11.1,
+    "ancho": 89,
+    "alto": 215,
+    "kb": 6.7,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -767,12 +761,13 @@
   {
     "archivo": "nba-warriors.webp",
     "id": "nba-warriors",
-    "ancho": 181,
-    "alto": 216,
-    "kb": 14.2,
+    "ancho": 179,
+    "alto": 213,
+    "kb": 13.7,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "halo-claro"
     ]
   },
   {
@@ -787,9 +782,9 @@
   {
     "archivo": "newells-letras.webp",
     "id": "newells-letras",
-    "ancho": 154,
-    "alto": 94,
-    "kb": 6.6,
+    "ancho": 268,
+    "alto": 158,
+    "kb": 11.3,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -798,9 +793,9 @@
   {
     "archivo": "nob-1903.webp",
     "id": "nob-1903",
-    "ancho": 130,
-    "alto": 90,
-    "kb": 4.4,
+    "ancho": 233,
+    "alto": 155,
+    "kb": 8.2,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -809,20 +804,18 @@
   {
     "archivo": "nob-letras.webp",
     "id": "nob-letras",
-    "ancho": 152,
-    "alto": 170,
-    "kb": 5.1,
-    "sospechoso": true,
-    "motivos": [
-      "baja-resolucion"
-    ]
+    "ancho": 219,
+    "alto": 240,
+    "kb": 8.5,
+    "sospechoso": false,
+    "motivos": []
   },
   {
     "archivo": "nob-ovalo.webp",
     "id": "nob-ovalo",
-    "ancho": 180,
-    "alto": 125,
-    "kb": 6.9,
+    "ancho": 270,
+    "alto": 184,
+    "kb": 10.7,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -831,34 +824,37 @@
   {
     "archivo": "orlando-magic.webp",
     "id": "orlando-magic",
-    "ancho": 182,
-    "alto": 156,
-    "kb": 8.5,
+    "ancho": 230,
+    "alto": 198,
+    "kb": 13.7,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "halo-claro"
     ]
   },
   {
     "archivo": "pelota-corona.webp",
     "id": "pelota-corona",
-    "ancho": 123,
-    "alto": 163,
-    "kb": 6.4,
+    "ancho": 155,
+    "alto": 208,
+    "kb": 12.8,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "halo-claro"
     ]
   },
   {
     "archivo": "pelota-nba.webp",
     "id": "pelota-nba",
-    "ancho": 91,
-    "alto": 91,
-    "kb": 2.7,
+    "ancho": 137,
+    "alto": 138,
+    "kb": 6.9,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "halo-claro"
     ]
   },
   {
@@ -875,20 +871,20 @@
   {
     "archivo": "prohibido-el-silencio.webp",
     "id": "prohibido-el-silencio",
-    "ancho": 128,
-    "alto": 129,
-    "kb": 5.2,
+    "ancho": 229,
+    "alto": 227,
+    "kb": 11.5,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "halo-claro"
     ]
   },
   {
     "archivo": "raptors.webp",
     "id": "raptors",
-    "ancho": 131,
-    "alto": 117,
-    "kb": 5.4,
+    "ancho": 201,
+    "alto": 179,
+    "kb": 12.3,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -917,9 +913,9 @@
   {
     "archivo": "silencio-no-es-mi-idioma.webp",
     "id": "silencio-no-es-mi-idioma",
-    "ancho": 144,
-    "alto": 196,
-    "kb": 9.7,
+    "ancho": 180,
+    "alto": 241,
+    "kb": 14.9,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -928,9 +924,9 @@
   {
     "archivo": "spurs-espuela.webp",
     "id": "spurs-espuela",
-    "ancho": 116,
-    "alto": 202,
-    "kb": 6.5,
+    "ancho": 121,
+    "alto": 213,
+    "kb": 7.6,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -970,9 +966,9 @@
   {
     "archivo": "trofeo-nba.webp",
     "id": "trofeo-nba",
-    "ancho": 123,
-    "alto": 216,
-    "kb": 6.0,
+    "ancho": 118,
+    "alto": 212,
+    "kb": 7.5,
     "sospechoso": true,
     "motivos": [
       "baja-resolucion"
@@ -992,12 +988,14 @@
   {
     "archivo": "zapatilla-retro.webp",
     "id": "zapatilla-retro",
-    "ancho": 112,
-    "alto": 149,
-    "kb": 4.8,
+    "ancho": 154,
+    "alto": 205,
+    "kb": 8.5,
     "sospechoso": true,
     "motivos": [
-      "baja-resolucion"
+      "baja-resolucion",
+      "borde-ruidoso",
+      "halo-claro"
     ]
   },
   {
