@@ -20,7 +20,7 @@ const COMO_SE_CONSIGUE: Record<Sticker['origen'], string> = {
 type Props = {
   /** Los ids que tiene: lo decide la base. Los demás se ven con candado. */
   tiene: readonly string[];
-  /** Los que tiene en versión holo (también lo decide la base): se marcan y, al pegarlos, se elige cuál. */
+  /** Los que tiene en versión holo (también lo decide la base): aparecen como una ficha aparte, con su brillo. */
   holo?: readonly string[];
   pegados: number;
   destino: DestinoDelCajon;
@@ -36,15 +36,15 @@ type Props = {
 };
 
 /**
- * El cajón de stickers: todo el catálogo por pestañas (Todos, Newell's, Básquet, NBA, Logros), primero los que tiene. Los
- * que todavía no tiene se ven como silueta con candado y dicen cómo se consiguen, para que den ganas de coleccionar.
- * Los que tiene en holo se ven con el foil y los destellos; al tocar uno para pegarlo se elige la versión normal o la
- * holo (tener la holo cuenta como tener el sticker, así que siempre puede las dos).
+ * El cajón de stickers: todo el catálogo por pestañas (Todos, Newell's, Básquet, NBA / Básquet, Logros), primero los que
+ * tiene. Los que todavía no tiene se ven como silueta con candado y dicen cómo se consiguen, para que den ganas de
+ * coleccionar. La versión normal (borde blanco, sin brillo) y la holo son dos fichas distintas: la holo aparece sólo si
+ * le salió una, al lado de la normal, con el foil y el ícono de destellos. Un toque en cualquiera la pega, sin preguntas.
+ * El dorso va sin variante, así que ahí sólo se ven las normales.
  */
 export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarDestino, dorso, alElegir, alQuitarDorso, alturaLibre = false, className }: Props) {
   const id = useId();
   const [aviso, setAviso] = useState('');
-  const [eligiendo, setEligiendo] = useState<Sticker | null>(null);
   const propios = new Set(tiene);
   const holos = new Set(holo);
   const lleno = destino === 'escenario' && pegados >= ESCENARIO_LIBRE.maxStickers;
@@ -54,18 +54,9 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
     ...CATEGORIAS_DE_STICKER.map((c) => ({ ...c, lista: ordenados.filter((s) => s.categoria === c.id) })),
   ];
 
-  const tocar = (s: Sticker) => {
+  const tocar = (s: Sticker, enHolo: boolean) => {
     if (!propios.has(s.id)) return setAviso(`${s.nombre}: todavía no es tuyo, ${COMO_SE_CONSIGUE[s.origen]}.`);
     if (lleno) return setAviso(`Ya tenés ${ESCENARIO_LIBRE.maxStickers} stickers pegados: sacá alguno para sumar otro.`);
-    if (destino === 'escenario' && holos.has(s.id)) {
-      setAviso('');
-      return setEligiendo(s);
-    }
-    pegar(s, false);
-  };
-
-  const pegar = (s: Sticker, enHolo: boolean) => {
-    setEligiendo(null);
     const nombre = enHolo ? `${s.nombre} holo` : s.nombre;
     setAviso(destino === 'dorso' ? `${nombre} va en el dorso de tu carta.` : `${nombre} pegado. Arrastralo a donde quieras.`);
     if (enHolo) alElegir(s.id, true);
@@ -112,24 +103,27 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
                 !alturaLibre && 'scroll-fino max-h-[19rem] overflow-y-auto overscroll-contain',
               )}
             >
-              {p.lista.map((s) => {
+              {p.lista
+                .flatMap((s) => (destino === 'escenario' && propios.has(s.id) && holos.has(s.id) ? [{ s, esHolo: false }, { s, esHolo: true }] : [{ s, esHolo: false }]))
+                .map(({ s, esHolo }) => {
                 const propio = propios.has(s.id);
-                const esHolo = propio && holos.has(s.id);
                 const enDorso = destino === 'dorso' && dorso === s.id;
                 return (
-                  <li key={s.id}>
+                  <li key={esHolo ? `${s.id}-holo` : s.id}>
                     <button
                       type="button"
                       aria-disabled={!propio || lleno}
                       aria-pressed={destino === 'dorso' ? enDorso : undefined}
                       aria-label={
                         propio
-                          ? `${destino === 'dorso' ? `Poner ${s.nombre} en el dorso` : `Pegar ${s.nombre}`}${esHolo ? ', lo tenés en holo' : ''}`
+                          ? destino === 'dorso'
+                            ? `Poner ${s.nombre} en el dorso`
+                            : `Pegar ${s.nombre}${esHolo ? ' holo' : ''}`
                           : `${s.nombre}, bloqueado: ${COMO_SE_CONSIGUE[s.origen]}`
                       }
-                      aria-expanded={esHolo && destino === 'escenario' ? eligiendo?.id === s.id : undefined}
+                      data-variante={esHolo ? 'holo' : 'normal'}
                       title={propio ? `${s.nombre}${esHolo ? ' · holo' : ''}` : `${s.nombre} · ${COMO_SE_CONSIGUE[s.origen]}`}
-                      onClick={() => tocar(s)}
+                      onClick={() => tocar(s, esHolo)}
                       className={cn(
                         'vt-ficha relative block aspect-square w-full rounded-[0.5rem] bg-sup-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta',
                         enDorso && 'outline-3 outline-lima',
@@ -159,27 +153,6 @@ export function CajonDeStickers({ tiene, holo = [], pegados, destino, alCambiarD
           </PanelPestana>
         ))}
       </Pestanas>
-
-      {eligiendo && destino === 'escenario' && (
-        <div role="group" aria-label={`Qué versión de ${eligiendo.nombre} pegás`} className="flex flex-wrap items-center gap-2 rounded-[0.5rem] bg-sup-2 p-2">
-          <p className="m-0 mr-auto text-sm font-semibold">{eligiendo.nombre}: ¿cuál pegás?</p>
-          <button
-            type="button"
-            onClick={() => pegar(eligiendo, false)}
-            className="min-h-10 rounded-full border border-linea bg-sup px-3 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
-          >
-            Normal
-          </button>
-          <button
-            type="button"
-            onClick={() => pegar(eligiendo, true)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-tinta px-3 text-sm font-semibold text-fondo outline-offset-2 focus-visible:outline-2 focus-visible:outline-tinta"
-          >
-            <Sparkles aria-hidden className="size-4" />
-            Holo
-          </button>
-        </div>
-      )}
 
       {destino === 'dorso' && dorso && (
         <button type="button" onClick={alQuitarDorso} className="self-start text-sm font-semibold text-club-texto underline underline-offset-2">

@@ -83,36 +83,35 @@ describe('EditorDeEscenario', () => {
     }
   });
 
-  it('el cajón marca los holo', () => {
+  it('normal y holo son dos fichas: la normal limpia y la holo, aparte, con su brillo y su ícono', () => {
     editor({ coleccion: { ...coleccion(), stickers: ['zapatillas', 'triple', 'jumpman'], holo: ['jumpman'] } });
-    const holo = screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' });
+    const normal = screen.getByRole('button', { name: 'Pegar Jumpman' });
+    const holo = screen.getByRole('button', { name: 'Pegar Jumpman holo' });
+    expect(normal.querySelector('[data-holo]')).toBeNull();
+    expect(normal.querySelector('.sticker-holo')).toBeNull();
     expect(holo.querySelector('[data-holo] svg')).toBeTruthy();
     expect(holo.querySelector('.sticker-holo img')?.getAttribute('alt')).toBe('Jumpman holo');
-    expect(screen.getByRole('button', { name: 'Pegar Triple' }).querySelector('[data-holo]')).toBeNull();
+    // Los que no tiene en holo sólo tienen su ficha normal.
+    expect(screen.queryByRole('button', { name: 'Pegar Triple holo' })).toBeNull();
     // Uno de la NBA que no tiene dice que sale en sobres.
     expect(screen.getByRole('button', { name: /^Chicago Bulls, bloqueado: sale en los sobres y en la Tienda/ })).toBeTruthy();
   });
 
-  it('pega la versión holo y la guarda', async () => {
+  it('un toque pega la versión de la ficha, sin preguntar cuál', async () => {
     const { alGuardar } = editor({ coleccion: { ...coleccion(), stickers: ['zapatillas', 'triple', 'jumpman'], holo: ['jumpman'] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' }));
-    const eleccion = screen.getByRole('group', { name: 'Qué versión de Jumpman pegás' });
-    expect(screen.queryAllByRole('button', { name: /, pegado$/ })).toHaveLength(0);
-    fireEvent.click(within(eleccion).getByRole('button', { name: 'Holo' }));
-    const pegado = screen.getByRole('button', { name: 'Jumpman holo, pegado' });
-    expect(pegado.querySelector('.sticker-holo')).toBeTruthy();
-    // La misma, en normal: tener la holo cuenta como tenerla.
-    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman, lo tenés en holo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Normal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman holo' }));
+    expect(screen.queryByRole('group', { name: /Qué versión/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Jumpman holo, pegado' }).querySelector('.sticker-holo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pegar Jumpman' }));
+    expect(screen.getByRole('button', { name: 'Jumpman, pegado' }).querySelector('.sticker-holo')).toBeNull();
     const escenario = await guardado(alGuardar);
     expect(escenario.stickers.map((p) => [p.stickerId, p.variante])).toEqual([['jumpman', 'holo'], ['jumpman', undefined]]);
     expect(stickersDeEscenarioValidos(escenario.stickers)).toBe(true);
   });
 
-  it('sin holo no ofrece la variante', () => {
+  it('sin holo, sólo la ficha normal', () => {
     editor({ coleccion: { ...coleccion(), holo: [] } });
     fireEvent.click(screen.getByRole('button', { name: 'Pegar Triple' }));
-    expect(screen.queryByRole('group', { name: /Qué versión/ })).toBeNull();
     const pegado = screen.getByRole('button', { name: 'Triple, pegado' });
     expect(pegado.querySelector('.sticker-holo')).toBeNull();
   });
